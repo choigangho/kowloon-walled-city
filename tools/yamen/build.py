@@ -16,7 +16,7 @@ from shapely.ops import unary_union
 
 sys.path.insert(0, "tools/graybox")
 from ground import g1  # noqa: E402
-from zone import city  # noqa: E402
+from zone import city, promoted  # noqa: E402
 
 conf = json.load(open("data/yamen.json"))
 OX, OY = conf["원점"]
@@ -616,7 +616,8 @@ place("basket_pile", 1.4, 46.8, FLOOR["뒤채"], (1, 0))
 
 # --- 마당을 둘러싼 높은 건물의 창살, 빨래, 차양(사진). 자리는 지어낸 것이고 외벽 그림(facade.gdshader)의 칸에 맞춘다 ----
 many = {}
-tops = {r["id"]: float(r["옥상_해발"]) for r in csv.DictReader(open("data/city_heights.csv", encoding="utf-8-sig"))}
+tops = {r["id"]: float(r["옥상_해발"]) for path in ("data/city_heights.csv", "data/graybox_floors.csv") for r in csv.DictReader(open(path, encoding="utf-8-sig"))}
+cells |= {b["id"]: Polygon([back(*p) for p in b["poly"]]).buffer(0) for b in promoted()}  # 계단실까지 만드는 건물
 reach = site.buffer(1.2)
 for k, cell in cells.items():
     if k in conf["대신하는_칸"] or k not in tops or cell.distance(site) > 1.0:

@@ -125,6 +125,7 @@ def block(part, a, b, normal, out, z0, z1, color):
 
 # --- 벽 -----------------------------------------------------------------
 faces = []
+LANES = unary_union([LineString(v) for v in conf["lanes"].values()])
 routes = json.load(open("game/data/route.json"))
 stairs = [LineString([p[:2] for p in r["pts"][:40]]) for r in routes["routes"] if r["kind"] == "stair"]
 
@@ -158,6 +159,11 @@ for (name, shape), area in ((h, a) for h in houses.items() for a in (region, bor
         levels = [z for z in np.arange(top, base, -STOREY)[::-1] if z > ground + 1.0]
         eave = next((z for z in levels if z > ground + 2.75), top)
         facing = abs(normal[0]) > 0.7
+        high = top
+        if not MAIN:  # 트인 마당에서 보이는 곳이 많아, 골목에서 먼 벽과 5층쯤 위는 창이 그려진 외벽(facade.gdshader)을 그대로 둔다
+            if LANES.distance(LineString([a, b])) > 2.6:
+                continue
+            high = next((z for z in levels if z >= eave + 1.9 * STOREY), top)
         out = conf["overhang"].get(name, {}).get(compass(normal), 0) if seg.length > 2 else 0
         doors = []  # 계단실로 들어가는 문. 회색 상자 벽에 이미 뚫려 있다.
         for way in stairs:
@@ -175,13 +181,13 @@ for (name, shape), area in ((h, a) for h in houses.items() for a in (region, bor
             inside = any(u - 0.01 <= s0 and s1 <= v + 0.01 for u, v in doors)
             if inside:
                 block(part, c, e, normal, 0.05, foot + 2.2, foot + 2.34, [v * 0.6 for v in tint])
-            panel(part, c, e, foot + 2.25 if inside else foot - 0.3, eave if out else top, normal, tint)
+            panel(part, c, e, foot + 2.25 if inside else foot - 0.3, eave if out else high, normal, tint)
             part.close()
         if area is borrow:
             out = 0
         elif out:
             part = Part("wall")
-            block(part, a, b, normal, out, eave - 0.2, top, tint)
+            block(part, a, b, normal, out, eave - 0.2, high, tint)
             part.close()
             part = Part("wall")
             block(part, off(a, out), off(b, out), normal, 0.03, eave - 0.22, eave + 0.02, [c * 0.8 for c in tint])
@@ -194,7 +200,7 @@ for (name, shape), area in ((h, a) for h in houses.items() for a in (region, bor
             for z in [v for v in levels if v >= eave][:4]:  # 층마다 드러난 보
                 block(part, a, b, normal, 0.03, z - 0.24, z, [c * 0.85 for c in tint])
             part.close()
-        faces.append(dict(id=name, a=a, b=b, d=d, n=normal, out=out, eave=float(eave), levels=[float(z) for z in levels], top=top, side="W" if normal[0] > 0 else "E", facing=facing, doors=doors, length=seg.length))
+        faces.append(dict(id=name, a=a, b=b, d=d, n=normal, out=out, eave=float(eave), levels=[float(z) for z in levels], top=top, high=float(high), side="W" if normal[0] > 0 else "E", facing=facing, doors=doors, length=seg.length))
 
 
 # 1987년 측량도에 점선과 X로 표시된 덮인 곳. 바닥 높이와 층수는 추정이다.
@@ -428,7 +434,7 @@ for f in faces:
     if f["length"] < 1.5 or everything.distance(Point(spot(f, f["length"] / 2))) > 2.2:
         continue
     out = f["out"]
-    levels = [z for z in f["levels"] if z >= f["eave"] - 0.01]
+    levels = [z for z in f["levels"] if f["eave"] - 0.01 <= z < f["high"] - 1]
     slots = np.arange(1.1, f["length"] - 0.9, 2.05)
     for i, z in enumerate(levels[:6]):
         for k, y in enumerate(slots):

@@ -10,6 +10,7 @@ H=2.7; T=.2; SL,SW,LA,LB=3.0,1.7,.75,.7      # 층 높이, 바닥 두께, 계단
 from zone import buildings,city
 P={b['id']:Polygon(b['poly']).buffer(0) for b in buildings()}
 DOT={k.split(':')[1]:v for k,v in json.load(open('data/stair_dots.json')).items() if k.split(':')[1] in P}
+DOT|={r['id']:r['계단'] for r in json.load(open('data/promote.json'))['건물']}
 DOT['B24']=DOT.pop('B22')   # B22는 계단실이 안 들어가서 같은 건물(益興二期)로 보이는 B24에 둔다
 # 자세히 만들지 않은 나머지 성채 건물(data/city.json). 구역 건물과 겹치는 부분은 뺀다
 CITY=city(); _zone=unary_union(list(P.values())); _near=_zone.buffer(.15,join_style='mitre'); CTX=[]; CI=[]
@@ -22,7 +23,7 @@ for i,b in enumerate(CITY):
 import csv
 from ground import gr,g1     # 땅의 해발
 CAP=45.7; mix=lambda i:(0,1,1,2,2,3,4)[i*37%101%7]      # 고도 제한(150피트)과 거기서 몇 층 모자란지. 바깥쪽 건물에서 잰 흩어짐을 본뜬 추정
-LINK=[('L1',3,['B40','B25','B24','B15']),('L2',4,['B06','B05','B09','B11']),('L3',5,['B27','B28','B35']),('L4',4,['B08','B12']),('L5',3,['B13','B31']),('L6',5,['B07','B10'])]
+LINK=[('L1',3,['B40','B25','B24','B15']),('L2',4,['B06','B05','B09','B11']),('L3',5,['B27','B28','B35']),('L4',4,['B08','B12']),('L5',3,['B13','B31','B53']),('L6',5,['B07','B10']),('L7',4,['B49','B50']),('L8',5,['B49','B50']),('L9',4,['B51','B52'])]
 PH={r['id']:int(r['층수']) for r in csv.DictReader(open('data/photo_heights.csv',encoding='utf-8-sig'))}
 def top_of(i,b,q):     # 옥상 해발: 사진에서 잰 층수가 있으면 그것, 낮은 건물은 정한 층수, 나머지는 고도 제한 아래로 추정
     g=g1(q.centroid.coords[0])
@@ -58,7 +59,7 @@ quad=lambda k,u0,u1,v0,v1:Polygon([loc(k,u0,v0),loc(k,u1,v0),loc(k,u1,v1),loc(k,
 SR={k:quad(k,0,SL,-SW/2,SW/2) for k in SH}
 LD={k:quad(k,-1.12,.05,-SW/2,SW/2).intersection(P[k].buffer(-.12,join_style='mitre')).union(Point(SH[k][4]).buffer(.5,4)) if not P[k].buffer(-.12).contains(quad(k,-1.12,.05,-SW/2,SW/2)) else quad(k,-1.12,.05,-SW/2,SW/2) for k in SH}   # 층마다 문이 모이는 층계참
 # 길 찾기 격자
-G=.25; X0,Y0=51.,111.; n=int(78/G); gx=X0+(np.arange(n)+.5)*G; gy=Y0+(np.arange(n)+.5)*G; XX,YY=np.meshgrid(gx,gy)
+G=.25; X0,Y0=51.,111.; n=int(146/G); gx=X0+(np.arange(n)+.5)*G; gy=Y0+(np.arange(n)+.5)*G; XX,YY=np.meshgrid(gx,gy)
 pts=shapely.points(XX,YY); inner=unary_union([p.buffer(-.75) for p in P.values()]); wall=unary_union(list(P.values()))
 inn=shapely.contains(inner,pts); inw=shapely.contains(wall,pts); clear=shapely.distance(allb,pts)
 sh_obs=shapely.distance(unary_union(list(SR.values())),pts)<.5; ctx=shapely.distance(unary_union(CTX),pts)<.6
@@ -131,15 +132,16 @@ DR={k:door(k) for k in SH}; DG={k:g1(L.interpolate(e).coords[0]) for k,(L,e) in 
 def base(z0,g):        # 골목 높이 g 에 맞는 첫 층 번호와 바닥 해발
     m=math.ceil((g+1.35-z0)/H); t=z0+m*H-g; return m-1,z0+m*H-min(3.2,max(2.2,t))
 def rise(z0): return max(abs(g-base(z0,g)[1])/max(.3,DR[k][1]-min(.65,DR[k][1]*.4)) for k,g in DG.items())
-Z0=float(min(np.arange(0,H,.05),key=rise)); FL=lambda l:Z0+l*H
+Z0=1.5     # 처음 구역에서 문 앞 경사가 가장 작았던 눈금. 넓힐 때마다 앞 구역의 층이 움직이지 않게 고정한다
+FL=lambda l:Z0+l*H
 BB={k:base(Z0,DG[k] if k in DG else g1(P[k].centroid.coords[0])) for k in P}; B0={k:v[0] for k,v in BB.items()}
 BZ=lambda k,l:BB[k][1] if l==B0[k] else FL(l)      # 건물 k 의 l층 바닥 해발
 # 옥상: 고도 제한 아래로. 위층으로 이어진 묶음은 옥상도 같은 높이로 둔다
 TI={k:int((CAP-Z0)/H)-mix(int(k[1:])) for k in P}
-for g,off in(('B08 B12 B11 B15 B18 B19 B14',1),('B27 B28 B35 B32 B36 B34 B29 B23 B21 B20 B33',2),('B07 B10 B09 B03',1),('B04 B05 B06',0)):
+for g,off in(('B08 B12 B11 B15 B18 B19 B14',1),('B27 B28 B35 B32 B36 B34 B29 B23 B21 B20 B33',2),('B07 B10 B09 B03',1),('B04 B05 B06',0),('B49 B50',0),('B51 B52',1)):
     for k in g.split(): TI[k]=int((CAP-Z0)/H)-off
 N={k:TI[k]-B0[k] for k in P}; LV={}
-for nm,_,bs in LINK: LV[nm]=max(B0[b] for b in bs if b in SH)+(3 if nm in('L3','L6') else 2)
+for nm,_,bs in LINK: LV[nm]=max(B0[b] for b in bs if b in SH)+{'L3':3,'L6':3,'L8':6}.get(nm,2)
 print('눈금',round(Z0,2),'문앞 경사 최대',round(rise(Z0),2),'층수',min(N.values()),'~',max(N.values()),'연결 해발',{k:round(FL(v),1) for k,v in LV.items()})
 void={k:[] for k in P}; head=[]; HALL=[]; ENTER={}; bridges=[]; route=[]; ramps=[]     # void: (평면, 아래, 위)
 def body_door(L):

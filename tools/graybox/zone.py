@@ -84,4 +84,22 @@ def buildings():
             shapes[r["건물"]][i] = new
     for b in zone:
         b["poly"] = shapes[b["id"]]
-    return zone
+    return zone + promoted()
+
+
+def promoted():
+    """계단실까지 만드는 구역 밖 건물(data/promote.json)."""
+    cells = {b["id"]: b for b in city()}
+    out = []
+    for r in json.load(open("data/promote.json"))["건물"]:
+        if "칸" not in r:
+            continue
+        cell = cells[r["칸"]]
+        shape = Polygon(cell["poly"], cell["holes"]).buffer(0)
+        if "자르기" in r:
+            shape = shape.intersection(Polygon(r["자르기"]))
+        if "빼기" in r:
+            shape = shape.difference(Polygon(r["빼기"]))
+        shape = max(getattr(shape, "geoms", [shape]), key=lambda g: g.area)
+        out.append({"id": r["id"], "no": r["이름"], "floors": cell["floors"], "poly": [list(p) for p in shape.exterior.coords[:-1]]})
+    return out

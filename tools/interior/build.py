@@ -319,7 +319,7 @@ for number, h in enumerate(homes):
     o, a, n, w, depth, z, top = np.array(h["origin"]), np.array(h["d"]), np.array(h["n"]), h["w"], h["depth"], h["z"], h["high"]
     at = lambda u, v: tuple(o + a * u + n * v)
     low = h["level"] - stairs[h["house"]]["first"]
-    fits = [u for u in WORK if NEEDS[u] <= w * depth and recent.count(u) < 7]
+    fits = [u for u in WORK if NEEDS[u] <= w * depth and recent.count(u) < max(7, len(homes) // 18)]
     fits = [u for u in fits if recent.count(u) == min(map(recent.count, fits))]  # 고르게 섞는다
     use = str(rng.choice(fits)) if fits and rng.random() < (0.75 if low < 3 else 0.22) else ("집" if rng.random() < 0.6 else "집2")
     recent.append(use)
