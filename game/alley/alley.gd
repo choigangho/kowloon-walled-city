@@ -1,9 +1,9 @@
 class_name Alley
 extends Node3D
-## 큰 골목 가운데 약 20m를 실제 모습으로 세운다. 데이터는 tools/alley/build.py 가 만든다.
+## 골목 네 구간(한 바퀴 도는 길)을 실제 모습으로 세운다. 데이터는 tools/alley/build.py 가 만든다.
 
 const FLOATS := 12
-const AREA := AABB(Vector3(4.5, 8.0, -4.5), Vector3(9.0, 12.0, 26.0))  # 골목 안쪽 분위기를 쓰는 범위
+const AREA := AABB(Vector3(-9.0, 8.0, -4.5), Vector3(22.0, 10.0, 26.0))  # 골목 안쪽 분위기를 쓰는 범위
 const FADE := 4.0
 
 var data: Dictionary
@@ -15,6 +15,11 @@ func _ready() -> void:
 	_surfaces()
 	for item: Dictionary in data.props:
 		_prop(item)
+	for lamp: OmniLight3D in find_children("*", "OmniLight3D", true, false):  # 멀리 있는 형광등은 끈다
+		lamp.distance_fade_enabled = true
+		lamp.distance_fade_begin = 22.0
+		lamp.distance_fade_shadow = 16.0
+		lamp.distance_fade_length = 6.0
 	for i in data.cables.size():
 		var c: Array = data.cables[i]
 		PropKit.cables(self, _v(c[0]), _v(c[1]), int(c[2]), c[3], c[4], i + 1)
@@ -115,6 +120,8 @@ func _prop(item: Dictionary) -> void:
 			_planks(holder)
 		return
 	var node := PropKit.place(self, item.prop, at, item.yaw)
+	if item.prop == "gate_scissor":  # 접이문 안쪽은 불 꺼진 가게로 보이게 한다
+		_box(node, Vector3(1.56, 2.14, 0.004), Vector3(0, 1.08, 0.002), _plain(Color(0.012, 0.012, 0.014)))
 	if at.y > AREA.position.y + 9.5:  # 머리 위 소품은 멀리서 그리지 않고 충돌도 필요 없다
 		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 			mesh.visibility_range_end = 60.0

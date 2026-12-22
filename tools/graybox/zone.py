@@ -1,17 +1,49 @@
-"""구역 건물 윤곽을 읽는다. 측량도에서 뽑은 원래 값은 data/zone.json에 그대로 두고, 다른 자료와 비교해 고친 점은 data/corrections.csv로 덮어쓴다."""
+"""구역 건물 윤곽을 읽는다. 측량도에서 처음 뽑은 값은 data/zone.json에 그대로 두고 두 단계로 고친다.
+
+1. data/edge_offsets.csv: 벽을 도면 선의 가운데로 옮긴다(tools/survey/centre.py가 잼).
+2. data/corrections.csv: 다른 자료와 비교해 손으로 고친 꼭짓점. 1번보다 먼저다.
+"""
 import csv
 import json
 import math
 
 
+def _shift(poly, moves):
+    """변마다 바깥으로 옮기고 이웃한 변이 만나는 곳을 새 꼭짓점으로 삼는다."""
+    n = len(poly)
+    area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(poly, poly[1:] + poly[:1]))
+    side = 1 if area > 0 else -1
+    lines = []
+    for i, (p, q) in enumerate(zip(poly, poly[1:] + poly[:1])):
+        length = math.dist(p, q) or 1
+        d = ((q[0] - p[0]) / length, (q[1] - p[1]) / length)
+        m = moves.get(i, 0.0)
+        lines.append(((p[0] + d[1] * side * m, p[1] - d[0] * side * m), d, (d[1] * side * m, -d[0] * side * m)))
+    out = []
+    for i in range(n):
+        (a, d, u), (b, e, v) = lines[i - 1], lines[i]
+        cross = d[0] * e[1] - d[1] * e[0]
+        if abs(cross) < 0.3:  # 거의 나란한 두 변
+            out.append([poly[i][0] + (u[0] + v[0]) / 2, poly[i][1] + (u[1] + v[1]) / 2])
+            continue
+        t = ((b[0] - a[0]) * e[1] - (b[1] - a[1]) * e[0]) / cross
+        out.append([a[0] + d[0] * t, a[1] + d[1] * t])
+    return out
+
+
 def buildings():
     zone = json.load(open("data/zone.json"))["buildings"]
-    shapes = {b["id"]: b["poly"] for b in zone}
+    first = {b["id"]: b["poly"] for b in zone}
+    moves = {}
+    for r in csv.DictReader(open("data/edge_offsets.csv", encoding="utf-8")):
+        moves.setdefault(r["건물"], {})[int(r["변"])] = float(r["옮길_거리_m"])
+    shapes = {k: _shift(p, moves.get(k, {})) for k, p in first.items()}
     for r in csv.DictReader(open("data/corrections.csv", encoding="utf-8")):
         old, new = (float(r["원래_x"]), float(r["원래_y"])), [float(r["고친_x"]), float(r["고친_y"])]
-        poly = shapes[r["건물"]]
-        near = [i for i, p in enumerate(poly) if math.dist(p, old) < 0.15]
+        near = [i for i, p in enumerate(first[r["건물"]]) if math.dist(p, old) < 0.15]
         assert near, ("고칠 꼭짓점을 찾지 못함", r)
         for i in near:
-            poly[i] = new
+            shapes[r["건물"]][i] = new
+    for b in zone:
+        b["poly"] = shapes[b["id"]]
     return zone
