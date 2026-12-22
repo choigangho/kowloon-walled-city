@@ -1,5 +1,6 @@
 tools/survey/ref
 tools/survey/work/
+tools/graybox/work/
 __pycache__/
 .godot/
 reference/

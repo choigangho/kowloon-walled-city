@@ -200,7 +200,11 @@ def signs():
             for i, key in enumerate(k for k in keys if k[0] == kind):
                 x, y = place(i)
                 slots[key] = (x + half * 2048, y)
-    for key, (w, h, ground, texts) in SIGNS.items():
+    numbers = "地下 一樓 二樓 三樓 四樓 五樓 六樓 七樓 八樓 九樓 十樓 十一樓 十二樓 十三樓".split()
+    plates = {f"n_{i}": (256, 128, CREAM if i % 3 else WHITE, [(t, KAI, RED if i % 2 else BLACK, False, (.06, .1, .94, .9))]) for i, t in enumerate(numbers)}
+    for i, key in enumerate(plates):  # 층 번호판
+        slots[key] = (1024 + (i % 4) * 256, 1536 + (i // 4) * 128)
+    for key, (w, h, ground, texts) in {**SIGNS, **plates}.items():
         art = Image.new("RGB", (w, h), ground)
         draw = ImageDraw.Draw(art)
         edge = tuple(int(c * 0.55) for c in ground)

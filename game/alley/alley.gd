@@ -8,6 +8,7 @@ const FADE := 4.0
 
 var data: Dictionary
 var environment: Environment
+var interior: Interior
 
 
 func _ready() -> void:
@@ -59,8 +60,9 @@ func _process(_delta: float) -> void:
 		return
 	var at := camera.global_position
 	var nearest := at.clamp(AREA.position, AREA.end)
-	var inside := clampf(1.0 - at.distance_to(nearest) / FADE, 0.0, 1.0)
-	environment.ambient_light_energy = lerpf(0.7, 0.19, inside)
+	var room := interior.depth(at)
+	var inside := maxf(clampf(1.0 - at.distance_to(nearest) / FADE, 0.0, 1.0), room)
+	environment.ambient_light_energy = lerpf(lerpf(0.7, 0.19, inside), 0.13, room)  # 창이 없는 건물 안은 더 어둡다
 	environment.fog_density = lerpf(0.0, 0.014, inside)
 	environment.glow_intensity = lerpf(0.0, 0.9, inside)
 	environment.ambient_light_color = Color(0.75, 0.80, 0.88).lerp(Color(0.78, 0.78, 0.86), inside)

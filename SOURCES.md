@@ -29,3 +29,4 @@
 | 실내 소품: 치과 의자와 기구대 | Gwulo 사진(드라이브 GW19655) | 공개 라이선스 없음. 모양만 참고하고 옮겨 그리지 않음 |
 | 실내·옥상 소품: 물건 종류 | 『大図解 九龍城』(岩波書店, 1997) 단면도 | 저작권 있음. 어떤 물건이 있었는지만 확인하고 옮겨 그리지 않음 |
 | 간판 글씨 | AR PL UKai(Arphic Public License), Noto CJK(OFL) | 글꼴 파일은 넣지 않고 그림만 넣음 |
+| 계단실과 복도: 좁은 계단, 벗겨진 벽, 새는 관 | [M+ 매거진](https://www.mplus.org.hk/en/magazine/exploring-kowloon-walled-city-photographic-journey/), [Asian Geographic](https://asiangeo.com/?p=25425), [The News Lens](https://www.thenewslens.com/article/98485) | 글만 참고함 |

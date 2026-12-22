@@ -1,0 +1,105 @@
+class_name Interior
+extends Node3D
+## 계단실과 위층 복도. 면은 tools/graybox/plan.py, 물건은 tools/interior/build.py 가 만든다.
+
+const FADE := 1.2  # 문턱을 넘으며 안쪽 밝기로 바뀌는 거리
+const PIECE := 3.0  # 조명이 닿는 수를 줄이려고 면을 이 크기로 나눈다
+
+var data: Dictionary
+var rooms: Array[Dictionary] = []
+
+
+func _ready() -> void:
+	data = JSON.parse_string(FileAccess.get_file_as_string("res://data/interior.json"))
+	for room: Dictionary in data.rooms:
+		var points := PackedVector2Array()
+		for p: Array in room.poly:
+			points.append(Vector2(p[0], p[1]))
+		rooms.append({"poly": points, "low": float(room.low), "high": float(room.high)})
+	_surfaces()
+	for item: Dictionary in data.props:
+		var node := PropKit.place(self, item.prop, _v(item.at), item.yaw)
+		if item.prop == "lamp_bulb":  # 전구에 붙은 소켓이 천장에 둥근 그림자를 크게 만들지 않게
+			for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i in data.cables.size():
+		var c: Array = data.cables[i]
+		PropKit.cables(self, _v(c[0]), _v(c[1]), int(c[2]), c[3], c[4], i + 1)
+	for h: Array in data.hoses:
+		var points := PackedVector3Array()
+		for p: Array in h[0]:
+			points.append(_v(p))
+		PropKit.hose(self, points, h[1], Color(h[2][0], h[2][1], h[2][2]))
+	for lamp: OmniLight3D in find_children("*", "OmniLight3D", true, false):
+		lamp.omni_range = minf(lamp.omni_range, 5.0)
+		lamp.distance_fade_enabled = true
+		lamp.distance_fade_begin = 16.0
+		lamp.distance_fade_shadow = 14.0
+		lamp.distance_fade_length = 4.0
+	for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):  # 벽에 둘러싸여 멀리서는 보이지 않는다
+		mesh.visibility_range_end = 32.0
+
+
+## 그 자리가 건물 안이면 1, 문 밖으로 멀어질수록 0
+func depth(at: Vector3) -> float:
+	var best := FADE
+	var flat := Vector2(at.x, at.z)
+	for room in rooms:
+		var up := maxf(maxf(room.low - at.y, at.y - room.high), 0.0)
+		if up >= best:
+			continue
+		var side := 0.0
+		if not Geometry2D.is_point_in_polygon(flat, room.poly):
+			side = INF
+			for i: int in room.poly.size():
+				side = minf(side, flat.distance_to(Geometry2D.get_closest_point_to_segment(flat, room.poly[i - 1], room.poly[i])))
+		best = minf(best, maxf(up, side))
+	return 1.0 - best / FADE
+
+
+func _surfaces() -> void:
+	var values := FileAccess.get_file_as_bytes("res://data/inside.bin").to_float32_array()
+	var index: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/inside.json"))
+	var material := ShaderMaterial.new()
+	material.shader = load("res://interior/room.gdshader")
+	material.set_shader_parameter("plaster", load("res://props/tex/plaster.jpg"))
+	material.set_shader_parameter("plaster_n", load("res://props/tex/plaster_n.jpg"))
+	material.set_shader_parameter("grime", load("res://alley/grime.png"))
+	for part: Dictionary in index:
+		var pieces := {}
+		for i in range(int(part.start), int(part.start) + int(part.count), 3):
+			var p: Array[Vector3] = []
+			var heights: Array[Vector2] = []
+			for j: int in [0, 2, 1]:  # Godot은 시계 방향이 앞면
+				var o := (i + j) * 4
+				p.append(Vector3(values[o], values[o + 1], values[o + 2]))
+				heights.append(Vector2(values[o + 3], 0))
+			var middle := (p[0] + p[1] + p[2]) / 3.0
+			var key := Vector2i(floori(middle.x / PIECE), floori(middle.z / PIECE))
+			if key not in pieces:
+				pieces[key] = [PackedVector3Array(), PackedVector3Array(), PackedVector2Array()]
+			var normal := (p[2] - p[0]).cross(p[1] - p[0]).normalized()
+			for j in 3:
+				pieces[key][0].append(p[j])
+				pieces[key][1].append(normal)
+				pieces[key][2].append(heights[j])
+		var paint: Array = data.paint[part.id]
+		for key: Vector2i in pieces:
+			var arrays := []
+			arrays.resize(Mesh.ARRAY_MAX)
+			arrays[Mesh.ARRAY_VERTEX] = pieces[key][0]
+			arrays[Mesh.ARRAY_NORMAL] = pieces[key][1]
+			arrays[Mesh.ARRAY_TEX_UV2] = pieces[key][2]
+			var mesh := ArrayMesh.new()
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			var node := MeshInstance3D.new()
+			node.mesh = mesh
+			node.material_override = material
+			node.set_instance_shader_parameter("upper", Vector3(paint[0][0], paint[0][1], paint[0][2]))
+			node.set_instance_shader_parameter("lower", Vector3(paint[1][0], paint[1][1], paint[1][2]))
+			node.set_instance_shader_parameter("band", paint[2])
+			add_child(node)
+
+
+func _v(p: Array) -> Vector3:
+	return Vector3(p[0], p[1], p[2])

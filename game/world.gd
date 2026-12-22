@@ -1,10 +1,10 @@
 extends Node3D
 ## 건물 모형을 읽어 화면과 충돌로 만든다. 데이터는 tools/graybox/plan.py 가 만든다.
 
-const PLASTERED := ["walls", "slabs", "stairs", "bridges"]  # 계단실처럼 안에서 보이는 면은 시멘트로 칠한다
+const PLASTERED := ["walls", "slabs", "bridges"]  # 계단실처럼 안에서 보이는 면은 시멘트로 칠한다
 const COLORS := {
 	"walls": Color(0.62, 0.62, 0.62), "slabs": Color(0.46, 0.46, 0.46),
-	"stairs": Color(0.52, 0.52, 0.52), "bridges": Color(0.56, 0.55, 0.51),
+	"bridges": Color(0.56, 0.55, 0.51),
 	"context": Color(0.30, 0.33, 0.37), "ground": Color(0.40, 0.37, 0.33),
 }
 
@@ -25,6 +25,8 @@ func _ready() -> void:
 	add_child(body)
 	var alley := Alley.new()
 	add_child(alley)
+	alley.interior = Interior.new()
+	add_child(alley.interior)
 	alley.environment = _light()
 
 
