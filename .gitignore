@@ -7,3 +7,4 @@ reference/
 *.tif
 *.zip
 game/override.cfg
+game/data/.route.lock

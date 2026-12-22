@@ -23,7 +23,7 @@ for i,b in enumerate(CITY):
 import csv
 from ground import gr,g1     # 땅의 해발
 CAP=45.7; mix=lambda i:(0,1,1,2,2,3,4)[i*37%101%7]      # 고도 제한(150피트)과 거기서 몇 층 모자란지. 바깥쪽 건물에서 잰 흩어짐을 본뜬 추정
-LINK=[('L1',3,['B40','B25','B24','B15']),('L2',4,['B06','B05','B09','B11']),('L3',5,['B27','B28','B35']),('L4',4,['B08','B12']),('L5',3,['B13','B31','B53']),('L6',5,['B07','B10']),('L7',4,['B49','B50']),('L8',5,['B49','B50']),('L9',4,['B51','B52'])]
+LINK=[('L1',3,['B40','B25','B24','B15']),('L2',4,['B06','B05','B09','B11']),('L3',5,['B27','B28','B35']),('L4',4,['B08','B12']),('L5',3,['B13','B31','B53']),('L6',5,['B07','B10']),('L7',4,['B49','B50']),('L8',5,['B49','B50']),('L9',4,['B51','B52']),('L10',4,['B65','B66'])]
 PH={r['id']:int(r['층수']) for r in csv.DictReader(open('data/photo_heights.csv',encoding='utf-8-sig'))}
 def top_of(i,b,q):     # 옥상 해발: 사진에서 잰 층수가 있으면 그것, 낮은 건물은 정한 층수, 나머지는 고도 제한 아래로 추정
     g=g1(q.centroid.coords[0])
@@ -59,7 +59,7 @@ quad=lambda k,u0,u1,v0,v1:Polygon([loc(k,u0,v0),loc(k,u1,v0),loc(k,u1,v1),loc(k,
 SR={k:quad(k,0,SL,-SW/2,SW/2) for k in SH}
 LD={k:quad(k,-1.12,.05,-SW/2,SW/2).intersection(P[k].buffer(-.12,join_style='mitre')).union(Point(SH[k][4]).buffer(.5,4)) if not P[k].buffer(-.12).contains(quad(k,-1.12,.05,-SW/2,SW/2)) else quad(k,-1.12,.05,-SW/2,SW/2) for k in SH}   # 층마다 문이 모이는 층계참
 # 길 찾기 격자
-G=.25; X0,Y0=51.,111.; n=int(146/G); gx=X0+(np.arange(n)+.5)*G; gy=Y0+(np.arange(n)+.5)*G; XX,YY=np.meshgrid(gx,gy)
+G=.25; X0,Y0=51.,111.; n=int(212/G); gx=X0+(np.arange(n)+.5)*G; gy=Y0+(np.arange(n)+.5)*G; XX,YY=np.meshgrid(gx,gy)
 pts=shapely.points(XX,YY); inner=unary_union([p.buffer(-.75) for p in P.values()]); wall=unary_union(list(P.values()))
 inn=shapely.contains(inner,pts); inw=shapely.contains(wall,pts); clear=shapely.distance(allb,pts)
 sh_obs=shapely.distance(unary_union(list(SR.values())),pts)<.5; ctx=shapely.distance(unary_union(CTX),pts)<.6

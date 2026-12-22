@@ -229,7 +229,7 @@ def furnish(floor, cavity, z, top, landings, corridor, street):
         if hit and height + 0.6 < top - z:
             put(prop, *hit, z + height)
             hit[0].fill(hit[1], width)
-    clear = unary_union([ways.buffer(0.28), *fronts])
+    clear = unary_union([ways.buffer(0.34), *fronts])
     count, last = 0, None
     limit = 2 + 2 * len(corridor)
     for w in [walls[int(i)] for i in rng.permutation(len(walls))] * 2:  # 걷는 길과 문 앞을 비우고 남는 벽가의 물건
@@ -314,6 +314,7 @@ WORK = [u for u in USES if not u.startswith("집")]
 NEEDS = {"사탕": 9, "만두": 9, "국수": 9, "플라스틱": 9, "치과": 8, "마작": 9, "가게": 8, "이발소": 6}
 # 위쪽 색, 띠 색, 띠 높이, 바닥(0 시멘트, 1 모자이크 타일, 2 네모 타일)
 ROOMS = [([0.74, 0.74, 0.64], [0.74, 0.74, 0.64], 0.0, 1), ([0.62, 0.72, 0.68], [0.62, 0.72, 0.68], 0.0, 1), ([0.78, 0.74, 0.62], [0.36, 0.46, 0.40], 1.0, 0), ([0.74, 0.70, 0.70], [0.74, 0.70, 0.70], 0.0, 2), ([0.66, 0.72, 0.76], [0.34, 0.44, 0.52], 0.95, 1)]
+PLANTS = {r["id"] for r in json.load(open("data/promote.json"))["건물"] if r.get("공장")}  # 지도에 공장 점이 찍힌 건물
 recent, visits, panes = [], [], []
 for number, h in enumerate(homes):
     o, a, n, w, depth, z, top = np.array(h["origin"]), np.array(h["d"]), np.array(h["n"]), h["w"], h["depth"], h["z"], h["high"]
@@ -321,7 +322,9 @@ for number, h in enumerate(homes):
     low = h["level"] - stairs[h["house"]]["first"]
     fits = [u for u in WORK if NEEDS[u] <= w * depth and recent.count(u) < max(7, len(homes) // 18)]
     fits = [u for u in fits if recent.count(u) == min(map(recent.count, fits))]  # 고르게 섞는다
-    use = str(rng.choice(fits)) if fits and rng.random() < (0.75 if low < 3 else 0.22) else ("집" if rng.random() < 0.6 else "집2")
+    if h["house"] in PLANTS and low < 3:
+        fits = [u for u in ("사탕", "만두", "국수", "플라스틱") if NEEDS[u] <= w * depth] * 9
+    use = str(rng.choice(fits)) if fits and rng.random() < (1 if len(fits) > 8 else 0.75 if low < 3 else 0.22) else ("집" if rng.random() < 0.6 else "집2")
     recent.append(use)
     room = h["room"]
     end = depth - (1.45 if h["nook"] >= 0 else 0.6)
