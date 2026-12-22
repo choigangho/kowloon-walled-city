@@ -3,16 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dyd4d1pcnwxmq"
-path.s3tc="res://.godot/imported/floor_n_1.jpg-13bb79290e2cebf0bb20b9ec7c309a58.s3tc.ctex"
+path="res://.godot/imported/floor_n_1.jpg-13bb79290e2cebf0bb20b9ec7c309a58.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://alley/floor_n_1.jpg"
-dest_files=["res://.godot/imported/floor_n_1.jpg-13bb79290e2cebf0bb20b9ec7c309a58.s3tc.ctex"]
+dest_files=["res://.godot/imported/floor_n_1.jpg-13bb79290e2cebf0bb20b9ec7c309a58.ctex"]
 
 [params]
 

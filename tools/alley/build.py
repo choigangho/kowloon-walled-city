@@ -1,12 +1,16 @@
 """실제 모습으로 만드는 골목의 벽, 바닥, 소품 자리를 만든다. plan.py 다음에 실행한다.
 
+쓰는 법: python3 tools/alley/build.py [구역 이름 ...]. 이름이 없으면 data/alley.json의 구역을 모두 차례로 만든다.
+
 입력: data/alley.json(범위, 벽 색, 골목 가운데 선), data/alley_props.csv(큰 골목의 소품 자리. 나머지 골목은 규칙으로 고름), data/zone.json, data/graybox_floors.csv
-결과: game/data/alley.bin, alley.json, game/alley/floor*.jpg, grime.png, route.json의 A01부터
+결과: game/data/alley.bin, alley.json, game/alley/floor*.jpg, grime.png, route.json의 A01부터(다른 구역은 이름 뒤에 _east 같은 말이 붙고 번호도 따로 시작한다)
 x는 동쪽, y는 북쪽(m). 골목은 남쪽에서 북쪽으로 오르고 W는 서쪽 벽, E는 동쪽 벽이다.
 """
 import csv
 import json
 import math
+import re
+import subprocess
 import sys
 
 import numpy as np
@@ -25,10 +29,24 @@ STOREY = 2.7
 COVER = 2.78  # 덮인 통로의 천장 높이. plan.py의 2.8에서 겹쳐 보이지 않게 조금 내린다
 ROOMS = {"S13": 4, "S14": 4, "S15": 3, "S16": 3}  # 덮인 통로 위의 층수(plan.py와 같음)
 PX = 110  # 바닥 그림 1m당 화소
-rng = np.random.default_rng(7)
-conf = json.load(open("data/alley.json"))
+zones = json.load(open("data/alley.json"))
+if len(sys.argv) != 2:
+    for key in sys.argv[1:] or zones:
+        subprocess.run([sys.executable, __file__, key], check=True)
+    sys.exit()
+conf = zones[sys.argv[1]]
+MAIN = "큰 골목" in conf["lanes"]  # 소품을 손으로 놓은 첫 구역
+FILE, START = conf.get("파일", ""), conf.get("첫_번호", 1)
+rng = np.random.default_rng(6 + START)
+yamen = json.load(open("data/yamen.json"))  # 옛 관아와 학교 터는 tools/yamen이 만든다
+(OX, OY), (EX, EY) = yamen["원점"], yamen["동쪽_방향"]
+YARD = Polygon([(OX + EX * u - EY * v, OY + EY * u + EX * v) for u, v in yamen["터"]])
+SITE = set(yamen["대신하는_칸"])
+# 관아 건물 벽 밑까지 골목 바닥을 깔아 틈을 없앤다. 앞마당 쪽(v 17.4 아래)은 마당 바닥과 겹치지 않게 그대로 둔다
+YARD_FLOOR = unary_union([YARD.buffer(-0.5, join_style="mitre"), YARD.intersection(Polygon([(OX + EX * u - EY * v, OY + EY * u + EX * v) for u, v in ((-30, -20), (30, -20), (30, 17.4), (-30, 17.4))]))])
 region = Polygon(conf["region"])
 RX, RY, RX1, RY1 = region.bounds
+borrow = Polygon(conf.get("borrow", []))  # 이웃 구역이 벽을 이미 만든 곳. 소품만 놓는다
 houses = {b["id"]: Polygon(b["poly"]).buffer(0) for b in buildings()}
 rows = csv.DictReader(open("data/graybox_floors.csv", encoding="utf-8-sig"))
 tops = {r["id"]: (float(r["바닥_해발"]), float(r["옥상_해발"])) for r in rows}
@@ -36,15 +54,22 @@ tops = {r["id"]: (float(r["바닥_해발"]), float(r["옥상_해발"])) for r in
 zone_shape = unary_union(list(houses.values()))
 zone_near = zone_shape.buffer(0.15, join_style="mitre")
 around = {r["id"]: (float(r["땅_해발"]), float(r["옥상_해발"])) for r in csv.DictReader(open("data/city_heights.csv", encoding="utf-8-sig"))}
+low_walls = []
+FENCES = {b["id"] for b in whole_city() if b.get("담")}  # 건물이 아닌 담. 문과 창을 달지 않는다
 for b in whole_city():
     shape = Polygon(b["poly"], b["holes"]).buffer(0)
-    if not shape.intersects(region) or shape.intersection(zone_shape).area > 0.5 * shape.area:
+    if not shape.intersects(box(*region.bounds)) or shape.intersection(zone_shape).area > 0.5 * shape.area:
         continue
     for i, piece in enumerate(getattr(shape.difference(zone_near), "geoms", [shape.difference(zone_near)])):
         if piece.geom_type == "Polygon" and piece.area > 1.5:
-            houses[f"{b['id']}/{i}"] = piece
-            tops[f"{b['id']}/{i}"] = around[b["id"]]
-city = unary_union(list(houses.values()))
+            if b["id"] not in SITE:
+                houses[f"{b['id']}/{i}"] = piece
+                tops[f"{b['id']}/{i}"] = around[b["id"]]
+            elif not YARD.contains(piece.centroid):
+                low_walls.append(piece)  # 길을 막지만 벽은 tools/yamen이 만든다
+if not MAIN:
+    low_walls.append(YARD.buffer(0.15, join_style="mitre"))
+city = unary_union(list(houses.values()) + low_walls)
 PALETTE = [[0.66, 0.68, 0.64], [0.62, 0.69, 0.66], [0.74, 0.7, 0.6], [0.6, 0.61, 0.6], [0.7, 0.66, 0.58], [0.6, 0.66, 0.68], [0.72, 0.7, 0.64], [0.66, 0.62, 0.56], [0.62, 0.68, 0.62], [0.58, 0.64, 0.6]]
 buffer, parts = [], []
 godot = lambda x, y, z: (x - 90, z, -(y - 150))
@@ -108,14 +133,14 @@ def compass(n):
     return ("E" if n[0] > 0 else "W") if abs(n[0]) > abs(n[1]) else ("N" if n[1] > 0 else "S")
 
 
-for name, shape in houses.items():
-    if not shape.intersects(region):
+for (name, shape), area in ((h, a) for h in houses.items() for a in (region, borrow)):
+    if not shape.intersects(area):
         continue
     ring = list(shapely.geometry.polygon.orient(shape, 1).exterior.coords)
     tint = conf["tint"].get(name) or PALETTE[sum(map(ord, name)) * 7 % len(PALETTE)]
     base, top = tops[name]
     for p, q in zip(ring, ring[1:]):
-        seg = LineString([p, q]).intersection(region)
+        seg = LineString([p, q]).intersection(area)
         if seg.geom_type != "LineString" or seg.length < 0.05:
             continue
         a, b = seg.coords[0], seg.coords[-1]
@@ -123,6 +148,8 @@ for name, shape in houses.items():
         normal = (d[1], -d[0])
         mid = seg.interpolate(0.5, normalized=True)
         if city.contains(Point(mid.x + normal[0] * 0.2, mid.y + normal[1] * 0.2)):
+            continue
+        if YARD.contains(Point(mid.x + normal[0] * 0.4, mid.y + normal[1] * 0.4)):
             continue
         off = lambda c, t: (c[0] + normal[0] * t, c[1] + normal[1] * t)
         a, b = off(a, 0.015), off(b, 0.015)
@@ -141,7 +168,7 @@ for name, shape in houses.items():
         steps = max(1, round(seg.length / 2))
         whole = math.dist(a, b)
         spots = sorted({whole * i / steps for i in range(steps + 1)} | {round(v, 3) for door in doors for v in door})
-        for s0, s1 in zip(spots, spots[1:]):  # 조명이 닿는 조각 수를 줄이려고 나눈다
+        for s0, s1 in zip(spots, spots[1:]) if area is region else ():  # 조명이 닿는 조각 수를 줄이려고 나눈다
             c, e = [(a[0] + d[0] * v, a[1] + d[1] * v) for v in (s0, s1)]
             part = Part("wall")
             foot = min(g1(c), g1(e))
@@ -150,7 +177,9 @@ for name, shape in houses.items():
                 block(part, c, e, normal, 0.05, foot + 2.2, foot + 2.34, [v * 0.6 for v in tint])
             panel(part, c, e, foot + 2.25 if inside else foot - 0.3, eave if out else top, normal, tint)
             part.close()
-        if out:
+        if area is borrow:
+            out = 0
+        elif out:
             part = Part("wall")
             block(part, a, b, normal, out, eave - 0.2, top, tint)
             part.close()
@@ -172,7 +201,7 @@ for name, shape in houses.items():
 covers = []
 marked = list(conf["covers"])
 for r in csv.DictReader(open("data/alleys.csv", encoding="utf-8-sig")):
-    if r["덮임"] == "덮임":  # 회색 상자의 천장(plan.py)을 벽 재질로 감싼다
+    if MAIN and r["덮임"] == "덮임":  # 회색 상자의 천장(plan.py)을 벽 재질로 감싼다
         line = LineString([(float(r[k + "_x"]), float(r[k + "_y"])) for k in ("시작", "끝")])
         marked.append({"poly": line.buffer(float(r["폭_중앙값_m"]) * 0.62 + 0.02, cap_style="flat").exterior.coords, "높이": COVER, "층수": ROOMS[r["id"]], "색": [0.62, 0.62, 0.57], "선": line})
 for c in marked:
@@ -216,6 +245,11 @@ for r in routes["routes"]:
         part.close()
 
 
+if not borrow.is_empty:
+    done = [Point(p["at"][0] + 90, 150 - p["at"][2]) for p in json.load(open("game/data/alley.json"))["props"]]
+    faces = [f for f in faces if not borrow.contains(LineString([f["a"], f["b"]]).centroid) or all(LineString([f["a"], f["b"]]).distance(p) > 0.5 for p in done)]
+
+
 def spot(face, s):
     return face["a"][0] + face["d"][0] * s, face["a"][1] + face["d"][1] * s
 
@@ -235,7 +269,7 @@ size |= {"crate": (0.85, 0.52, True), "planks": (1.1, 0.42, True)}
 placed, solids = [], []
 
 
-FIRST = LineString(conf["lanes"]["큰 골목"])
+FIRST = LineString(next(iter(conf["lanes"].values())))
 
 
 def face_at(side, y):
@@ -256,7 +290,7 @@ def put(prop, face, s, z, out=0.0, solid=None, floor=False):
         solids.append((prop, y, Polygon([(at[0] + d[0] * s * w + n[0] * o, at[1] + d[1] * s * w + n[1] * o) for s, o in ((-1, 0), (1, 0), (1, e), (-1, e))])))
 
 
-for r in csv.DictReader(open("data/alley_props.csv", encoding="utf-8")):
+for r in csv.DictReader(open("data/alley_props.csv", encoding="utf-8")) if MAIN else ():
     y, side = float(r["y"]), r["벽"][-1]
     face = face_at(side, y)
     assert face, r
@@ -272,7 +306,7 @@ for r in csv.DictReader(open("data/alley_props.csv", encoding="utf-8")):
     put(r["소품"], face, along, foot + float(r["높이"]), (depth / 2 + 0.05) if floor_prop and centre else 0.0, floor=centre)
 
 # 나머지 골목의 1층: 문, 배관, 상자류를 번갈아 놓는다. 사진에서 본 물건을 쓰지만 자리는 지어낸 것이다.
-hand = [face_at(s, y) for s, y in (("W", 134), ("W", 145), ("W", 150.5), ("E", 137), ("E", 145))]
+hand = [face_at(s, y) for s, y in (("W", 134), ("W", 145), ("W", 150.5), ("E", 137), ("E", 145))] if MAIN else []
 DOORS = [("gate_slat", 2), ("gate_scissor", 3), ("shutter", 2), ("door_sheet", 4)]
 PIPES = [("pipe_soil", 4), ("pipe_bundle", 2), ("pipe_soil_branch", 2), (None, 2)]
 WALLS = [("window_steel", 4), ("meter_board", 2), ("switch_boxes", 2), ("fan_exhaust", 1), ("pipe_meters", 1), ("mailboxes", 1), ("sign_s", 2), (None, 3)]
@@ -283,7 +317,7 @@ SIGN_V = [f"sign_v_{k}" for k in ("dentist", "bones", "clinic", "barber", "teeth
 SIGN_H = [f"sign_h_{k}" for k in ("dentist", "clinic", "fish", "metal", "flower", "store", "roast", "knit")]
 SIGN_S = [k for k in RAISE if k.startswith("sign_s_")]
 lanes = {k: LineString(v) for k, v in conf["lanes"].items()}
-new_lanes = unary_union([v for k, v in lanes.items() if k != "큰 골목"])
+new_lanes = unary_union([v for k, v in lanes.items() if not (MAIN and k == "큰 골목")])
 
 
 WAY = unary_union(list(lanes.values())).buffer(0.3)  # 사람이 지나갈 자리
@@ -330,7 +364,7 @@ for f in faces:
     if any(f is h for h in hand) or f["length"] < 1.0:
         continue
     middle = Point(spot(f, f["length"] / 2))
-    if new_lanes.distance(middle) > 1.6:
+    if new_lanes.distance(middle) > (1.6 if MAIN else 2.3) or f["id"].split("/")[0] in FENCES:
         continue
     s, turn, floor_wait = 0.25, int(rng.integers(0, 3)), 1
     while s < f["length"] - 0.3:
@@ -417,7 +451,7 @@ for f in faces:
 # --- 바닥 -----------------------------------------------------------------
 W, H = [int(v * PX) // 2 * 2 for v in (RX1 - RX, RY1 - RY)]
 gx, gy = np.meshgrid((RX + (np.arange(W) + 0.5) / PX).astype(np.float32), (RY1 - (np.arange(H) + 0.5) / PX).astype(np.float32))
-open_ground = region.difference(city.buffer(-0.05))
+open_ground = region.difference(unary_union(list(houses.values())).buffer(-0.05)).difference(Polygon() if MAIN else YARD_FLOOR)
 coarse = 11
 wall_near = nd.zoom(shapely.distance(city, shapely.points(gx[::coarse, ::coarse], gy[::coarse, ::coarse])), coarse, order=1)
 wall_near = np.pad(wall_near, ((0, max(0, H - wall_near.shape[0])), (0, max(0, W - wall_near.shape[1]))), "edge")[:H, :W]
@@ -471,7 +505,7 @@ for name, (pixels, quality, blank) in sheets_of.items():
     pixels = np.where(used, pixels, blank).squeeze()
     for i in range(4):
         row0, col0 = (i // 2) * (H // 2), (i % 2) * (W // 2)
-        image(pixels[row0 : row0 + H // 2, col0 : col0 + W // 2]).save(f"game/alley/{name}_{i}.jpg", quality=quality)
+        image(pixels[row0 : row0 + H // 2, col0 : col0 + W // 2]).save(f"game/alley/{name}{FILE}_{i}.jpg", quality=quality)
 
 
 def tile(scale, seed, n=512):
@@ -483,7 +517,8 @@ def tile(scale, seed, n=512):
     return a
 
 
-image(np.stack([tile(12, 1), tile(150, 2), tile(60, 3)], -1)).save("game/alley/grime.png")
+if MAIN:
+    image(np.stack([tile(12, 1), tile(150, 2), tile(60, 3)], -1)).save("game/alley/grime.png")
 
 CELL, BLOCK = 0.1, 4.0
 WX, WY = W // 2 / PX, H // 2 / PX  # 바닥 그림 한 장이 덮는 크기
@@ -537,7 +572,7 @@ for number, lane in enumerate(lanes.values()):
     light = 1 - heavy
     span = np.linspace(0, lane.length, max(2, round(lane.length / 3)) + 1)
     for a, b in zip(span, span[1:]):
-        cables.append([hang(lane, a, heavy, 2.95), hang(lane, b, heavy, 2.95), 38 if number == 0 else int(rng.integers(20, 36)), 0.18, 0.42])
+        cables.append([hang(lane, a, heavy, 2.95), hang(lane, b, heavy, 2.95), 38 if MAIN and number == 0 else int(rng.integers(20, 36)), 0.18, 0.42])
         side = 0.87 if heavy > 0.5 else 0.13
         cables.append([hang(lane, a, side, 2.65), hang(lane, b, side, 2.68), 14, 0.09, 0.22])
         cables.append([hang(lane, a + 1, light, 3.05), hang(lane, b + 1, light, 3.0), 10, 0.1, 0.25])
@@ -548,7 +583,7 @@ for number, lane in enumerate(lanes.values()):
     for s in np.arange(1.5, lane.length - 0.5, 3.3):
         z = float(rng.uniform(2.6, 3.0))
         bars.append([hang(lane, s, 0.0, z), hang(lane, s + 0.1, 1.0, z + 0.05)])
-    if number:
+    if number or not MAIN:
         for s in np.arange(float(rng.uniform(1.5, 3)), lane.length - 2, 5.5):  # 머리 위에 걸친 천막과 비닐
             e = s + float(rng.uniform(1.2, 1.8))
             if min(ceiling(*across(lane, v, 0.5)) for v in (s - 0.3, s, e, e + 0.3)) < 4:
@@ -584,16 +619,16 @@ def track(p, q, line):
     return line, near[narrow] * 2, (px[narrow].round(1), py[narrow].round(1))
 
 
-routes["routes"] = [r for r in routes["routes"] if not r["id"].startswith("A")]
+routes["routes"] = [r for r in routes["routes"] if not (re.fullmatch(r"A\d+", r["id"]) and START <= int(r["id"][1:]) < START + 40)]
 blocked_lanes = []
 for i, (name, lane) in enumerate(lanes.items()):
     line, width, where = track(lane.coords[0], lane.coords[-1], lane)
     print(name, "가장 좁은 곳", round(width, 2), "m", where, "길이", round(line.length, 1))
     if line.length > lane.length * 1.25 + 1:
         blocked_lanes.append(name)
-    routes["routes"].append({"id": f"A{i + 1:02d}", "kind": "alley", "pts": [[round(x, 3), round(y, 3), round(g1((x, y)), 3)] for x, y in line.coords]})
+    routes["routes"].append({"id": f"A{i + START:02d}", "kind": "alley", "pts": [[round(x, 3), round(y, 3), round(g1((x, y)), 3)] for x, y in line.coords]})
 assert not blocked_lanes, ("골목이 막혀 돌아감", blocked_lanes)
-frame, tight = box(GX, GY, RX1 - 0.5, RY1 - 0.5), unary_union([p for *_, p in solids]).buffer(0.26)
+frame, tight = region.buffer(-0.5, join_style="mitre"), unary_union([p for *_, p in solids]).buffer(0.26)
 for r in routes["routes"]:  # 성채 전체를 도는 길이 소품에 걸리면 만든 골목 안에서만 비켜 가게 한다
     if r["kind"] != "alley" or r["id"].startswith("A"):
         continue
@@ -618,6 +653,6 @@ for f in faces:
         low = min(g1(f["a"]), g1(f["b"])) - 0.2
         hides.append([[round(v, 3) for v in godot(*f[k], z)] for k, z in (("a", low), ("b", low), ("b", f["top"]), ("a", f["top"]))])
 
-np.array([v for b in buffer for v in b], "<f4").tofile("game/data/alley.bin")
-json.dump({"parts": parts, "props": placed, "cables": cables, "hoses": hoses, "sheets": sheets, "bars": bars, "hides": hides}, open("game/data/alley.json", "w"))
+np.array([v for b in buffer for v in b], "<f4").tofile(f"game/data/alley{FILE}.bin")
+json.dump({"parts": parts, "props": placed, "cables": cables, "hoses": hoses, "sheets": sheets, "bars": bars, "hides": hides, "lanes": [[[round(x - 90, 2), round(150 - y, 2)] for x, y in v.coords] for v in lanes.values()]}, open(f"game/data/alley{FILE}.json", "w"))
 print("벽면", len(faces), "소품", len(placed), "조명", sum(p["prop"] == "lamp_tube" for p in placed), "조각", len(parts), "삼각형", sum(len(b) for b in buffer) // 3)

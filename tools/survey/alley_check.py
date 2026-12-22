@@ -4,6 +4,7 @@
 폭은 골목을 따라 0.3m마다 잰 값의 중앙값이다. 글자나 계단 선에 걸린 자리는 모형 폭과 0.7m 넘게 달라 빼고, 쓴 자리의 비율을 함께 적는다.
 """
 import csv
+import json
 import math
 import sys
 
@@ -39,17 +40,28 @@ def width(sample, at, n, lo, hi):
     return min(b, key=lambda c: abs(c - hi)) - min(a, key=lambda c: abs(c - lo))
 
 
+def ways():
+    """처음 구역의 골목 23구간(직선)과 뒤에 넓힌 구역의 골목 가운데 선."""
+    for r in csv.DictReader(open("data/alleys.csv", encoding="utf-8-sig")):
+        yield r["id"], r["설명"].replace(",", ""), r["폭_중앙값_m"], [(float(r[k + "_x"]), float(r[k + "_y"])) for k in ("시작", "끝")]
+    for name, zone in json.load(open("data/alley.json")).items():
+        if "첫_번호" in zone:
+            for i, (lane, points) in enumerate(zone["lanes"].items()):
+                yield f"A{zone['첫_번호'] + i:02d}", f"{name}: {lane}", "", points
+
+
 rows = []
-for r in csv.DictReader(open("data/alleys.csv", encoding="utf-8-sig")):
-    p, q = [(float(r[k + "_x"]), float(r[k + "_y"])) for k in ("시작", "끝")]
-    length = math.dist(p, q)
-    d = ((q[0] - p[0]) / length, (q[1] - p[1]) / length)
-    n = (-d[1], d[0])
+for key, title, first, points in ways():
+    line = LineString(points)
     model, a87, a74, count = [], [], [], 0
-    for t in np.arange(0.6, length - 0.5, 0.3):
-        at = (p[0] + d[0] * t, p[1] + d[1] * t)
+    for t in np.arange(0.6, line.length - 0.5, 0.3):
+        here, before, after = (line.interpolate(v) for v in (t, max(0, t - 0.6), min(line.length, t + 0.6)))
+        at, step = (here.x, here.y), math.dist(before.coords[0], after.coords[0])
+        n = (-(after.y - before.y) / step, (after.x - before.x) / step)
+        if solid.contains(Point(at)):
+            continue
         lo, hi = free(at, n)
-        if solid.contains(Point(at)) or hi - lo > 5:
+        if hi - lo > 5:
             continue
         count += 1
         model.append(hi - lo)
@@ -58,7 +70,7 @@ for r in csv.DictReader(open("data/alleys.csv", encoding="utf-8-sig")):
             if w:
                 out.append(w)
     mid = lambda v: f"{np.median(v):.2f}" if len(v) >= max(3, count * 0.3) else ""
-    rows.append([r["id"], r["설명"].replace(",", ""), r["폭_중앙값_m"], mid(model), f"{min(model):.2f}" if model else "", mid(a87), mid(a74), count, f"{len(a87) / max(count, 1):.0%}", f"{len(a74) / max(count, 1):.0%}"])
+    rows.append([key, title, first, mid(model), f"{min(model):.2f}" if model else "", mid(a87), mid(a74), count, f"{len(a87) / max(count, 1):.0%}", f"{len(a74) / max(count, 1):.0%}"])
     print(*rows[-1])
 with open("data/alley_check.csv", "w", encoding="utf-8") as f:
     f.write("골목,설명,처음_잰_폭_m,모형_폭_m,모형_가장_좁은_곳_m,1987년_폭_m,1974년_폭_m,잰_자리,1987년_쓴_비율,1974년_쓴_비율\n")

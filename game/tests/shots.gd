@@ -20,7 +20,7 @@ func _run() -> void:
 	for key: String in views:
 		if not Array(only.split(",")).any(func(p: String) -> bool: return key.begins_with(p)):
 			continue
-		player.lamp.visible = key[0] not in "abchry"  # 골목, 건물 안, 옥상은 손전등 없이 본다
+		player.lamp.visible = key[0] not in "abcghnry"  # 골목, 건물 안, 옥상은 손전등 없이 본다
 		var v: Array = views[key]
 		camera.fov = v[6]
 		camera.position = Vector3(v[0], v[1], v[2])

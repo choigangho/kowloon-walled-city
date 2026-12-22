@@ -3,17 +3,34 @@ extends Node3D
 ## 구역의 골목을 실제 모습으로 세운다. 데이터는 tools/alley/build.py 가 만든다.
 
 const FLOATS := 12
-const AREA := AABB(Vector3(-29.0, 6.0, -26.0), Vector3(50.0, 18.0, 55.0))  # 골목 안쪽 분위기를 쓰는 범위
+const ZONES: Array[String] = ["", "_east", "_yamen"]  # tools/alley/build.py 가 만든 구역
+const AREAS: Array[AABB] = [  # 골목 안쪽 분위기를 쓰는 범위
+	AABB(Vector3(-29.0, 6.0, -26.0), Vector3(50.0, 18.0, 55.0)),
+	AABB(Vector3(16.0, 6.0, -41.0), Vector3(37.5, 18.0, 79.0)),
+]
+const WIDE := 2.4  # 옛 관아 둘레처럼 마당이 붙은 곳은 상자 대신 골목 가운데 선에서 이만큼까지
 const FADE := 4.0
 
 var data: Dictionary
+var lines: Array[PackedVector2Array] = []
 var environment: Environment
 var interior: Interior
 
 
 func _ready() -> void:
-	data = JSON.parse_string(FileAccess.get_file_as_string("res://data/alley.json"))
-	_surfaces()
+	for zone in ZONES:
+		_build(zone)
+
+
+func _build(zone: String) -> void:
+	data = JSON.parse_string(FileAccess.get_file_as_string("res://data/alley%s.json" % zone))
+	if zone == "_yamen":
+		for lane: Array in data.lanes:
+			var line := PackedVector2Array()
+			for p: Array in lane:
+				line.append(Vector2(p[0], p[1]))
+			lines.append(line)
+	_surfaces(zone)
 	for item: Dictionary in data.props:
 		_prop(item)
 	for lamp: OmniLight3D in find_children("*", "OmniLight3D", true, false):  # 멀리 있는 형광등은 끈다
@@ -59,9 +76,12 @@ func _process(_delta: float) -> void:
 	if camera == null or environment == null:
 		return
 	var at := camera.global_position
-	var nearest := at.clamp(AREA.position, AREA.end)
+	var gap := INF
+	for area in AREAS:
+		gap = minf(gap, at.distance_to(at.clamp(area.position, area.end)))
+	gap = minf(gap, _lane_gap(at))
 	var room := interior.depth(at)
-	var inside := maxf(clampf(1.0 - at.distance_to(nearest) / FADE, 0.0, 1.0), room)
+	var inside := maxf(clampf(1.0 - gap / FADE, 0.0, 1.0), room)
 	environment.ambient_light_energy = lerpf(lerpf(0.7, 0.19, inside), 0.13, room)  # 창이 없는 건물 안은 더 어둡다
 	environment.fog_density = lerpf(0.0009, 0.014, inside)
 	environment.fog_light_color = Color(0.68, 0.70, 0.70).lerp(Color(0.05, 0.06, 0.065), inside)  # 밖에서는 먼 건물이 뿌옇게 보인다
@@ -72,11 +92,20 @@ func _process(_delta: float) -> void:
 	environment.tonemap_exposure = lerpf(1.0, 1.9, inside)
 
 
-func _surfaces() -> void:
-	var values := FileAccess.get_file_as_bytes("res://data/alley.bin").to_float32_array()
+func _lane_gap(at: Vector3) -> float:
+	var flat := Vector2(at.x, at.z)
+	var best := INF
+	for line in lines:
+		for i in line.size() - 1:
+			best = minf(best, flat.distance_to(Geometry2D.get_closest_point_to_segment(flat, line[i], line[i + 1])))
+	return Vector2(maxf(0.0, best - WIDE), maxf(0.0, at.y - 24.0)).length()
+
+
+func _surfaces(zone: String) -> void:
+	var values := FileAccess.get_file_as_bytes("res://data/alley%s.bin" % zone).to_float32_array()
 	var materials := {"wall": _wall()}
 	for i in 4:
-		materials["floor_%d" % i] = _floor(i)
+		materials["floor_%d" % i] = _floor(zone, i)
 	for part: Dictionary in data.parts:
 		var count := int(part.count)
 		var start := int(part.start) * FLOATS
@@ -119,12 +148,12 @@ func _wall() -> ShaderMaterial:
 	return material
 
 
-func _floor(index: int) -> StandardMaterial3D:
+func _floor(zone: String, index: int) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
-	material.albedo_texture = load("res://alley/floor_%d.jpg" % index)
+	material.albedo_texture = load("res://alley/floor%s_%d.jpg" % [zone, index])
 	material.normal_enabled = true
-	material.normal_texture = load("res://alley/floor_n_%d.jpg" % index)
-	material.roughness_texture = load("res://alley/floor_r_%d.jpg" % index)
+	material.normal_texture = load("res://alley/floor_n%s_%d.jpg" % [zone, index])
+	material.roughness_texture = load("res://alley/floor_r%s_%d.jpg" % [zone, index])
 	material.metallic_specular = 0.6
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	return material

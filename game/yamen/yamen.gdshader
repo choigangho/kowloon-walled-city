@@ -57,10 +57,10 @@ void fragment() {
 		float wave = UV.x / 0.146;
 		float fine = clamp(1.0 - fwidth(wave) * 1.4, 0.0, 1.0);
 		slope = cos(wave * TAU) * 0.6 * fine;
-		color *= vec3(0.40, 0.41, 0.41) * mix(1.0, 0.82 + 0.25 * sin(wave * TAU), fine) * mix(0.65, 1.15, blot.r) * mix(1.0, base, 0.5);
+		color *= vec3(0.50, 0.49, 0.485) * mix(1.0, 0.88 + 0.16 * sin(wave * TAU), fine) * mix(0.85, 1.1, blot.r) * mix(1.0, base, 0.5);
 		float lap = abs(fract(UV.y / 1.5) - 0.5);
 		color *= mix(0.55, 1.0, smoothstep(0.5, 0.485, lap)) * mix(0.9, 1.08, hash(floor(vec2(UV.x / 0.95, UV.y / 1.5))));
-		color *= mix(vec3(1.0), vec3(0.40, 0.38, 0.32), smoothstep(0.42, 0.9, streak) * 0.85);
+		color *= mix(vec3(1.0), vec3(0.55, 0.52, 0.47), smoothstep(0.5, 0.95, streak) * 0.6);
 	} else if (kind == 3) {
 		color *= vec3(0.33, 0.32, 0.29) * mix(0.55, 1.2, blot.r) * mix(0.8, 1.15, speck.g) * mix(1.0, base, 0.5);
 		vec2 joint = abs(fract(UV / vec2(2.4, 2.9)) - 0.5);

@@ -26,12 +26,13 @@ LINK=[('L1',3,['B40','B25','B24','B15']),('L2',4,['B06','B05','B09','B11']),('L3
 PH={r['id']:int(r['층수']) for r in csv.DictReader(open('data/photo_heights.csv',encoding='utf-8-sig'))}
 def top_of(i,b,q):     # 옥상 해발: 사진에서 잰 층수가 있으면 그것, 낮은 건물은 정한 층수, 나머지는 고도 제한 아래로 추정
     g=g1(q.centroid.coords[0])
+    if '높이' in b: return g+b['높이']
     if b['id'] in PH: return g+PH[b['id']]*H
     if b['floors'][1]<=3: return g+(1+i%3)*H
     return g+max(4,int((CAP-g)/H)-mix(i)-(q.area<18))*H
 _y=json.load(open('data/yamen.json')); SITE=set(_y['대신하는_칸']); YARD=Polygon([(_y['원점'][0]+_y['동쪽_방향'][0]*u-_y['동쪽_방향'][1]*v,_y['원점'][1]+_y['동쪽_방향'][1]*u+_y['동쪽_방향'][0]*v) for u,v in _y['터']])     # 옛 관아와 학교 터는 tools/yamen 이 따로 만든다. 길 찾기에서는 막힌 곳으로 둔다
 CT=[top_of(i,b,q) for (i,b),q in zip(CI,CTX)]
-allb=unary_union(list(P.values())+CTX)
+allb=unary_union(list(P.values())+CTX+[YARD.buffer(.15,join_style='mitre')])
 def shaft(k):
     p=P[k]; q=p.buffer(-.15); d=Point(DOT[k]); c=list(p.minimum_rotated_rectangle.exterior.coords); a0=math.degrees(math.atan2(c[1][1]-c[0][1],c[1][0]-c[0][0])); best=None
     x0,y0,x1,y1=p.bounds
@@ -309,7 +310,7 @@ for (_,b),q,z in zip(CI,CTX,CT):
     if b['id'] in SITE: continue
     LOOK=look(b['id'],q.exterior.coords,z); prism('context',q,float(gr([c[:2] for c in q.exterior.coords]).min())-.8,z)
 # 땅: 건물이 없는 곳만 3m 칸으로 나눠 표고를 입힌다
-sh=shapely.prepared.prep(city); inner_city=city.buffer(-.03).union(RG).union(unary_union([Polygon(q.exterior) for (_,b),q in zip(CI,CTX) if b['id'] in SITE]+[YARD]).buffer(.15,join_style='mitre').buffer(-.15,join_style='mitre').difference(unary_union([q for (_,b),q in zip(CI,CTX) if b['id'] not in SITE]))); DONE=Polygon(json.load(open('data/alley.json'))['region'])     # 실제 모습으로 만든 골목은 충돌만 두고 바닥은 tools/alley 가 만든다
+sh=shapely.prepared.prep(city); inner_city=city.buffer(-.03).union(RG).union(unary_union([Polygon(q.exterior) for (_,b),q in zip(CI,CTX) if b['id'] in SITE]+[YARD]).buffer(.15,join_style='mitre').buffer(-.15,join_style='mitre').difference(unary_union([q for (_,b),q in zip(CI,CTX) if b['id'] not in SITE]))); DONE=unary_union([Polygon(v['region']) for v in json.load(open('data/alley.json')).values()])     # 실제 모습으로 만든 골목은 충돌만 두고 바닥은 tools/alley 가 만든다
 for x in np.arange(0,300,3.):
     for y in np.arange(20,285,3.):
         c=box(x,y,x+3,y+3)

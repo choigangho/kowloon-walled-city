@@ -7,7 +7,7 @@ import csv
 import json
 import math
 
-from shapely.geometry import Polygon
+from shapely.geometry import LineString, Polygon
 
 
 def _shift(poly, moves):
@@ -51,7 +51,24 @@ def city():
             b["poly"] = poly
         else:
             print("처음 윤곽을 그대로 씀", b["id"])
-    return out
+    return _passages(out)
+
+
+def _passages(cells):
+    """건물 밑을 지나는 통로를 도려낸다. 잘려 나간 조각은 맨 뒤에 붙여 앞 건물의 순서(높이 추정에 씀)를 지킨다."""
+    extra = []
+    for zone in json.load(open("data/alley.json")).values():
+        for way in zone.get("passages", []):
+            hole = LineString(way["선"]).buffer(way["폭"] / 2, cap_style="flat")
+            for b in cells:
+                if b["id"] not in way["건물"]:
+                    continue
+                shape = Polygon(b["poly"], b["holes"]).buffer(0).difference(hole)
+                pieces = sorted((g for g in getattr(shape, "geoms", [shape]) if g.area > 1.5), key=lambda g: -g.area)
+                b["poly"] = [list(p) for p in pieces[0].exterior.coords[:-1]]
+                for i, g in enumerate(pieces[1:]):
+                    extra.append({**b, "id": f"{b['id']}{'abc'[i]}", "area": g.area, "x": g.centroid.x, "y": g.centroid.y, "poly": [list(p) for p in g.exterior.coords[:-1]]})
+    return cells + extra
 
 
 def buildings():

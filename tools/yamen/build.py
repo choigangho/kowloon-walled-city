@@ -324,17 +324,25 @@ for name, yard, side, top, skin, color in WINGS:
 u0, u1, v0, v1 = rect("북쪽 긴 채")
 f, e, r = FLOOR["뒤채"], HOUSE["북쪽 긴 채"]["처마"], HOUSE["북쪽 긴 채"]["용마루"]
 wall("brick", "u", v0 + 0.16, 0.0, u1, f - 1.2, f + e, [(6.0, 7.6, f, f + 2.6)], inner={"N": DARK})
-west = [u0 + 1.6 + 2.9 * i for i in range(8)]
-wall("render", "u", v0 + 0.16, u0, 0.0, f - 1.5, f + e, [(s - 0.5, s + 0.5, z, z + 1.2) for s in west for z in (f + 1.2,)], color=(0.8, 0.8, 0.74))
-for s in west:
-    window("u", v0, -1, s, f + 1.2, 1.0, 1.2, GREEN)
-wall("render", "u", v1 - 0.16, u0, u1, f - 1.0, f + e, color=(0.8, 0.8, 0.74))
-for u in (u0 + 0.16, u1 - 0.16, 0.0):
-    wall("render" if u != 0 else "brick", "v", u, v0, v1, f - 1.5, f + e, color=(0.8, 0.8, 0.74), inner={"E": DARK} if u == 0 else {"W": DARK})
-for u in (u0 + 0.16, u1 - 0.16):
-    gable("render", "v", u, v0, v1, f + e, f + r, color=(0.8, 0.8, 0.74))
+PALE = (0.8, 0.8, 0.74)
+LANE_WINDOWS = [(v0 + 1.6, 1.0, 2.2, 1.4), (v0 + 5.2, 1.0, 2.4, 1.2)]  # 서쪽 골목으로 난 창: 자리, 폭, 바닥에서 높이, 높이
+for a, b, lift in ((0.0, u1, 0.0), *HOUSE["북쪽 긴 채"]["서쪽_칸"]):  # 땅이 서쪽으로 높아져 칸마다 지붕이 올라간다
+    g = f + lift
+    middle = a == 0.0
+    if not middle:
+        bays = [a + (b - a) * (i + 0.5) / max(1, round((b - a) / 3)) for i in range(max(1, round((b - a) / 3)))]
+        wall("render", "u", v0 + 0.16, a, b, f - 1.5, g + e, [(s - 0.5, s + 0.5, g + 1.2, g + 2.4) for s in bays], color=PALE)
+        for s in bays:
+            window("u", v0, -1, s, g + 1.2, 1.0, 1.2, GREEN)
+    wall("render", "u", v1 - 0.16, a, b, f - 1.0, g + e, color=PALE)
+    for u in (a + 0.16, b - 0.16):
+        wall("brick" if u == 0.16 else "render", "v", u, v0, v1, f - 1.5, g + e, [(s - w / 2, s + w / 2, g + z, g + z + h) for s, w, z, h in LANE_WINDOWS] if a == u0 and u < a + 1 else (), color=PALE, inner={"E": DARK} if u < (a + b) / 2 else {"W": DARK})
+        gable("render", "v", u, v0, v1, g + e, g + r, color=PALE)
+    roof("cement_sheet", "u", a - 0.1, b + 0.1, v0, v1, g + e, g + r, 0.4, (0.72, 0.74, 0.74))
+g = f + HOUSE["북쪽 긴 채"]["서쪽_칸"][-1][2]
+for s, w, z, h in LANE_WINDOWS:
+    window("v", u0, -1, s, g + z, w, h, GREEN)
 wall("brick", "u", 48.6, 0.0, u1, f, f + e + 1.2, inner={"S": DARK})
-roof("cement_sheet", "u", u0 - 0.1, u1 + 0.1, v0, v1, f + e, f + r, 0.4, (0.72, 0.74, 0.74))
 steps(4.4, 9.2, v0, FLOOR["뒷마당"], f, -1)
 for x in (5.92, 7.68):
     block("wood", x - 0.08, x + 0.08, v0 - 0.02, v0 + 0.3, f, f + 2.6, WOOD)
