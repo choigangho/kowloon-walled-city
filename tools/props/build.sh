@@ -2,8 +2,12 @@
 # 소품 모델을 다시 만들고 Godot에 들인다. 재질 그림까지 다시 그리려면 --textures 를 붙인다.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-[ "${1:-}" = --textures ] && python3 tools/props/textures.py
+if [ "${1:-}" = --textures ]; then
+  python3 tools/props/textures.py
+  python3 tools/props/textures_indoor.py
+fi
 python3 tools/props/props.py
+python3 tools/props/indoor.py
 rm -f game/.godot/imported/*.gltf-*  # .bin만 바뀌면 Godot이 알아채지 못해 예전 모양이 남는다
 godot --headless --path game --import >/dev/null 2>&1
 # 입체에 쓰는 그림이라 밉맵과 VRAM 압축을 켠다. 처음 들어온 그림에만 필요하다.

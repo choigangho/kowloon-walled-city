@@ -1,12 +1,18 @@
 class_name PropKit
 extends RefCounted
 ## 골목 소품을 놓고, 두 점 사이에 전선 다발과 호스를 늘어뜨린다.
-## 소품 목록과 치수는 data/props.csv, 모델은 tools/props/props.py 가 만든다.
+## 소품 목록과 치수는 data/props.csv 와 data/props_indoor.csv, 모델은 tools/props/props.py 와 indoor.py 가 만든다.
 
 const FOLDER := "res://props/"
 ## 몸이 부딪히는 소품. 벽에 얇게 붙은 것은 벽 충돌로 충분해 뺐다.
 const SOLID := ["pipe_soil", "pipe_soil_branch", "pipe_bundle", "cage_balcony", "railing", "gate_slat", "gate_scissor",
-	"shutter", "door_sheet", "basket_pile", "tub_blue", "barrel_red", "water_cans"]
+	"shutter", "door_sheet", "basket_pile", "tub_blue", "barrel_red", "water_cans",
+	# 실내와 옥상(data/props_indoor.csv)
+	"bin_broom", "shoe_rack", "carton_stack", "bicycle", "water_yoke", "gas_cylinder", "rubbish_heap", "bed_bunk",
+	"wardrobe", "tv_drawers", "kitchen_counter", "table_meal", "bench_candy", "bench_dumpling", "cold_store",
+	"sack_stack", "crates_basins", "noodle_machine", "noodle_rack", "press_plastic", "boiler", "tray_rack", "dentist_chair",
+	"dentist_unit", "denture_case", "counter_glass", "shop_shelves", "medicine_drawers", "barber_chair", "mahjong_table",
+	"tank_steel", "tank_round", "antenna_cluster", "roof_junk", "roof_garden", "fence_mesh", "roof_seat"]
 
 
 ## 벽에 붙는 소품은 원점이 벽면이고 +Z가 골목 쪽이다. yaw는 도 단위.

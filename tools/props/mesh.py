@@ -5,7 +5,8 @@ from pathlib import Path
 import numpy as np
 
 V = lambda *a: np.array(a, float)
-TEXTURED = {name: name for name in ("paint_cream", "paint_green", "paint_blue", "paint_red", "enamel", "iron", "rust", "zinc", "pvc", "wood", "wicker", "gate", "plaster", "signs")}
+TEXTURED = {name: name for name in ("paint_cream", "paint_green", "paint_blue", "paint_red", "enamel", "iron", "rust", "zinc", "pvc", "wood", "wicker", "gate", "plaster",
+                                     "mosaic", "tile_white", "tile_yellow", "tile_blue", "carton", "sack", "veneer", "formica", "steel", "quilt", "ticking", "roofdeck")}
 
 
 def linear(rgb):
@@ -187,6 +188,11 @@ class Mesh:
         p = np.vstack([np.vstack(part[0]) for part in self.parts.values()])
         return p.min(0), p.max(0)
 
+    def press(self, y=0.002):
+        """바닥 아래로 내려간 꼭짓점을 바닥 높이로 올린다."""
+        for part in self.parts.values():
+            part[0] = [np.column_stack([p[:, 0], np.maximum(p[:, 1], y), p[:, 2]]) for p in part[0]]
+
     def triangles(self):
         return sum(sum(len(t) for t in part[4]) for part in self.parts.values())
 
@@ -242,18 +248,21 @@ def material(key, images):
             images.append(name)
         return {"index": images.index(name)}
     out = {"name": key}
-    if key == "signs":
-        out["pbrMetallicRoughness"] = {"baseColorTexture": tex("signs.jpg"), "metallicFactor": 0, "roughnessFactor": 0.45}
+    if key in ("signs", "goods"):
+        out["pbrMetallicRoughness"] = {"baseColorTexture": tex(key + ".jpg"), "metallicFactor": 0, "roughnessFactor": 0.45}
     elif key in TEXTURED:
         out["pbrMetallicRoughness"] = {"baseColorTexture": tex(key + (".png" if key == "gate" else ".jpg")), "metallicRoughnessTexture": tex(key + "_orm.jpg")}
         out["normalTexture"] = tex(key + "_n.jpg")
         if key == "gate":
             out.update(alphaMode="MASK", alphaCutoff=0.5, doubleSided=True)
     else:
-        rough, extra = {"plain": (0.5, {}), "cloth": (0.95, {}), "leaf": (0.7, {}), "glass": (0.22, {}), "rubber": (0.45, {}),
+        rough, extra = {"plain": (0.5, {}), "cloth": (0.95, {}), "leaf": (0.7, {}), "glass": (0.22, {}), "rubber": (0.45, {}), "chrome": (0.22, {}), "clear": (0.08, {}),
                         "tube": (0.4, {"emissiveFactor": [0.85, 0.97, 1.0], "extensions": {"KHR_materials_emissive_strength": {"emissiveStrength": 5.0}}}),
                         "bulb": (0.4, {"emissiveFactor": [1.0, 0.72, 0.38], "extensions": {"KHR_materials_emissive_strength": {"emissiveStrength": 4.0}}})}[key]
-        out["pbrMetallicRoughness"] = {"metallicFactor": 0, "roughnessFactor": rough}
+        out["pbrMetallicRoughness"] = {"metallicFactor": 0.5 if key == "chrome" else 0, "roughnessFactor": rough}
+        if key == "clear":  # 비치는 유리와 비닐
+            out["pbrMetallicRoughness"]["baseColorFactor"] = [1, 1, 1, 0.22]
+            out.update(alphaMode="BLEND")
         out.update(extra)
     return out
 
