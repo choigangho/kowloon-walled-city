@@ -1,7 +1,7 @@
 """실제 모습으로 만드는 골목의 벽, 바닥, 소품 자리를 만든다. plan.py 다음에 실행한다.
 
 입력: data/alley.json(범위, 벽 색, 골목 가운데 선), data/alley_props.csv(큰 골목의 소품 자리. 나머지 골목은 규칙으로 고름), data/zone.json, data/graybox_floors.csv
-결과: game/data/alley.bin, alley.json, game/alley/floor*.jpg, grime.png, route.json의 A01
+결과: game/data/alley.bin, alley.json, game/alley/floor*.jpg, grime.png, route.json의 A01부터
 x는 동쪽, y는 북쪽(m). 골목은 남쪽에서 북쪽으로 오르고 W는 서쪽 벽, E는 동쪽 벽이다.
 """
 import csv
@@ -19,18 +19,33 @@ from skimage.graph import route_through_array
 
 sys.path.insert(0, "tools/graybox")
 from ground import g1, gr  # noqa: E402
-from zone import buildings  # noqa: E402
+from zone import buildings, city as whole_city  # noqa: E402
 
 STOREY = 2.7
+COVER = 2.78  # 덮인 통로의 천장 높이. plan.py의 2.8에서 겹쳐 보이지 않게 조금 내린다
+ROOMS = {"S13": 4, "S14": 4, "S15": 3, "S16": 3}  # 덮인 통로 위의 층수(plan.py와 같음)
 PX = 110  # 바닥 그림 1m당 화소
 rng = np.random.default_rng(7)
 conf = json.load(open("data/alley.json"))
 region = Polygon(conf["region"])
 RX, RY, RX1, RY1 = region.bounds
 houses = {b["id"]: Polygon(b["poly"]).buffer(0) for b in buildings()}
-city = unary_union(list(houses.values()))
 rows = csv.DictReader(open("data/graybox_floors.csv", encoding="utf-8-sig"))
 tops = {r["id"]: (float(r["바닥_해발"]), float(r["옥상_해발"])) for r in rows}
+# 구역과 맞닿은 이웃 건물. plan.py와 같은 방법으로 겹친 부분을 뺀다.
+zone_shape = unary_union(list(houses.values()))
+zone_near = zone_shape.buffer(0.15, join_style="mitre")
+around = {r["id"]: (float(r["땅_해발"]), float(r["옥상_해발"])) for r in csv.DictReader(open("data/city_heights.csv", encoding="utf-8-sig"))}
+for b in whole_city():
+    shape = Polygon(b["poly"], b["holes"]).buffer(0)
+    if not shape.intersects(region) or shape.intersection(zone_shape).area > 0.5 * shape.area:
+        continue
+    for i, piece in enumerate(getattr(shape.difference(zone_near), "geoms", [shape.difference(zone_near)])):
+        if piece.geom_type == "Polygon" and piece.area > 1.5:
+            houses[f"{b['id']}/{i}"] = piece
+            tops[f"{b['id']}/{i}"] = around[b["id"]]
+city = unary_union(list(houses.values()))
+PALETTE = [[0.66, 0.68, 0.64], [0.62, 0.69, 0.66], [0.74, 0.7, 0.6], [0.6, 0.61, 0.6], [0.7, 0.66, 0.58], [0.6, 0.66, 0.68], [0.72, 0.7, 0.64], [0.66, 0.62, 0.56], [0.62, 0.68, 0.62], [0.58, 0.64, 0.6]]
 buffer, parts = [], []
 godot = lambda x, y, z: (x - 90, z, -(y - 150))
 
@@ -97,11 +112,11 @@ for name, shape in houses.items():
     if not shape.intersects(region):
         continue
     ring = list(shapely.geometry.polygon.orient(shape, 1).exterior.coords)
-    tint = conf["tint"].get(name, [0.60, 0.61, 0.59])
+    tint = conf["tint"].get(name) or PALETTE[sum(map(ord, name)) * 7 % len(PALETTE)]
     base, top = tops[name]
     for p, q in zip(ring, ring[1:]):
         seg = LineString([p, q]).intersection(region)
-        if seg.is_empty or seg.length < 0.05:
+        if seg.geom_type != "LineString" or seg.length < 0.05:
             continue
         a, b = seg.coords[0], seg.coords[-1]
         d = ((b[0] - a[0]) / seg.length, (b[1] - a[1]) / seg.length)
@@ -114,7 +129,7 @@ for name, shape in houses.items():
         a, b = (a[0] - d[0] * 0.015, a[1] - d[1] * 0.015), (b[0] + d[0] * 0.015, b[1] + d[1] * 0.015)  # 모서리에 틈이 없게
         ground = max(g1(a), g1(b))
         levels = [z for z in np.arange(top, base, -STOREY)[::-1] if z > ground + 1.0]
-        eave = next(z for z in levels if z > ground + 2.75)
+        eave = next((z for z in levels if z > ground + 2.75), top)
         facing = abs(normal[0]) > 0.7
         out = conf["overhang"].get(name, {}).get(compass(normal), 0) if seg.length > 2 else 0
         doors = []  # 계단실로 들어가는 문. 회색 상자 벽에 이미 뚫려 있다.
@@ -155,10 +170,15 @@ for name, shape in houses.items():
 
 # 1987년 측량도에 점선과 X로 표시된 덮인 곳. 바닥 높이와 층수는 추정이다.
 covers = []
-for c in conf["covers"]:
+marked = list(conf["covers"])
+for r in csv.DictReader(open("data/alleys.csv", encoding="utf-8-sig")):
+    if r["덮임"] == "덮임":  # 회색 상자의 천장(plan.py)을 벽 재질로 감싼다
+        line = LineString([(float(r[k + "_x"]), float(r[k + "_y"])) for k in ("시작", "끝")])
+        marked.append({"poly": line.buffer(float(r["폭_중앙값_m"]) * 0.62 + 0.02, cap_style="flat").exterior.coords, "높이": COVER, "층수": ROOMS[r["id"]], "색": [0.62, 0.62, 0.57], "선": line})
+for c in marked:
     shape = Polygon(c["poly"]).difference(city.buffer(0.02))
     shape = max(getattr(shape, "geoms", [shape]), key=lambda g: g.area)
-    low = max(g1(p) for p in shape.exterior.coords) + c["높이"]
+    low = (max(gr(c["선"].coords)) if "선" in c else max(g1(p) for p in shape.exterior.coords)) + c["높이"]
     high = low + c["층수"] * STOREY
     covers.append((shape, low, high))
     part = Part("wall")
@@ -200,6 +220,11 @@ def spot(face, s):
     return face["a"][0] + face["d"][0] * s, face["a"][1] + face["d"][1] * s
 
 
+def ceiling(x, y):
+    """덮인 곳이면 땅에서 천장까지의 높이."""
+    return min((low for shape, low, high in covers if shape.distance(Point(x, y)) < 0.3), default=99) - g1((x, y))
+
+
 def covered(face, s, z):
     return any(shape.distance(Point(spot(face, s))) < 0.9 and low - 1.6 < z < high for shape, low, high in covers)
 
@@ -210,8 +235,11 @@ size |= {"crate": (0.85, 0.52, True), "planks": (1.1, 0.42, True)}
 placed, solids = [], []
 
 
+FIRST = LineString(conf["lanes"]["큰 골목"])
+
+
 def face_at(side, y):
-    return next((f for f in faces if f["side"] == side and f["facing"] and f["a"][0] > 96.5 and min(f["a"][1], f["b"][1]) <= y <= max(f["a"][1], f["b"][1])), None)
+    return next((f for f in faces if f["side"] == side and f["facing"] and min(f["a"][1], f["b"][1]) <= y <= max(f["a"][1], f["b"][1]) and FIRST.distance(Point(f["a"][0] + (f["b"][0] - f["a"][0]) * (y - f["a"][1]) / (f["b"][1] - f["a"][1]), y)) < 2.2), None)
 
 
 def put(prop, face, s, z, out=0.0, solid=None, floor=False):
@@ -220,7 +248,7 @@ def put(prop, face, s, z, out=0.0, solid=None, floor=False):
     n, d = face["n"], face["d"]
     width, depth, hard = size[prop]
     at = (x + n[0] * (0.005 + out), y + n[1] * (0.005 + out))
-    placed.append({"prop": prop, "at": [round(v, 3) for v in godot(*at, z)], "yaw": round(math.degrees(math.atan2(n[0], -n[1])), 2)})
+    placed.append({"prop": prop, "high": bool(z - g1(at) > 4), "at": [round(v, 3) for v in godot(*at, z)], "yaw": round(math.degrees(math.atan2(n[0], -n[1])), 2)})
     if hard if solid is None else solid:
         w, e = width / 2, depth
         if floor:
@@ -245,15 +273,31 @@ for r in csv.DictReader(open("data/alley_props.csv", encoding="utf-8")):
 
 # 나머지 골목의 1층: 문, 배관, 상자류를 번갈아 놓는다. 사진에서 본 물건을 쓰지만 자리는 지어낸 것이다.
 hand = [face_at(s, y) for s, y in (("W", 134), ("W", 145), ("W", 150.5), ("E", 137), ("E", 145))]
-DOORS = [("gate_slat", 3), ("gate_scissor", 3), ("shutter", 2), ("door_sheet", 4)]
+DOORS = [("gate_slat", 2), ("gate_scissor", 3), ("shutter", 2), ("door_sheet", 4)]
 PIPES = [("pipe_soil", 4), ("pipe_bundle", 2), ("pipe_soil_branch", 2), (None, 2)]
-WALLS = [("window_steel", 4), ("meter_board", 2), ("switch_boxes", 2), ("fan_exhaust", 1), ("pipe_meters", 1), ("mailboxes", 1), ("sign_s_repair", 1), ("sign_s_candy", 1), (None, 3)]
+WALLS = [("window_steel", 4), ("meter_board", 2), ("switch_boxes", 2), ("fan_exhaust", 1), ("pipe_meters", 1), ("mailboxes", 1), ("sign_s", 2), (None, 3)]
 FLOOR = ["tub_blue", "barrel_red", "water_cans", "plant_pot", "basket_pile"]
-RAISE = {"window_steel": 1.15, "meter_board": 1.35, "switch_boxes": 1.35, "fan_exhaust": 2.2, "pipe_meters": 0.5, "mailboxes": 1.05, "sign_s_repair": 1.45, "sign_s_candy": 1.45}
-SIGN_V = ["sign_v_dentist", "sign_v_bones", "sign_v_clinic", "sign_v_barber"]
-SIGN_H = ["sign_h_dentist", "sign_h_clinic", "sign_h_fish", "sign_h_metal"]
+RAISE = {"window_steel": 1.15, "meter_board": 1.35, "switch_boxes": 1.35, "fan_exhaust": 2.2, "pipe_meters": 0.5, "mailboxes": 1.05}
+RAISE |= {f"sign_s_{k}": 1.45 for k in ("repair", "candy", "rent", "rubbish", "keys", "buy")}
+SIGN_V = [f"sign_v_{k}" for k in ("dentist", "bones", "clinic", "barber", "teeth", "tailor", "noodle", "herbs")]
+SIGN_H = [f"sign_h_{k}" for k in ("dentist", "clinic", "fish", "metal", "flower", "store", "roast", "knit")]
+SIGN_S = [k for k in RAISE if k.startswith("sign_s_")]
 lanes = {k: LineString(v) for k, v in conf["lanes"].items()}
 new_lanes = unary_union([v for k, v in lanes.items() if k != "큰 골목"])
+
+
+WAY = unary_union(list(lanes.values())).buffer(0.3)  # 사람이 지나갈 자리
+
+
+recent = []
+
+
+def fresh(names):
+    """가까운 골목에서 같은 간판이 되풀이되지 않게 한동안 안 쓴 것을 고른다."""
+    waiting = sorted(names, key=lambda k: recent[::-1].index(k) if k in recent else 99, reverse=True)
+    name = waiting[int(rng.integers(0, max(1, len(names) // 3)))]
+    recent.append(name)
+    return name
 
 
 def pick(options):
@@ -261,12 +305,20 @@ def pick(options):
     return options[rng.choice(len(options), p=weight / weight.sum())][0]
 
 
-def gap(face, s, extra=None):
+def front(face, s, width, reach):
+    """벽 앞에 놓은 물건이 차지하는 네모."""
+    x, y = spot(face, s)
+    n, d = face["n"], face["d"]
+    return Polygon([(x + d[0] * u * width / 2 + n[0] * v, y + d[1] * u * width / 2 + n[1] * v) for u, v in ((-1, 0), (1, 0), (1, reach), (-1, reach))])
+
+
+def gap(face, s, extra, half=0.35):
     """벽 앞에 사람이 지나갈 폭이 얼마나 남는지."""
-    things = [p for *_, p in solids] + ([extra] if extra is not None else [])
-    here = unary_union([city] + things)
+    spot_here = Point(spot(face, s)).buffer(5)
+    things = [p for *_, p in solids if p.intersects(spot_here)] + [extra]
+    here = unary_union([city.intersection(spot_here)] + things)
     best = 9.0
-    for v in (s - 0.35, s, s + 0.35):
+    for v in np.arange(s - half, s + half + 0.01, max(0.1, half / 4)):
         x, y = spot(face, v)
         ray = LineString([(x, y), (x + face["n"][0] * 3, y + face["n"][1] * 3)]).difference(here)
         best = min(best, max((g.length for g in getattr(ray, "geoms", [ray])), default=0))
@@ -284,6 +336,8 @@ for f in faces:
     while s < f["length"] - 0.3:
         prop = pick([DOORS, PIPES, WALLS][turn % 3])
         turn += 1
+        if prop == "sign_s":
+            prop = fresh(SIGN_S)
         if prop is None:
             s += rng.uniform(0.4, 1.0)
             continue
@@ -298,33 +352,38 @@ for f in faces:
                 break
             continue
         at = s + width / 2
+        if size[prop][2] and (front(f, at, width, size[prop][1]).intersects(WAY) or gap(f, at, front(f, at, width, size[prop][1]), width / 2 + 0.1) < 0.66):
+            s += 0.4  # 놓으면 사람이 지나갈 수 없다
+            if turn > 60:
+                break
+            continue
         x, y = spot(f, at)
         foot = g1((x + f["n"][0] * 0.3, y + f["n"][1] * 0.3))
         put(prop, f, at, foot + RAISE.get(prop, 0))
         if prop in ("gate_slat", "gate_scissor", "shutter", "door_sheet"):
             over, roll = foot + 2.45, rng.random()
-            clear = f["eave"] - foot
+            clear, roof = f["eave"] - foot, ceiling(x, y)
+            if roof < 3.4:
+                roll = 1.0  # 덮인 통로에는 간판과 차양을 달 높이가 없다
             if prop != "shutter" and roll < 0.4:
                 put("awning_zinc" if roll < 0.25 else "awning_bent", f, at, over, solid=False)
             elif prop != "shutter" and roll < 0.75 and clear > 3.3:
-                put(str(rng.choice(SIGN_H)), f, at, over)
+                put(fresh(SIGN_H), f, at, over)
             if all(math.dist((x, y), q) > 4.6 for q in lit):
-                put("lamp_tube", f, min(f["length"] - 0.66, at + width / 2 + 0.1), foot + 2.38, 0.02)
+                put("lamp_tube", f, max(0.66, min(f["length"] - 0.66, at + width / 2 + 0.1)), foot + min(2.38, roof - 0.5), 0.02)
                 lit.append((x, y))
-            elif rng.random() < 0.5 and s + width + 0.2 < f["length"]:
-                put(str(rng.choice(SIGN_V)), f, s + width + 0.12, foot + 2.15)
+            elif roof > 4.2 and rng.random() < 0.5 and s + width + 0.2 < f["length"]:
+                put(fresh(SIGN_V), f, s + width + 0.12, foot + 2.15)
         elif prop in ("window_steel", "switch_boxes") and rng.random() < 0.35:
-            put("cable_coil", f, at, foot + 2.7)
+            put("cable_coil", f, at, foot + min(2.7, ceiling(x, y) - 0.65))
         floor_wait -= 1
         if floor_wait <= 0 and prop.startswith(("pipe", "window", "meter", "sign", "fan")):
             thing = str(rng.choice(FLOOR))
             w, depth, _ = size[thing]
             reach = max(at, w / 2 + 0.1)
-            x, y = spot(f, reach)
             back = size[prop][1] if prop.startswith("pipe") else 0.0
-            n, d = f["n"], f["d"]
-            shape = Polygon([(x + d[0] * u * w / 2 + n[0] * v, y + d[1] * u * w / 2 + n[1] * v) for u, v in ((-1, 0), (1, 0), (1, depth + back + 0.05), (-1, depth + back + 0.05))])
-            if gap(f, reach, shape) > 0.82 and all(shape.distance(LineString([spot(f, u), spot(f, v)])) > 0.3 for u, v in f["doors"]):
+            shape = front(f, reach, w, depth + back + 0.05)
+            if not shape.intersects(WAY) and gap(f, reach, shape, w / 2 + 0.1) > 0.82 and all(shape.distance(LineString([spot(f, u), spot(f, v)])) > 0.3 for u, v in f["doors"]):
                 put(thing, f, reach, foot, depth / 2 + back + 0.04, True, True)
                 floor_wait = 3
         s += width + rng.uniform(0.06, 0.35)
@@ -332,7 +391,7 @@ for f in faces:
 # 위층: 창, 철창, 에어컨, 배관, 빨래. 사진처럼 빽빽하게 두되 자리는 지어낸 것이다.
 everything = unary_union(list(lanes.values()))
 for f in faces:
-    if f["id"] not in conf["tint"] or f["length"] < 1.5 or everything.distance(Point(spot(f, f["length"] / 2))) > 2.2:
+    if f["length"] < 1.5 or everything.distance(Point(spot(f, f["length"] / 2))) > 2.2:
         continue
     out = f["out"]
     levels = [z for z in f["levels"] if z >= f["eave"] - 0.01]
@@ -356,8 +415,8 @@ for f in faces:
                 continue
             put("pipe_soil", f, y, z, out, False)
 # --- 바닥 -----------------------------------------------------------------
-W, H = int((RX1 - RX) * PX), int((RY1 - RY) * PX)
-gx, gy = np.meshgrid(RX + (np.arange(W) + 0.5) / PX, RY1 - (np.arange(H) + 0.5) / PX)
+W, H = [int(v * PX) // 2 * 2 for v in (RX1 - RX, RY1 - RY)]
+gx, gy = np.meshgrid((RX + (np.arange(W) + 0.5) / PX).astype(np.float32), (RY1 - (np.arange(H) + 0.5) / PX).astype(np.float32))
 open_ground = region.difference(city.buffer(-0.05))
 coarse = 11
 wall_near = nd.zoom(shapely.distance(city, shapely.points(gx[::coarse, ::coarse], gy[::coarse, ::coarse])), coarse, order=1)
@@ -405,9 +464,14 @@ film = 1 - 0.35 * wet  # 물이 고인 곳은 매끈하다
 normal = np.stack([-dx * film / length, dy * film / length, 1 / length], -1)
 rough = np.clip(0.62 - 0.42 * wet + 0.35 * (fine - 0.5), 0.05, 1)
 image = lambda a: Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8))
-image(rgb).save("game/alley/floor.jpg", quality=88)
-image(normal * 0.5 + 0.5).save("game/alley/floor_n.jpg", quality=90)
-image(rough).save("game/alley/floor_r.jpg", quality=85)
+# 건물 밑은 단색으로 비워 파일을 줄이고, 그림을 가로세로 둘로 나눈다.
+used = np.pad(np.repeat(np.repeat(shapely.distance(open_ground, shapely.points(gx[::coarse, ::coarse], gy[::coarse, ::coarse])) < 0.25, coarse, 0), coarse, 1), ((0, coarse), (0, coarse)))[:H, :W, None]
+sheets_of = {"floor": (rgb, 88, 0.2), "floor_n": (normal * 0.5 + 0.5, 90, np.array([0.5, 0.5, 1.0])), "floor_r": (rough[..., None], 85, 0.6)}
+for name, (pixels, quality, blank) in sheets_of.items():
+    pixels = np.where(used, pixels, blank).squeeze()
+    for i in range(4):
+        row0, col0 = (i // 2) * (H // 2), (i % 2) * (W // 2)
+        image(pixels[row0 : row0 + H // 2, col0 : col0 + W // 2]).save(f"game/alley/{name}_{i}.jpg", quality=quality)
 
 
 def tile(scale, seed, n=512):
@@ -421,20 +485,28 @@ def tile(scale, seed, n=512):
 
 image(np.stack([tile(12, 1), tile(150, 2), tile(60, 3)], -1)).save("game/alley/grime.png")
 
-CELL = 0.1
-sample = lambda x, y: float(height[min(H - 1, max(0, int((RY1 - y) * PX))), min(W - 1, max(0, int((x - RX) * PX)))])
-for band in np.arange(RY, RY1, 4.0):
-    part = Part("floor")
-    for y in np.arange(band, band + 4 - 1e-6, CELL):
-        for x in np.arange(RX, RX1 - 1e-6, CELL):
-            cell = box(x, y, x + CELL, y + CELL)
-            if not open_ground.intersects(cell):
+CELL, BLOCK = 0.1, 4.0
+WX, WY = W // 2 / PX, H // 2 / PX  # 바닥 그림 한 장이 덮는 크기
+shapely.prepare(open_ground)
+for i in range(4):
+    left, up = RX + (i % 2) * WX, RY1 - (i // 2) * WY
+    for y0 in np.arange(0, WY, BLOCK):
+        for x0 in np.arange(0, WX, BLOCK):
+            xs = np.unique(np.clip(np.arange(x0, x0 + BLOCK + 1e-6, CELL), 0, WX).round(4))
+            ys = np.unique(np.clip(np.arange(y0, y0 + BLOCK + 1e-6, CELL), 0, WY).round(4))
+            u, v = [g.ravel() for g in np.meshgrid(xs, ys)]
+            if len(xs) < 2 or len(ys) < 2:
                 continue
-            corners = [(x, y), (x + CELL, y), (x + CELL, y + CELL), (x, y + CELL)]
-            z = gr(corners)
-            corners = [(*c, float(v) + sample(*c) * 0.8 - 0.01) for c, v in zip(corners, z)]
-            part.quad(corners, (0, 0, 1), [((c[0] - RX) / (RX1 - RX), (RY1 - c[1]) / (RY1 - RY)) for c in corners], [0] * 4, (1, 1, 1))
-    part.close()
+            x, y = left + u, up - v
+            px_, py_ = np.clip(((x - RX) * PX).astype(int), 0, W - 1), np.clip(((RY1 - y) * PX).astype(int), 0, H - 1)
+            z = gr(np.stack([x, y], 1)) + height[py_, px_] * 0.8 - 0.01
+            n = len(xs)
+            part = Part(f"floor_{i}")
+            k = (np.arange(len(ys) - 1)[:, None] * n + np.arange(n - 1)).ravel()
+            for a in k[shapely.intersects(open_ground, shapely.box(x[k], y[k + n], x[k + 1], y[k]))]:
+                ring = (a + n, a + n + 1, a + 1, a)
+                part.quad([(x[c], y[c], z[c]) for c in ring], (0, 0, 1), [(u[c] / WX, v[c] / WY) for c in ring], [0] * 4, (1, 1, 1))
+            part.close()
 
 # --- 전선 자리: 골목 폭의 비율(0 왼쪽 벽, 1 오른쪽 벽)과 땅에서의 높이 -------------------
 
@@ -445,7 +517,7 @@ def across(lane, s, t):
     length = p.distance(q)
     d = ((q.x - p.x) / length, (q.y - p.y) / length)
     c = lane.interpolate(s)
-    line = LineString([(c.x - d[1] * 1.35, c.y + d[0] * 1.35), (c.x + d[1] * 1.35, c.y - d[0] * 1.35)])
+    line = LineString([(c.x - d[1] * 1.6, c.y + d[0] * 1.6), (c.x + d[1] * 1.6, c.y - d[0] * 1.6)])
     line = line.difference(city)
     near = min(getattr(line, "geoms", [line]), key=lambda g: g.distance(c))
     (x0, y0), (x1, y1) = near.coords[0], near.coords[-1]
@@ -454,6 +526,7 @@ def across(lane, s, t):
 
 def hang(lane, s, t, z):
     p = across(lane, s, t)
+    z = min(z, ceiling(*p) - 0.1)
     return [round(v, 3) for v in godot(*p, g1(p) + z)]
 
 
@@ -478,6 +551,8 @@ for number, lane in enumerate(lanes.values()):
     if number:
         for s in np.arange(float(rng.uniform(1.5, 3)), lane.length - 2, 5.5):  # 머리 위에 걸친 천막과 비닐
             e = s + float(rng.uniform(1.2, 1.8))
+            if min(ceiling(*across(lane, v, 0.5)) for v in (s - 0.3, s, e, e + 0.3)) < 4:
+                continue
             sheets.append({"corners": [hang(lane, s, 0.1, 2.85), hang(lane, s - 0.1, 0.92, 2.75), hang(lane, e, 0.95, 2.85), hang(lane, e + 0.1, 0.1, 3.0)], "color": CLOTH[int(rng.integers(0, 4))], "sag": 0.22})
     else:
         for s, e, l0, l1, k in ((9.8, 11.3, 0.12, 0.92, 0), (14.4, 15.8, 0.3, 0.98, 1), (5.2, 6.6, 0.45, 0.98, 2)):
@@ -489,26 +564,38 @@ GX, GY = RX + 0.5, RY + 0.5
 px, py = np.meshgrid(np.arange(GX, RX1 - 0.5, STEP), np.arange(GY, RY1 - 0.5, STEP))
 blocked = unary_union([city] + [p for *_, p in solids])
 near = shapely.distance(blocked, shapely.points(px, py))
+pockets, _ = nd.label(near > 0.27, np.ones((3, 3)))
 cost = np.where(near > 0.27, 1 + 0.3 / near.clip(0.2), -1)
 
 
-def track(p, q):
-    ends = [np.unravel_index(np.argmin(np.where(cost > 0, np.hypot(px - e[0], py - e[1]), 99)), cost.shape) for e in (p, q)]
+def pocket_of(line):
+    """길이 지나는 바닥 덩어리. 범위 밖으로 돌아야 이어지는 골목이 있어 덩어리가 여럿이다."""
+    found = [pockets[min(px.shape[0] - 1, max(0, round((y - GY) / STEP))), min(px.shape[1] - 1, max(0, round((x - GX) / STEP)))] for x, y in line.segmentize(0.2).coords]
+    count = np.bincount([v for v in found if v])
+    return pockets == int(np.argmax(count))
+
+
+def track(p, q, line):
+    area = pocket_of(line)
+    ends = [np.unravel_index(np.argmin(np.where(area, np.hypot(px - e[0], py - e[1]), 99)), cost.shape) for e in (p, q)]
     cells = route_through_array(cost, *ends, fully_connected=True)[0]
     narrow = min(cells, key=lambda k: near[k])
-    line = LineString([(px[k], py[k]) for k in cells]).simplify(0.03).segmentize(0.8)
+    line = LineString([(px[k], py[k]) for k in (cells if len(cells) > 1 else cells * 2)]).simplify(0.03).segmentize(0.8)
     return line, near[narrow] * 2, (px[narrow].round(1), py[narrow].round(1))
 
 
-routes["routes"] = [r for r in routes["routes"] if not r["id"].startswith("A0")]
+routes["routes"] = [r for r in routes["routes"] if not r["id"].startswith("A")]
+blocked_lanes = []
 for i, (name, lane) in enumerate(lanes.items()):
-    line, width, where = track(lane.coords[0], lane.coords[-1])
+    line, width, where = track(lane.coords[0], lane.coords[-1], lane)
     print(name, "가장 좁은 곳", round(width, 2), "m", where, "길이", round(line.length, 1))
-    assert line.length < lane.length * 1.25, ("골목이 막혀 돌아감", name)
-    routes["routes"].append({"id": f"A0{i + 1}", "kind": "alley", "pts": [[round(x, 3), round(y, 3), round(g1((x, y)), 3)] for x, y in line.coords]})
+    if line.length > lane.length * 1.25 + 1:
+        blocked_lanes.append(name)
+    routes["routes"].append({"id": f"A{i + 1:02d}", "kind": "alley", "pts": [[round(x, 3), round(y, 3), round(g1((x, y)), 3)] for x, y in line.coords]})
+assert not blocked_lanes, ("골목이 막혀 돌아감", blocked_lanes)
 frame, tight = box(GX, GY, RX1 - 0.5, RY1 - 0.5), unary_union([p for *_, p in solids]).buffer(0.26)
 for r in routes["routes"]:  # 성채 전체를 도는 길이 소품에 걸리면 만든 골목 안에서만 비켜 가게 한다
-    if r["kind"] != "alley" or r["id"].startswith("A0"):
+    if r["kind"] != "alley" or r["id"].startswith("A"):
         continue
     pts, i = r["pts"], 0
     while i < len(pts):
@@ -516,12 +603,21 @@ for r in routes["routes"]:  # 성채 전체를 도는 길이 소품에 걸리면
         while j < len(pts) and frame.contains(Point(pts[j][:2])):
             j += 1
         if j - i > 1 and LineString([p[:2] for p in pts[i:j]]).intersects(tight):
-            new = track(pts[i], pts[j - 1])[0].coords
+            new = track(pts[i], pts[j - 1], LineString([p[:2] for p in pts[i:j]]))[0].coords
             pts[i:j] = [[round(x, 3), round(y, 3), round(g1((x, y)), 3)] for x, y in new]
             j = i + len(new)
         i = max(j, i + 1)
 json.dump(routes, open("game/data/route.json", "w"), ensure_ascii=False)
 
+# 뒤를 완전히 가리는 벽. 문이나 위층 통로가 뚫린 벽은 뺀다.
+openings = [LineString([p[:2] for p in r["pts"]]) for r in routes["routes"] if r["kind"] != "alley"]
+hides = []
+for f in faces:
+    wall = LineString([f["a"], f["b"]])
+    if f["length"] > 1.5 and not any(o.distance(wall) < 0.3 for o in openings):
+        low = min(g1(f["a"]), g1(f["b"])) - 0.2
+        hides.append([[round(v, 3) for v in godot(*f[k], z)] for k, z in (("a", low), ("b", low), ("b", f["top"]), ("a", f["top"]))])
+
 np.array([v for b in buffer for v in b], "<f4").tofile("game/data/alley.bin")
-json.dump({"parts": parts, "props": placed, "cables": cables, "hoses": hoses, "sheets": sheets, "bars": bars}, open("game/data/alley.json", "w"))
+json.dump({"parts": parts, "props": placed, "cables": cables, "hoses": hoses, "sheets": sheets, "bars": bars, "hides": hides}, open("game/data/alley.json", "w"))
 print("벽면", len(faces), "소품", len(placed), "조명", sum(p["prop"] == "lamp_tube" for p in placed), "조각", len(parts), "삼각형", sum(len(b) for b in buffer) // 3)

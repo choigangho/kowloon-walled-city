@@ -496,11 +496,11 @@ def sign_s(key, w=0.6, h=0.6):
     return build
 
 
-for _key, _what in (("v_dentist", "치과"), ("v_bones", "접골"), ("v_clinic", "진료소"), ("v_barber", "이발소")):
+for _key, _what in (("v_dentist", "치과"), ("v_bones", "접골"), ("v_clinic", "진료소"), ("v_barber", "이발소"), ("v_teeth", "틀니"), ("v_tailor", "양복점"), ("v_noodle", "국수집"), ("v_herbs", "약재상")):
     prop(f"sign_{_key}", "벽", 2.15, False, "사진", f"벽에서 튀어나온 세로 간판({_what}). 모양은 fl_7fd654cb, 상호는 지어냄")(sign_v(_key))
-for _key, _what in (("h_dentist", "치과, 오른쪽부터 읽음"), ("h_clinic", "진료소"), ("h_fish", "어묵 공장"), ("h_metal", "철물점")):
+for _key, _what in (("h_dentist", "치과, 오른쪽부터 읽음"), ("h_clinic", "진료소"), ("h_fish", "어묵 공장"), ("h_metal", "철물점"), ("h_flower", "플라스틱 꽃 공장"), ("h_store", "구멍가게"), ("h_roast", "구운 고기, 오른쪽부터 읽음"), ("h_knit", "편직 공장")):
     prop(f"sign_{_key}", "벽", 2.45, False, "사진", f"문 위 가로 간판({_what}). 모양은 fl_2680fdaa, 상호는 지어냄")(sign_h(_key))
-for _key, _what in (("s_repair", "수리점"), ("s_candy", "사탕 공장")):
+for _key, _what in (("s_repair", "수리점"), ("s_candy", "사탕 공장"), ("s_rent", "셋방 광고"), ("s_rubbish", "쓰레기 금지"), ("s_keys", "열쇠와 구두 수선"), ("s_buy", "고물 삽니다")):
     prop(f"sign_{_key}", "벽", 1.45, False, "추정", f"작은 안내판({_what}). 내용은 지어냄")(sign_s(_key))
 
 

@@ -18,7 +18,7 @@ func _run() -> void:
 	var views: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/views.json"))
 	var only := OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
 	for key: String in views:
-		if not key.begins_with(only):
+		if not Array(only.split(",")).any(func(p: String) -> bool: return key.begins_with(p)):
 			continue
 		player.lamp.visible = not key.begins_with("a")  # 골목은 손전등 없이 본다
 		var v: Array = views[key]
@@ -29,5 +29,6 @@ func _run() -> void:
 		player.lamp.global_transform = camera.global_transform
 		for i in 4:
 			await process_frame
+		print("%s 그리기 %d, 삼각형 %d" % [key, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 		root.get_texture().get_image().save_png("%s/%s.png" % [folder, key])
 	quit()

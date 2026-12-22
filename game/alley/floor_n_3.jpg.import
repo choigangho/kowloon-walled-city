@@ -2,16 +2,17 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://djx4efplr7ecw"
-path="res://.godot/imported/floor_n.jpg-76dbd3b2ee1bb4edee08fc79a4d1ba47.ctex"
+uid="uid://kma8m6x7spo0"
+path.s3tc="res://.godot/imported/floor_n_3.jpg-dd4386ef287061d7fe1fd41d2539c5dd.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
-source_file="res://alley/floor_n.jpg"
-dest_files=["res://.godot/imported/floor_n.jpg-76dbd3b2ee1bb4edee08fc79a4d1ba47.ctex"]
+source_file="res://alley/floor_n_3.jpg"
+dest_files=["res://.godot/imported/floor_n_3.jpg-dd4386ef287061d7fe1fd41d2539c5dd.s3tc.ctex"]
 
 [params]
 
@@ -24,7 +25,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

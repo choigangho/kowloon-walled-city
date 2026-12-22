@@ -1,9 +1,10 @@
 extends Node3D
-## 회색 상자 모형을 읽어 화면과 충돌로 만든다. 데이터는 tools/graybox/plan.py 가 만든다.
+## 건물 모형을 읽어 화면과 충돌로 만든다. 데이터는 tools/graybox/plan.py 가 만든다.
 
+const PLASTERED := ["walls", "slabs", "stairs", "bridges"]  # 계단실처럼 안에서 보이는 면은 시멘트로 칠한다
 const COLORS := {
-	"walls": Color(0.62, 0.63, 0.62), "slabs": Color(0.42, 0.43, 0.45),
-	"stairs": Color(0.80, 0.62, 0.30), "bridges": Color(0.72, 0.30, 0.27),
+	"walls": Color(0.62, 0.62, 0.62), "slabs": Color(0.46, 0.46, 0.46),
+	"stairs": Color(0.52, 0.52, 0.52), "bridges": Color(0.56, 0.55, 0.51),
 	"context": Color(0.30, 0.33, 0.37), "ground": Color(0.40, 0.37, 0.33),
 }
 
@@ -12,7 +13,7 @@ func _ready() -> void:
 	for group: String in COLORS:
 		var instance := MeshInstance3D.new()
 		instance.name = group
-		instance.mesh = _mesh(load_triangles(group), COLORS[group])
+		instance.mesh = _mesh(load_triangles(group), COLORS[group], group in PLASTERED)
 		add_child(instance)
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
@@ -36,7 +37,7 @@ static func load_triangles(group: String) -> PackedVector3Array:
 	return points
 
 
-func _mesh(points: PackedVector3Array, color: Color) -> ArrayMesh:
+func _mesh(points: PackedVector3Array, color: Color, plastered: bool) -> ArrayMesh:
 	# 데이터는 반시계 방향이 바깥쪽이고 Godot은 시계 방향이 앞면이라 두 점을 바꾼다.
 	var vertices := points.duplicate()
 	var normals := PackedVector3Array()
@@ -64,6 +65,15 @@ func _mesh(points: PackedVector3Array, color: Color) -> ArrayMesh:
 	material.vertex_color_use_as_albedo = true
 	material.roughness = 1.0
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if plastered:
+		material.albedo_texture = load("res://props/tex/plaster.jpg")
+		material.normal_enabled = true
+		material.normal_texture = load("res://props/tex/plaster_n.jpg")
+		material.uv1_triplanar = true
+		material.uv1_world_triplanar = true
+		material.uv1_scale = Vector3(0.45, 0.3, 0.45)
+		material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		material.albedo_color = color * 1.5  # 시멘트 그림이 어두워 밝기를 맞춘다
 	mesh.surface_set_material(0, material)
 	return mesh
 

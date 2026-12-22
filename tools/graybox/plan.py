@@ -195,7 +195,7 @@ city=unary_union(list(P.values())+CTX)
 for r in csv.DictReader(open('data/alleys.csv',encoding='utf-8-sig')):
     if r['덮임']=='덮임':
         l=LineString([(float(r['시작_x']),float(r['시작_y'])),(float(r['끝_x']),float(r['끝_y']))]); top={'S13':4,'S14':4,'S15':3,'S16':3}[r['id']]; g=gr(l.coords)
-        prism('slabs',l.buffer(float(r['폭_중앙값_m'])*.62,cap_style='flat').difference(city),float(g.max())+2.5,min([float(g.mean())+top*H-T]+[FL(lv)-T for lv,b,_ in bridges if b.distance(l)<1.5]))
+        prism('slabs',l.buffer(float(r['폭_중앙값_m'])*.62,cap_style='flat').difference(city),float(g.max())+2.8,min([float(g.mean())+top*H-T]+[FL(lv)-T for lv,b,_ in bridges if b.distance(l)<1.5]))
 for q,z in zip(CTX,CT): prism('context',q,float(gr([c[:2] for c in q.exterior.coords]).min())-.8,z)
 # 땅: 건물이 없는 곳만 3m 칸으로 나눠 표고를 입힌다
 sh=shapely.prepared.prep(city); inner_city=city.buffer(-.03).union(RG); DONE=Polygon(json.load(open('data/alley.json'))['region'])     # 실제 모습으로 만든 골목은 충돌만 두고 바닥은 tools/alley 가 만든다

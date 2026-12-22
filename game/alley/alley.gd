@@ -1,9 +1,9 @@
 class_name Alley
 extends Node3D
-## 골목 네 구간(한 바퀴 도는 길)을 실제 모습으로 세운다. 데이터는 tools/alley/build.py 가 만든다.
+## 구역의 골목을 실제 모습으로 세운다. 데이터는 tools/alley/build.py 가 만든다.
 
 const FLOATS := 12
-const AREA := AABB(Vector3(-9.0, 8.0, -4.5), Vector3(22.0, 10.0, 26.0))  # 골목 안쪽 분위기를 쓰는 범위
+const AREA := AABB(Vector3(-29.0, 6.0, -26.0), Vector3(50.0, 18.0, 55.0))  # 골목 안쪽 분위기를 쓰는 범위
 const FADE := 4.0
 
 var data: Dictionary
@@ -32,6 +32,24 @@ func _ready() -> void:
 		PropKit.hose(self, PackedVector3Array([_v(bar[0]), _v(bar[1])]), 0.017, Color(0.13, 0.085, 0.06))
 	for sheet: Dictionary in data.sheets:
 		_sheet(sheet)
+	_occluder()
+
+
+## 벽 뒤에 있는 것은 그리지 않게 한다. 골목이 좁고 굽어 있어 그릴 양이 많이 준다.
+func _occluder() -> void:
+	var points := PackedVector3Array()
+	var order := PackedInt32Array()
+	for wall: Array in data.hides:
+		var first := points.size()
+		for p: Array in wall:
+			points.append(_v(p))
+		for i: int in [0, 1, 2, 0, 2, 3]:
+			order.append(first + i)
+	var occluder := ArrayOccluder3D.new()
+	occluder.set_arrays(points, order)
+	var node := OccluderInstance3D.new()
+	node.occluder = occluder
+	add_child(node)
 
 
 ## 골목 안에서는 하늘빛을 줄이고 안개와 번짐을 켠다. 밖으로 나가면 회색 상자 조명으로 돌아간다.
@@ -53,7 +71,9 @@ func _process(_delta: float) -> void:
 
 func _surfaces() -> void:
 	var values := FileAccess.get_file_as_bytes("res://data/alley.bin").to_float32_array()
-	var materials := {"wall": _wall(), "floor": _floor()}
+	var materials := {"wall": _wall()}
+	for i in 4:
+		materials["floor_%d" % i] = _floor(i)
 	for part: Dictionary in data.parts:
 		var count := int(part.count)
 		var start := int(part.start) * FLOATS
@@ -78,7 +98,7 @@ func _surfaces() -> void:
 		arrays[Mesh.ARRAY_COLOR] = colors
 		var tool := SurfaceTool.new()
 		tool.create_from_arrays(arrays)
-		if part.material == "floor":
+		if part.material != "wall":
 			tool.generate_tangents()
 		tool.index()
 		var node := MeshInstance3D.new()
@@ -96,12 +116,12 @@ func _wall() -> ShaderMaterial:
 	return material
 
 
-func _floor() -> StandardMaterial3D:
+func _floor(index: int) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
-	material.albedo_texture = load("res://alley/floor.jpg")
+	material.albedo_texture = load("res://alley/floor_%d.jpg" % index)
 	material.normal_enabled = true
-	material.normal_texture = load("res://alley/floor_n.jpg")
-	material.roughness_texture = load("res://alley/floor_r.jpg")
+	material.normal_texture = load("res://alley/floor_n_%d.jpg" % index)
+	material.roughness_texture = load("res://alley/floor_r_%d.jpg" % index)
 	material.metallic_specular = 0.6
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	return material
@@ -122,7 +142,7 @@ func _prop(item: Dictionary) -> void:
 	var node := PropKit.place(self, item.prop, at, item.yaw)
 	if item.prop == "gate_scissor":  # 접이문 안쪽은 불 꺼진 가게로 보이게 한다
 		_box(node, Vector3(1.56, 2.14, 0.004), Vector3(0, 1.08, 0.002), _plain(Color(0.012, 0.012, 0.014)))
-	if at.y > AREA.position.y + 9.5:  # 머리 위 소품은 멀리서 그리지 않고 충돌도 필요 없다
+	if item.high:  # 머리 위 소품은 멀리서 그리지 않고 충돌도 필요 없다
 		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 			mesh.visibility_range_end = 60.0
 

@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 [ "${1:-}" = --textures ] && python3 tools/props/textures.py
 python3 tools/props/props.py
+rm -f game/.godot/imported/*.gltf-*  # .bin만 바뀌면 Godot이 알아채지 못해 예전 모양이 남는다
 godot --headless --path game --import >/dev/null 2>&1
 # 입체에 쓰는 그림이라 밉맵과 VRAM 압축을 켠다. 처음 들어온 그림에만 필요하다.
 if grep -lq 'mipmaps/generate=false' game/props/tex/*.import; then
