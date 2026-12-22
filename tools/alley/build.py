@@ -288,6 +288,7 @@ def covered(face, s, z):
 size = {r["이름"]: (float(r["폭_m"]), float(r["깊이_m"]), r["부딪힘"] == "예") for r in csv.DictReader(open("data/props.csv", encoding="utf-8-sig"))}
 size |= {"crate": (0.85, 0.52, True), "planks": (1.1, 0.42, True)}
 placed, solids = [], []
+BY_HAND = MAIN  # 첫 구역에서 손으로 놓는 동안은 길을 막는지 따지지 않는다(자리를 직접 확인했다)
 
 
 FIRST = LineString(next(iter(conf["lanes"].values())))
@@ -307,7 +308,7 @@ def put(prop, face, s, z, out=0.0, solid=None, floor=False):
     foot = (at[0] - n[0] * depth / 2, at[1] - n[1] * depth / 2) if floor else at
     body = Polygon([(foot[0] + d[0] * s * w + n[0] * o, foot[1] + d[1] * s * w + n[1] * o) for s, o in ((-1, 0), (1, 0), (1, e), (-1, e))])
     solid = hard if solid is None else solid
-    if solid and not MAIN and (not region.buffer(0.02).contains(body) or min((way.distance(body) for way in stairs), default=9) < 0.28):
+    if solid and not BY_HAND and (not region.buffer(0.02).contains(body) or min((way.distance(body) for way in stairs), default=9) < 0.28):
         return  # 이웃 구역의 길이나 계단실 입구를 막는 물건은 두지 않는다
     if z - g1(at) < 2.2 and QUIET.intersects(body):
         return
@@ -330,6 +331,7 @@ for r in csv.DictReader(open("data/alley_props.csv", encoding="utf-8")) if MAIN 
     foot = g1((face["a"][0] + n[0] * 0.3, y))
     along = (y - face["a"][1]) / face["d"][1]
     put(r["소품"], face, along, foot + float(r["높이"]), (depth / 2 + 0.05) if floor_prop and centre else 0.0, floor=centre)
+BY_HAND = False
 
 # 나머지 골목의 1층: 문, 배관, 상자류를 번갈아 놓는다. 사진에서 본 물건을 쓰지만 자리는 지어낸 것이다.
 hand = [face_at(s, y) for s, y in (("W", 134), ("W", 145), ("W", 150.5), ("E", 137), ("E", 145))] if MAIN else []

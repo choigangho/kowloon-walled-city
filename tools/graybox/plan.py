@@ -59,7 +59,7 @@ quad=lambda k,u0,u1,v0,v1:Polygon([loc(k,u0,v0),loc(k,u1,v0),loc(k,u1,v1),loc(k,
 SR={k:quad(k,0,SL,-SW/2,SW/2) for k in SH}
 LD={k:quad(k,-1.12,.05,-SW/2,SW/2).intersection(P[k].buffer(-.12,join_style='mitre')).union(Point(SH[k][4]).buffer(.5,4)) if not P[k].buffer(-.12).contains(quad(k,-1.12,.05,-SW/2,SW/2)) else quad(k,-1.12,.05,-SW/2,SW/2) for k in SH}   # 층마다 문이 모이는 층계참
 # 길 찾기 격자
-G=.25; X0,Y0=51.,58.; n=int(212/G); gx=X0+(np.arange(n)+.5)*G; gy=Y0+(np.arange(n)+.5)*G; XX,YY=np.meshgrid(gx,gy)
+G=.25; X0,Y0=14.,58.; n=int(249/G); gx=X0+(np.arange(n)+.5)*G; gy=Y0+(np.arange(n)+.5)*G; XX,YY=np.meshgrid(gx,gy)
 pts=shapely.points(XX,YY); inner=unary_union([p.buffer(-.75) for p in P.values()]); wall=unary_union(list(P.values()))
 inn=shapely.contains(inner,pts); inw=shapely.contains(wall,pts); clear=shapely.distance(allb,pts)
 sh_obs=shapely.distance(unary_union(list(SR.values())),pts)<.5; ctx=shapely.distance(unary_union(CTX),pts)<.6
