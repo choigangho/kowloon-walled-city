@@ -34,3 +34,4 @@
 | 옛 관아: 1980년대 지붕과 마당 | 準建築人手札網站 Forgemind ArchiMedia, Flickr [80年代 城寨內望](https://www.flickr.com/photos/44343967@N00/7243374968) | CC BY 2.0 표시. 책을 스캔한 것처럼 보여 모양만 참고함 |
 | 옛 관아: 벽돌, 문, 창, 계단 | Wikimedia Commons [Former Yamen Building](https://commons.wikimedia.org/wiki/Category:Former_Yamen_Building)의 Mk2010(2014), Millevache(2009), 姒姓賢寧(2025) 사진 | CC BY-SA 3.0, CC0. 모양만 참고함 |
 | 옛 관아: 크기 | 드라이브 documents의 somanhing_walledcity_1.pdf 2쪽 | 참고만 함 |
+| 天后廟: 마당 위 철망 | [Hong Kong: Kowloon Walled City](https://laboratoireurbanismeinsurrectionnel.blogspot.com/2012/02/hong-kong-kowloon-walled-city.html), [十八區: 九龍寨城](http://had18.huluhk.org/article-detail.php?id=654) | 글만 참고함 |

@@ -1,6 +1,6 @@
 extends SceneTree
 ## 실제 충돌로 모든 계단실과 위층 연결을 왕복한다.
-## godot --headless --fixed-fps 60 --path game --script res://tests/walk.gd -- 몫 전체몫
+## godot --headless --fixed-fps 60 --path game --script res://tests/walk.gd -- 몫 전체몫 [종류]
 
 const SPEED := 3.0
 
@@ -26,7 +26,7 @@ func _run() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/route.json"))
 	var routes: Array = data.routes
 	for i in routes.size():
-		if i % parts != part:
+		if i % parts != part or args.size() > 2 and routes[i].kind != args[2]:
 			continue
 		var points := _points(routes[i])
 		await _walk(points, "%s 가기" % _label(routes[i]))
@@ -42,6 +42,7 @@ func _label(route: Dictionary) -> String:
 		"stair": return "계단실 %s" % route.id
 		"home": return "%s %s %s" % [route.use, route.id, route.house]
 		"yamen": return "관아 %s" % route.id
+		"temple": return "天后廟 %s" % route.id
 		"roof": return "옥상 %s %s-%s" % [route.id, route.a, route.b]
 	return "골목 %s" % route.id
 

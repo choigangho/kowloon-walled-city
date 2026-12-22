@@ -1,6 +1,6 @@
 class_name Yamen
 extends Node3D
-## 옛 관아(노인원)와 옆 학교. 데이터는 tools/yamen/build.py 가 만든다.
+## 옛 관아(노인원)와 옆 학교, 天后廟. 데이터는 tools/yamen 의 build.py 와 temple.py 가 만든다.
 
 const FLOATS := 11
 const KINDS := {
@@ -12,18 +12,23 @@ var data: Dictionary
 
 
 func _ready() -> void:
-	data = JSON.parse_string(FileAccess.get_file_as_string("res://data/yamen.json"))
-	_surfaces()
+	for place: String in ["yamen", "temple"]:
+		_build(place)
+
+
+func _build(place: String) -> void:
+	data = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % place))
+	_surfaces(place)
 	for item: Dictionary in data.props:
 		PropKit.place(self, item.prop, _v(item.at), item.yaw)
 	for prop: String in data.many:
 		Roof.many(self, prop, data.many[prop])
-	var stone := Label3D.new()  # 문 위 돌에 새긴 이름(WM073)
-	stone.text = "ALMSHOUSE"
+	var stone := Label3D.new()  # 문 위의 이름. 관아는 돌에 새긴 글(WM073), 天后廟는 현판
+	stone.text = data.label.text
 	stone.font_size = 64
-	stone.pixel_size = 0.0036
+	stone.pixel_size = data.label.size
 	stone.outline_size = 0
-	stone.modulate = Color(0.05, 0.045, 0.04)
+	stone.modulate = Color(data.label.color[0], data.label.color[1], data.label.color[2])
 	stone.shaded = true
 	stone.position = _v(data.label.at)
 	stone.rotation_degrees.y = data.label.yaw
@@ -32,14 +37,14 @@ func _ready() -> void:
 	var shape := CollisionShape3D.new()
 	var faces := ConcavePolygonShape3D.new()
 	faces.backface_collision = true
-	faces.set_faces(preload("res://world.gd").load_triangles("yamen_collide"))
+	faces.set_faces(preload("res://world.gd").load_triangles(place + "_collide"))
 	shape.shape = faces
 	body.add_child(shape)
 	add_child(body)
 
 
-func _surfaces() -> void:
-	var values := FileAccess.get_file_as_bytes("res://data/yamen.bin").to_float32_array()
+func _surfaces(place: String) -> void:
+	var values := FileAccess.get_file_as_bytes("res://data/%s.bin" % place).to_float32_array()
 	for part: Dictionary in data.parts:
 		var tool := SurfaceTool.new()
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)

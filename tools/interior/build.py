@@ -148,13 +148,14 @@ def furnish(floor, cavity, z, top, landings, corridor, street):
     solid = unary_union([h["shape"] for h in houses.values() if h["top"] * H + Z0 > z + 1])
     lived = [h for h in homes if abs(h["z"] - z) < 0.1 and h["house"] in {*landings, *(k for k in houses if corridor and houses[k]["shape"].intersects(cavity))}]
     behind = solid.difference(unary_union([h["room"].buffer(0.1) for h in lived])) if lived else solid  # 이미 집이 있는 쪽에는 닫힌 문을 달지 않는다
-    ways = unary_union([LineString([p[:2] for p in part]) for r in routes if r["kind"] != "alley" for part in runs(r["pts"], z)] or [Point(0, 0)])
+    ways = unary_union([LineString([p[:2] for p in part]) for r in routes if r["kind"] not in ("alley", "home") for part in runs(r["pts"], z)] or [Point(0, 0)])
     walls = []
     for shape in polys(cavity.buffer(0.01, join_style="mitre").buffer(-0.01, join_style="mitre").simplify(0.015)):
         shape = shapely.geometry.polygon.orient(shape, 1)
         for ring in (shape.exterior, *shape.interiors):
             c = list(ring.coords)
             walls += [Wall(a, b, floor, cavity, solid, behind) for a, b in zip(c, c[1:]) if math.dist(a, b) > 0.3]
+    fronts = []  # 문 앞은 비워 둔다
     for h in lived:  # 열린 집 문
         gate = np.array(h["origin"]) + np.array(h["d"]) * h["door"] - np.array(h["n"]) * 0.12
         w = min(walls, key=lambda w: LineString([w.a, w.at(w.length)]).distance(Point(gate)))
@@ -162,6 +163,7 @@ def furnish(floor, cavity, z, top, landings, corridor, street):
         if LineString([w.a, w.at(w.length)]).distance(Point(gate)) < 0.1:
             put(f"home_open_{h['kind']}", w, s, z)
             w.fill(s, 1.06, high=False)
+            fronts.append(w.front(s, 1.0, 0.7))
             lo, hi = int(max(0, (s - 0.9) / CELL)), int((s + 0.9) / CELL)
             w.home[lo:hi] = False
     # 계단실을 오르내리는 배관과 전선 다발은 모든 층에서 같은 자리에 둔다
@@ -179,7 +181,6 @@ def furnish(floor, cavity, z, top, landings, corridor, street):
                 x, y = w.at(s, 0.06)
                 cables.append([godot(x, y, z - 0.05), godot(x, y, top + 0.05), 14, 0.035, 0.0])
             w.fill(s, 0.3)
-    fronts = []
     for w in walls:  # 집 문
         near = min((Point(w.at(w.length / 2)).distance(stairs[k]["landing"]) for k in landings), default=9)
         while len(spots := w.spots(w.low & w.home, 1.06)):

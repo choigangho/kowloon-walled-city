@@ -7,7 +7,7 @@ from shapely.geometry import Polygon,LineString,Point,box
 from shapely.ops import unary_union
 from shapely import affinity
 H=2.7; T=.2; SL,SW,LA,LB=3.0,1.7,.75,.7      # 층 높이, 바닥 두께, 계단실 길이·폭, 층계참
-from zone import buildings,city
+from zone import buildings,city,special
 P={b['id']:Polygon(b['poly']).buffer(0) for b in buildings()}
 DOT={k.split(':')[1]:v for k,v in json.load(open('data/stair_dots.json')).items() if k.split(':')[1] in P}
 DOT|={r['id']:r['계단'] for r in json.load(open('data/promote.json'))['건물']}
@@ -31,7 +31,7 @@ def top_of(i,b,q):     # 옥상 해발: 사진에서 잰 층수가 있으면 그
     if b['id'] in PH: return g+PH[b['id']]*H
     if b['floors'][1]<=3: return g+(1+i%3)*H
     return g+max(4,int((CAP-g)/H)-mix(i)-(q.area<18))*H
-_y=json.load(open('data/yamen.json')); SITE=set(_y['대신하는_칸']); YARD=Polygon([(_y['원점'][0]+_y['동쪽_방향'][0]*u-_y['동쪽_방향'][1]*v,_y['원점'][1]+_y['동쪽_방향'][1]*u+_y['동쪽_방향'][0]*v) for u,v in _y['터']])     # 옛 관아와 학교 터는 tools/yamen 이 따로 만든다. 길 찾기에서는 막힌 곳으로 둔다
+SITE,YARD=special()     # 옛 관아와 학교 터는 tools/yamen 이 따로 만든다. 길 찾기에서는 막힌 곳으로 둔다
 CT=[top_of(i,b,q) for (i,b),q in zip(CI,CTX)]
 allb=unary_union(list(P.values())+CTX+[YARD.buffer(.15,join_style='mitre')])
 def shaft(k):

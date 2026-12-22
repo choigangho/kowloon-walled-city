@@ -24,7 +24,7 @@ from skimage.graph import route_through_array
 
 sys.path.insert(0, "tools/graybox")
 from ground import g1, gr  # noqa: E402
-from zone import buildings, city as whole_city  # noqa: E402
+from zone import buildings, city as whole_city, special  # noqa: E402
 
 STOREY = 2.7
 COVER = 2.78  # 덮인 통로의 천장 높이. plan.py의 2.8에서 겹쳐 보이지 않게 조금 내린다
@@ -41,10 +41,10 @@ FILE, START = conf.get("파일", ""), conf.get("첫_번호", 1)
 rng = np.random.default_rng(6 + START)
 yamen = json.load(open("data/yamen.json"))  # 옛 관아와 학교 터는 tools/yamen이 만든다
 (OX, OY), (EX, EY) = yamen["원점"], yamen["동쪽_방향"]
-YARD = Polygon([(OX + EX * u - EY * v, OY + EY * u + EX * v) for u, v in yamen["터"]])
-SITE = set(yamen["대신하는_칸"])
+SITE, YARD = special()
 # 관아 건물 벽 밑까지 골목 바닥을 깔아 틈을 없앤다. 앞마당 쪽(v 17.4 아래)은 마당 바닥과 겹치지 않게 그대로 둔다
 YARD_FLOOR = unary_union([YARD.buffer(-0.5, join_style="mitre"), YARD.intersection(Polygon([(OX + EX * u - EY * v, OY + EY * u + EX * v) for u, v in ((-30, -20), (30, -20), (30, 17.4), (-30, 17.4))]))])
+YARD_FLOOR = unary_union([YARD_FLOOR, YARD.intersection(box(150, 205, 180, 235)).buffer(-0.12)])  # 天后廟 앞마당은 바닥이 따로 있다
 region = Polygon(conf["region"])
 RX, RY, RX1, RY1 = region.bounds
 borrow = Polygon(conf.get("borrow", []))  # 이웃 구역이 벽을 이미 만든 곳. 소품만 놓는다

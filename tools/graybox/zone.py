@@ -8,6 +8,7 @@ import json
 import math
 
 from shapely.geometry import LineString, Polygon
+from shapely.ops import unary_union
 
 
 def _shift(poly, moves):
@@ -103,3 +104,14 @@ def promoted():
         shape = max(getattr(shape, "geoms", [shape]), key=lambda g: g.area)
         out.append({"id": r["id"], "no": r["이름"], "floors": cell["floors"], "poly": [list(p) for p in shape.exterior.coords[:-1]]})
     return out
+
+
+def special():
+    """tools/yamen이 따로 만드는 곳(옛 관아와 학교, 天后廟)의 칸 이름과 터."""
+    names, yards = set(), []
+    for name in ("yamen", "temple"):
+        c = json.load(open(f"data/{name}.json"))
+        (x, y), (e, n) = c["원점"], c["동쪽_방향"]
+        names |= set(c["대신하는_칸"])
+        yards.append(Polygon([(x + e * u - n * v, y + n * u + e * v) for u, v in c["터"]]).buffer(0))
+    return names, unary_union(yards)
