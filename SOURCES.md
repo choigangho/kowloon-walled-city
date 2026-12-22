@@ -30,3 +30,7 @@
 | 실내·옥상 소품: 물건 종류 | 『大図解 九龍城』(岩波書店, 1997) 단면도 | 저작권 있음. 어떤 물건이 있었는지만 확인하고 옮겨 그리지 않음 |
 | 간판 글씨 | AR PL UKai(Arphic Public License), Noto CJK(OFL) | 글꼴 파일은 넣지 않고 그림만 넣음 |
 | 계단실과 복도: 좁은 계단, 벗겨진 벽, 새는 관 | [M+ 매거진](https://www.mplus.org.hk/en/magazine/exploring-kowloon-walled-city-photographic-journey/), [Asian Geographic](https://asiangeo.com/?p=25425), [The News Lens](https://www.thenewslens.com/article/98485) | 글만 참고함 |
+| 옛 관아: 자리와 크기 | 1:1000 측량도 11-NE-11A(1999년 7월판), 정사 항공사진 DOP1000(1963, 1976, 1982년). Lands Department, HKSAR Government, via DATA.GOV.HK | 출처 표기 |
+| 옛 관아: 1980년대 지붕과 마당 | 準建築人手札網站 Forgemind ArchiMedia, Flickr [80年代 城寨內望](https://www.flickr.com/photos/44343967@N00/7243374968) | CC BY 2.0 표시. 책을 스캔한 것처럼 보여 모양만 참고함 |
+| 옛 관아: 벽돌, 문, 창, 계단 | Wikimedia Commons [Former Yamen Building](https://commons.wikimedia.org/wiki/Category:Former_Yamen_Building)의 Mk2010(2014), Millevache(2009), 姒姓賢寧(2025) 사진 | CC BY-SA 3.0, CC0. 모양만 참고함 |
+| 옛 관아: 크기 | 드라이브 documents의 somanhing_walledcity_1.pdf 2쪽 | 참고만 함 |

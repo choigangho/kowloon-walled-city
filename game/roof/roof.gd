@@ -18,7 +18,7 @@ func _ready() -> void:
 		var c: Array = data.cables[i]
 		PropKit.cables(self, _v(c[0]), _v(c[1]), int(c[2]), c[3], c[4], i + 1)
 	for prop: String in data.many:
-		_many(prop, data.many[prop])
+		many(self, prop, data.many[prop])
 	var body := StaticBody3D.new()
 	for s: Array in data.solids:
 		var shape := CollisionShape3D.new()
@@ -32,7 +32,7 @@ func _ready() -> void:
 
 
 ## 걸어서 갈 수 없는 옥상의 물건은 한꺼번에 그린다.
-func _many(prop: String, spots: Array) -> void:
+static func many(parent: Node3D, prop: String, spots: Array) -> void:
 	var groups := {}
 	for s: Array in spots:
 		var key := Vector2i(floori(s[0] / 30.0), floori(s[2] / 30.0))
@@ -51,7 +51,7 @@ func _many(prop: String, spots: Array) -> void:
 			var node := MultiMeshInstance3D.new()
 			node.multimesh = multi
 			node.material_override = mesh.material_override
-			add_child(node)
+			parent.add_child(node)
 	scene.free()
 
 
@@ -63,7 +63,7 @@ func _surfaces() -> void:
 	cloth.roughness = 0.95
 	cloth.backlight_enabled = true
 	cloth.backlight = Color(0.12, 0.12, 0.12)
-	var materials := {"cement": plain("roof"), "sheet": _sheet("zinc", false), "wood": _sheet("wood", true), "cloth": cloth}
+	var materials := {"cement": plain("roof"), "sheet": sheet("zinc", false), "wood": sheet("wood", true), "cloth": cloth}
 	for part: Dictionary in data.parts:
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
@@ -99,7 +99,7 @@ static func plain(key: String) -> ShaderMaterial:
 	return material
 
 
-func _sheet(key: String, planks: bool) -> ShaderMaterial:
+static func sheet(key: String, planks: bool) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = load("res://roof/sheet.gdshader")
 	material.set_shader_parameter("tex", load("res://props/tex/%s.jpg" % key))

@@ -10,7 +10,7 @@
 | 2 | 전체를 회색 상자로 세우고 골목 걷기. C5~D6 구역은 계단과 위층 통로까지 | 완료 |
 | 3 | 땅의 높낮이와 건물별 높이 맞추기 | 완료(안쪽 건물 높이는 추정) |
 | 4 | 대표 골목을 실제 모습으로 완성 | 완료. C5~D6 구역 골목 26구간, 약 300m(물건 자리는 추정) |
-| 5 | 구역별로 안쪽까지 정밀하게 넓히기 | 진행 중. C5~D6 구역의 계단실 19곳, 위층 복도 11구간, 옥상, 들어갈 수 있는 집과 작은 공장·가게 124곳 완료(방 배치와 물건 자리는 추정) |
+| 5 | 구역별로 안쪽까지 정밀하게 넓히기 | 진행 중. C5~D6 구역의 계단실 19곳, 위층 복도 11구간, 옥상, 들어갈 수 있는 집과 작은 공장·가게 124곳 완료(방 배치와 물건 자리는 추정). 동쪽 옛 관아(衙門)와 마당, 옆 학교의 겉모습도 완료 |
 
 ![성채 전체 회색 상자](docs/city.png)
 
@@ -20,12 +20,14 @@
 
 ![집 안과 작은 공장](docs/homes.jpg)
 
+![옛 관아와 마당](docs/yamen.jpg)
+
 ## 실행
 
 Godot 4.8에서 `game/project.godot`을 열고 F5를 누릅니다. WASD로 걷고 마우스로 봅니다. Shift는 달리기, F는 손전등, R은 처음 자리, Esc는 마우스 풀기입니다.
 
 - 모형 다시 만들기: `python3 tools/graybox/plan.py` (NumPy, Shapely 2.1 이상)
-- 보행 검사: `tools/graybox/walk.sh`. 계단실 19곳, 위층 연결 11곳, 성채 전체를 잇는 골목 길 23개, 실제 모습으로 만든 골목 26구간, 옥상 길 19개, 집과 공장 124곳을 실제 충돌로 왕복합니다.
+- 보행 검사: `tools/graybox/walk.sh`. 계단실 19곳, 위층 연결 11곳, 성채 전체를 잇는 골목 길 23개, 실제 모습으로 만든 골목 26구간, 옥상 길 19개, 집과 공장 124곳, 관아 안팎의 길 4개를 실제 충돌로 왕복합니다.
 
 ## 자료
 
@@ -41,6 +43,7 @@ Godot 4.8에서 `game/project.godot`을 열고 F5를 누릅니다. WASD로 걷�
 - `data/ground_points.csv`, `data/ground_buildings.csv`: 1961년 표고점과 건물별 땅 높이·층수 상한
 - `data/props.csv`: 골목 소품 44종의 크기와 근거. 설명은 [docs/props.md](docs/props.md)
 - `data/props_indoor.csv`: 계단실, 집 안, 공장, 가게, 옥상 소품 53종의 크기와 근거
+- `data/yamen.json`: 옛 관아와 학교의 자리, 바닥과 지붕 높이, 근거
 - `data/zone.json`: 건물 윤곽 좌표. x는 동쪽, y는 북쪽, 단위 m, 원점은 HK1980 E837500 N821300
 
 ## 확인한 것과 추정한 것
@@ -49,7 +52,7 @@ Godot 4.8에서 `game/project.godot`을 열고 F5를 누릅니다. WASD로 걷�
 - **다른 자료와 비교**: 공식 측량도도 그대로 믿지 않고 구간마다 다른 연도 도면, 사진과 비교합니다. 성채 전체의 벽과 구역 골목 23곳의 폭을 1974년판과 비교했습니다. 결과는 [비교 기록](docs/crosscheck.md)에 있습니다.
 - **추정**: 실제 모습으로 만든 골목의 문, 배관, 간판 자리. 큰 골목은 현장 사진 두 장의 모습을 옮겼고 이 골목에서 찍은 사진인지는 모릅니다. 나머지 골목은 사진에 나온 물건을 규칙으로 골라 놓았습니다. 상호는 지어냈습니다.
 - **확인이 더 필요**: 전체 474칸은 도면의 선으로 나눈 칸입니다. 건물 한 채가 여러 칸이거나 작은 칸이 글자 자국일 수 있습니다. 길 이름 글자에 가린 골목 네 곳은 손으로 이었습니다. 동쪽 룽싱로(龍城路) 바깥 줄이 성채에 속하는지도 확인하지 못했습니다.
-- **추정**: 학교(옛 관아)와 진료소는 항공사진에서 푹 꺼져 보여 1~3층으로 두었습니다. 마당과 건물의 구분은 확실하지 않습니다.
+- **옛 관아와 학교**: 1999년 측량도의 남은 관아 윤곽과 1963·1982년 항공사진으로 건물과 마당을 나눴습니다. 자리와 폭은 도면에서 쟀고 높이는 추정입니다.
 - **추정**: 바깥쪽 건물 54칸의 높이. 1989년 항공사진의 촬영 위치를 측량도와 맞춰 찾고 사진에서 쟀습니다. 약 ±2층 틀릴 수 있습니다. 결과는 `data/photo_heights.csv`에 있습니다.
 - **추정**: 안쪽 건물의 높이. 공항 고도 제한(해발 45.7m) 아래에서 0~5층 낮게 임의로 나눴습니다. 건물마다 잰 값이 아닙니다.
 - **추정**: 위층 연결. 1980년대 골목 지도의 빨간 선을 통로로, 점을 계단으로 해석했습니다. 범례를 보지 못했고 몇 층에서 이어지는지는 모릅니다.
@@ -58,7 +61,7 @@ Godot 4.8에서 `game/project.godot`을 열고 F5를 누릅니다. WASD로 걷�
 
 ## 다시 만들기
 
-모형: 저장소 맨 위에서 `python3 tools/graybox/plan.py`, `python3 tools/alley/build.py`, `python3 tools/interior/build.py`, `python3 tools/roof/build.py`, `godot --headless --path game --import`를 차례로 실행합니다. 윤곽을 고치려면 `data/corrections.csv`, 골목 물건을 옮기려면 `data/alley_props.csv`를 바꿉니다.
+모형: 저장소 맨 위에서 `python3 tools/graybox/plan.py`, `python3 tools/alley/build.py`, `python3 tools/interior/build.py`, `python3 tools/roof/build.py`, `python3 tools/yamen/build.py`, `godot --headless --path game --import`를 차례로 실행합니다. 윤곽을 고치려면 `data/corrections.csv`, 골목 물건을 옮기려면 `data/alley_props.csv`를 바꿉니다.
 
 `tools/survey/ref/`에 측량도 `survey.png`와 골목 지도 `wm047.jpg`를 넣고 `tools/survey`에서 `seg.py`, `warp.py`, `final.py`, `city.py`를 차례로 실행합니다. 항공사진 측정은 `wm017.jpg`를 넣고 `aerial.py`로 다시 할 수 있습니다. 원본 이미지는 저장소에 없습니다. 출처는 [SOURCES.md](SOURCES.md)에 있습니다.
 

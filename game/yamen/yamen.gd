@@ -1,0 +1,79 @@
+class_name Yamen
+extends Node3D
+## 옛 관아(노인원)와 옆 학교. 데이터는 tools/yamen/build.py 가 만든다.
+
+const FLOATS := 11
+const KINDS := {
+	"brick": 0, "render": 1, "cement_sheet": 2, "paving": 3, "granite": 4, "tile": 5, "tile_row": 6,
+	"floor_brick": 7, "boards": 8, "soil": 9, "wood": 10, "iron": 10, "bark": 10,
+}
+
+var data: Dictionary
+
+
+func _ready() -> void:
+	data = JSON.parse_string(FileAccess.get_file_as_string("res://data/yamen.json"))
+	_surfaces()
+	for item: Dictionary in data.props:
+		PropKit.place(self, item.prop, _v(item.at), item.yaw)
+	for prop: String in data.many:
+		Roof.many(self, prop, data.many[prop])
+	var stone := Label3D.new()  # 문 위 돌에 새긴 이름(WM073)
+	stone.text = "ALMSHOUSE"
+	stone.font_size = 64
+	stone.pixel_size = 0.0036
+	stone.outline_size = 0
+	stone.modulate = Color(0.05, 0.045, 0.04)
+	stone.shaded = true
+	stone.position = _v(data.label.at)
+	stone.rotation_degrees.y = data.label.yaw
+	add_child(stone)
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var faces := ConcavePolygonShape3D.new()
+	faces.backface_collision = true
+	faces.set_faces(preload("res://world.gd").load_triangles("yamen_collide"))
+	shape.shape = faces
+	body.add_child(shape)
+	add_child(body)
+
+
+func _surfaces() -> void:
+	var values := FileAccess.get_file_as_bytes("res://data/yamen.bin").to_float32_array()
+	for part: Dictionary in data.parts:
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in int(part.count):
+			var o := (int(part.start) + i) * FLOATS
+			tool.set_normal(Vector3(values[o + 3], values[o + 4], values[o + 5]))
+			tool.set_uv(Vector2(values[o + 6], values[o + 7]))
+			tool.set_color(Color(values[o + 8], values[o + 9], values[o + 10]))
+			tool.add_vertex(Vector3(values[o], values[o + 1], values[o + 2]))
+		tool.index()
+		var node := MeshInstance3D.new()
+		node.name = part.material
+		node.mesh = tool.commit()
+		node.material_override = _material(part.material)
+		add_child(node)
+
+
+func _material(key: String) -> Material:
+	if key == "rust_sheet":
+		return Roof.sheet("zinc", false)
+	if key in KINDS:
+		var material := Roof.plain("roof")
+		material.shader = load("res://yamen/yamen.gdshader")
+		material.set_shader_parameter("kind", KINDS[key])
+		return material
+	var plain := StandardMaterial3D.new()
+	plain.vertex_color_use_as_albedo = true
+	plain.cull_mode = BaseMaterial3D.CULL_DISABLED
+	plain.roughness = 0.12 if key == "glass" else 0.8
+	if key == "leaf":
+		plain.backlight_enabled = true
+		plain.backlight = Color(0.10, 0.16, 0.04)
+	return plain
+
+
+func _v(p: Array) -> Vector3:
+	return Vector3(p[0], p[1], p[2])

@@ -29,6 +29,7 @@ def top_of(i,b,q):     # 옥상 해발: 사진에서 잰 층수가 있으면 그
     if b['id'] in PH: return g+PH[b['id']]*H
     if b['floors'][1]<=3: return g+(1+i%3)*H
     return g+max(4,int((CAP-g)/H)-mix(i)-(q.area<18))*H
+_y=json.load(open('data/yamen.json')); SITE=set(_y['대신하는_칸']); YARD=Polygon([(_y['원점'][0]+_y['동쪽_방향'][0]*u-_y['동쪽_방향'][1]*v,_y['원점'][1]+_y['동쪽_방향'][1]*u+_y['동쪽_방향'][0]*v) for u,v in _y['터']])     # 옛 관아와 학교 터는 tools/yamen 이 따로 만든다. 길 찾기에서는 막힌 곳으로 둔다
 CT=[top_of(i,b,q) for (i,b),q in zip(CI,CTX)]
 allb=unary_union(list(P.values())+CTX)
 def shaft(k):
@@ -304,14 +305,16 @@ for r in csv.DictReader(open('data/alleys.csv',encoding='utf-8-sig')):
     if r['덮임']=='덮임':
         l=LineString([(float(r['시작_x']),float(r['시작_y'])),(float(r['끝_x']),float(r['끝_y']))]); top={'S13':4,'S14':4,'S15':3,'S16':3}[r['id']]; g=gr(l.coords)
         prism('slabs',l.buffer(float(r['폭_중앙값_m'])*.62,cap_style='flat').difference(city),float(g.max())+2.8,min([float(g.mean())+top*H-T]+[FL(lv)-T for lv,b,_ in bridges if b.distance(l)<1.5]))
-for (_,b),q,z in zip(CI,CTX,CT): LOOK=look(b['id'],q.exterior.coords,z); prism('context',q,float(gr([c[:2] for c in q.exterior.coords]).min())-.8,z)
+for (_,b),q,z in zip(CI,CTX,CT):
+    if b['id'] in SITE: continue
+    LOOK=look(b['id'],q.exterior.coords,z); prism('context',q,float(gr([c[:2] for c in q.exterior.coords]).min())-.8,z)
 # 땅: 건물이 없는 곳만 3m 칸으로 나눠 표고를 입힌다
-sh=shapely.prepared.prep(city); inner_city=city.buffer(-.03).union(RG); DONE=Polygon(json.load(open('data/alley.json'))['region'])     # 실제 모습으로 만든 골목은 충돌만 두고 바닥은 tools/alley 가 만든다
+sh=shapely.prepared.prep(city); inner_city=city.buffer(-.03).union(RG).union(unary_union([Polygon(q.exterior) for (_,b),q in zip(CI,CTX) if b['id'] in SITE]+[YARD]).buffer(.15,join_style='mitre').buffer(-.15,join_style='mitre').difference(unary_union([q for (_,b),q in zip(CI,CTX) if b['id'] not in SITE]))); DONE=Polygon(json.load(open('data/alley.json'))['region'])     # 실제 모습으로 만든 골목은 충돌만 두고 바닥은 tools/alley 가 만든다
 for x in np.arange(0,300,3.):
     for y in np.arange(20,285,3.):
         c=box(x,y,x+3,y+3)
         if sh.contains(c): continue
-        c=c.difference(inner_city) if sh.intersects(c) else c; zf=lambda q:gr([v[:2] for v in q]); cap('ground',c.difference(DONE),zf,1); cap(None,c.intersection(DONE),zf,1)
+        c=c.difference(inner_city); zf=lambda q:gr([v[:2] for v in q]); cap('ground',c.difference(DONE),zf,1); cap(None,c.intersection(DONE),zf,1)
 # 성채 전체의 바깥 골목을 이어 걷는 길: 갈 수 있는 바닥에서 서로 먼 곳을 골라 차례로 잇는다
 from skimage.graph import route_through_array
 from scipy import ndimage as nd
@@ -329,7 +332,7 @@ O.pop('stairs'); O.pop('inside'); flat=[]; index=[]
 for (k,l,u),v in sorted(ROOM.items()): index.append({'id':k,'level':l,'home':u,'start':len(flat)//4,'count':len(v)//4}); flat+=v
 np.array(flat,'<f4').tofile('game/data/inside.bin'); json.dump(index,open('game/data/inside.json','w'))
 import os; os.makedirs('tools/graybox/work',exist_ok=True)      # 물건을 놓을 때 쓰는 방 모양(tools/interior/build.py)
-json.dump({'homes':[{**h,'room':wkt(h['room'])} for h in HOMES],'roofs':ROOFS,'others':[{'id':b['id'],'z':float(z),'ground':g1(q.centroid.coords[0]),'poly':wkt(q)} for (_,b),q,z in zip(CI,CTX,CT)],'H':H,'T':T,'SL':SL,'SW':SW,'LA':LA,'LB':LB,'Z0':Z0,'houses':{k:{'shape':wkt(P[k]),'first':B0[k],'top':TI[k],'floor':BB[k][1],**({'at':[float(v) for v in SH[k][1:4]],'landing':wkt(LD[k]),'shaft':wkt(SR[k]),'enter':{'area':wkt(ENTER[k][0]),'line':wkt(ENTER[k][1]),'door':float(ENTER[k][2]),'z':ENTER[k][3].tolist()}} if k in SH else {})} for k in P},
+json.dump({'homes':[{**h,'room':wkt(h['room'])} for h in HOMES],'roofs':ROOFS,'others':[{'id':b['id'],'z':float(z),'ground':g1(q.centroid.coords[0]),'poly':wkt(q)} for (_,b),q,z in zip(CI,CTX,CT) if b['id'] not in SITE],'H':H,'T':T,'SL':SL,'SW':SW,'LA':LA,'LB':LB,'Z0':Z0,'houses':{k:{'shape':wkt(P[k]),'first':B0[k],'top':TI[k],'floor':BB[k][1],**({'at':[float(v) for v in SH[k][1:4]],'landing':wkt(LD[k]),'shaft':wkt(SR[k]),'enter':{'area':wkt(ENTER[k][0]),'line':wkt(ENTER[k][1]),'door':float(ENTER[k][2]),'z':ENTER[k][3].tolist()}} if k in SH else {})} for k in P},
  'halls':[{'level':lv,'area':wkt(a),'line':wkt(L)} for lv,a,L in HALL],'bridges':[{'level':lv,'area':wkt(b)} for lv,b,_ in bridges]},open('tools/graybox/work/rooms.json','w'))
 for g,v in FACADE.items(): np.array(v,'<f4').tofile(f'game/data/{g}_look.bin')
 for g,v in O.items(): np.array(v,'<f4').tofile(f'game/data/{g}.bin')
@@ -339,7 +342,7 @@ with open('data/graybox_floors.csv','w',encoding='utf-8-sig') as f:
 with open('data/city_heights.csv','w',encoding='utf-8-sig') as f:
     f.write('id,땅_해발,옥상_해발,쓴_층수,근거\n'); seen=set()
     for (i,b),q,z in zip(CI,CTX,CT):
-        if b['id'] in seen: continue
+        if b['id'] in seen or b['id'] in SITE: continue
         seen.add(b['id']); g=g1(q.centroid.coords[0]); f.write(f"{b['id']},{g:.1f},{z:.1f},{round((z-g)/H)},{'추정: 항공사진에서 잼' if b['id'] in PH else '추정: 고도 제한 아래 임시값'}\n")
 kinds=lambda k:sum(r['kind']==k for r in route); print('계단실',kinds('stair'),'연결',kinds('link'),'골목 길',kinds('alley'),'다리',len(bridges),{g:len(v)//9 for g,v in O.items()})
 if '--check' in sys.argv:      # 걷는 길에 남은 벽이 있는지 높이별 단면에서 확인
