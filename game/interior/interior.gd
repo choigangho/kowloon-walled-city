@@ -3,7 +3,7 @@ extends Node3D
 ## 계단실과 위층 복도. 면은 tools/graybox/plan.py, 물건은 tools/interior/build.py 가 만든다.
 
 const FADE := 1.2  # 문턱을 넘으며 안쪽 밝기로 바뀌는 거리
-const PIECE := 3.0  # 조명이 닿는 수를 줄이려고 면을 이 크기로 나눈다
+const PIECE := 1.5  # 조명이 닿는 수를 줄이려고 면을 이 크기로 나눈다
 
 var data: Dictionary
 var rooms: Array[Dictionary] = []
@@ -19,6 +19,11 @@ func _ready() -> void:
 	_surfaces()
 	for item: Dictionary in data.props:
 		var node := PropKit.place(self, item.prop, _v(item.at), item.yaw)
+		if item.has("home"):
+			_belong(node, 1 << (2 + int(data.homes[int(item.home)].level) % 3))
+		else:  # 복도와 계단실의 등은 같은 층의 집만 비춘다
+			for lamp: OmniLight3D in node.find_children("*", "OmniLight3D", true, false):
+				lamp.light_cull_mask = 1 | 7 << 5 | 1 << (2 + _level(item.at[1]) % 3)
 		if item.prop == "lamp_bulb":  # 전구에 붙은 소켓이 천장에 둥근 그림자를 크게 만들지 않게
 			for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -31,13 +36,58 @@ func _ready() -> void:
 			points.append(_v(p))
 		PropKit.hose(self, points, h[1], Color(h[2][0], h[2][1], h[2][2]))
 	for lamp: OmniLight3D in find_children("*", "OmniLight3D", true, false):
-		lamp.omni_range = minf(lamp.omni_range, 5.0)
+		lamp.omni_range = minf(lamp.omni_range, 4.0 if lamp.light_cull_mask & 1 == 0 else 5.0)
 		lamp.distance_fade_enabled = true
 		lamp.distance_fade_begin = 16.0
 		lamp.distance_fade_shadow = 14.0
 		lamp.distance_fade_length = 4.0
+	_windows()
 	for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):  # 벽에 둘러싸여 멀리서는 보이지 않는다
-		mesh.visibility_range_end = 32.0
+		if mesh.name != "Panes":
+			mesh.visibility_range_end = 32.0
+
+
+## 높이가 속한 층
+func _level(height: float) -> int:
+	var best := 0
+	var gap := INF
+	for home: Dictionary in data.homes:
+		var up := height - float(home.z)
+		if up > -0.3 and up < gap:
+			gap = up
+			best = int(home.level)
+	return best
+
+
+## 집 안의 등은 같은 층의 집과 복도만 비춘다. 한 면에 닿는 등은 8개까지만 그려지기 때문이다.
+func _belong(node: Node3D, layer: int) -> void:
+	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		mesh.layers = layer
+	for lamp: OmniLight3D in node.find_children("*", "OmniLight3D", true, false):
+		lamp.light_cull_mask = layer | layer << 3
+		if lamp.position.z > 0.1:  # 형광등: 벽 한 곳만 하얗게 타지 않게 방 쪽으로 내고 조금 낮춘다
+			lamp.position += Vector3(0, -0.12, 0.38)
+			lamp.light_energy = 1.15
+			lamp.omni_attenuation = 0.9
+			lamp.light_color = Color(0.88, 0.96, 0.94)
+
+
+## 집 안쪽 벽의 뿌연 창. 밖이 골목이나 옆 건물이라 희미하게만 밝다.
+func _windows() -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for pane: Array in data.panes:
+		for i: int in [0, 1, 2, 0, 2, 3]:
+			tool.add_vertex(_v(pane[i]))
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = Color(0.17, 0.20, 0.21)
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	node.material_override = material
+	node.name = "Panes"
+	add_child(node)
 
 
 ## 그 자리가 건물 안이면 1, 문 밖으로 멀어질수록 0
@@ -65,6 +115,8 @@ func _surfaces() -> void:
 	material.set_shader_parameter("plaster", load("res://props/tex/plaster.jpg"))
 	material.set_shader_parameter("plaster_n", load("res://props/tex/plaster_n.jpg"))
 	material.set_shader_parameter("grime", load("res://alley/grime.png"))
+	material.set_shader_parameter("mosaic", load("res://props/tex/mosaic.jpg"))
+	material.set_shader_parameter("tiles", load("res://props/tex/tile_yellow.jpg"))
 	for part: Dictionary in index:
 		var pieces := {}
 		for i in range(int(part.start), int(part.start) + int(part.count), 3):
@@ -83,7 +135,9 @@ func _surfaces() -> void:
 				pieces[key][0].append(p[j])
 				pieces[key][1].append(normal)
 				pieces[key][2].append(heights[j])
-		var paint: Array = data.paint[part.id]
+		var home := int(part.home)
+		var paint: Array = data.paint[part.id] if home < 0 else data.homes[home].paint
+		var layer := 1 << (2 + int(part.level) % 3)
 		for key: Vector2i in pieces:
 			var arrays := []
 			arrays.resize(Mesh.ARRAY_MAX)
@@ -98,6 +152,9 @@ func _surfaces() -> void:
 			node.set_instance_shader_parameter("upper", Vector3(paint[0][0], paint[0][1], paint[0][2]))
 			node.set_instance_shader_parameter("lower", Vector3(paint[1][0], paint[1][1], paint[1][2]))
 			node.set_instance_shader_parameter("band", paint[2])
+			node.set_instance_shader_parameter("ground", paint[3] if home >= 0 else 0.0)
+			node.set_instance_shader_parameter("kept", 1.0 if home >= 0 else 0.0)
+			node.layers = layer if home >= 0 else 1 | layer << 3
 			add_child(node)
 
 

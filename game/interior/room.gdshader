@@ -8,6 +8,10 @@ uniform sampler2D grime : filter_linear_mipmap_anisotropic, repeat_enable;
 instance uniform vec3 upper = vec3(0.70, 0.70, 0.62);
 instance uniform vec3 lower = vec3(0.24, 0.38, 0.33);
 instance uniform float band = 1.15;
+instance uniform float ground = 0.0; // 0 시멘트, 1 모자이크 타일, 2 네모 타일
+instance uniform float kept = 0.0; // 1이면 칠이 덜 벗겨진 벽
+uniform sampler2D mosaic : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tiles : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 varying vec3 world;
 varying vec3 face;
 
@@ -34,6 +38,11 @@ void fragment() {
 		float wet = smoothstep(0.66, 0.86, blot.b);
 		color *= mix(1.0, 0.5, wet);
 		rough = mix(0.85, 0.3, wet);
+		if (ground > 0.5 && !raw) {
+			vec3 tile = ground > 1.5 ? texture(tiles, UV * 0.7).rgb * vec3(0.85, 0.70, 0.55) : texture(mosaic, UV * 1.1).rgb;
+			color = tile * mix(0.45, 1.0, blot.r) * mix(0.8, 1.0, speck.g);
+			rough = 0.45;
+		}
 	} else {
 		float h = mod(UV2.x + 0.002, 2.7);
 		float damp;
@@ -53,7 +62,7 @@ void fragment() {
 		paint *= mix(0.80, 1.10, blot.r) * mix(1.0, base, 0.5);
 		vec3 bare = vec3(0.40, 0.385, 0.35) * mix(0.72, 1.2, speck.g) * mix(1.0, base, 0.7);
 		float chip = blot.r * 0.42 + speck.b * 0.32 + speck.g * 0.26 + 0.09 * smoothstep(0.9, 0.0, h);
-		peeled = smoothstep(0.685, 0.715, chip);
+		peeled = smoothstep(0.685, 0.715, chip - 0.085 * kept);
 		color = mix(paint, bare, peeled);
 		float streak = mix(texture(grime, vec2(UV.x * 0.8, UV.y * 0.05)).b, texture(grime, vec2(UV.x * 0.31 + 0.4, UV.y * 0.09)).b, 0.5);
 		color *= mix(1.0, 0.5, smoothstep(0.5, 0.95, streak) * 0.6);

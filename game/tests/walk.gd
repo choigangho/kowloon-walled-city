@@ -40,6 +40,7 @@ func _label(route: Dictionary) -> String:
 	match route.kind:
 		"link": return "%s %s-%s" % [route.id, route.a, route.b]
 		"stair": return "계단실 %s" % route.id
+		"home": return "%s %s %s" % [route.use, route.id, route.house]
 		"roof": return "옥상 %s %s-%s" % [route.id, route.a, route.b]
 	return "골목 %s" % route.id
 

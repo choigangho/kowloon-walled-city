@@ -83,6 +83,45 @@ def path(s,goal,ground=False):
                 if nd<D.get(e,1e9): D[e]=nd; pr[e]=c; heapq.heappush(hq,(nd,e))
 # --- 층 눈금: 구역 건물은 모두 Z0+층*H 에 바닥을 둔다. 맨 아래층만 높이를 2.2~3.2m로 바꿔 골목 높이에 맞추고, 남는 차이(최대 약 0.9m)는 문 안쪽 경사로로 잇는다 ---
 GP={k:path(SH[k][4],None,True) for k in SH}
+HOMES=[]     # 들어갈 수 있는 집: 층계참이나 복도 벽에 문을 내고 2.8 x 4m 안팎의 방을 판다
+def rectangle(a,d,n,u0,u1,v0,v1): return Polygon([(a[0]+d[0]*u+n[0]*v,a[1]+d[1]*u+n[1]*v) for u,v in((u0,v0),(u1,v0),(u1,v1),(u0,v1))])
+def homes():
+    for k in SH:
+        body=P[k].buffer(-.15,join_style='mitre'); memo={}
+        for l in range(B0[k],TI[k]):
+            z,top=BZ(k,l),FL(l+1)-T
+            if top-z<2.2 or P[k].area<25: continue
+            core=unary_union([LD[k],quad(k,0,LA,-SW/2,SW/2)]); hall=[a.intersection(P[k]) for lv,a,_ in HALL if lv==l]
+            busy=unary_union([q for q,a,b in void[k] if a<top+.12 and b>z-.12]); free=body.difference(busy.buffer(.12,join_style='mitre')); key=(round(free.area,2),bool(hall))
+            if key not in memo:
+                memo[key]=[]; pipes=[Point(loc(k,.6,v*SW/2)) for v in(-1,1)]; floor=unary_union([core,*hall]); space=free
+                for limit,zone in((2,core),(5,floor)):
+                    while len(memo[key])<limit:
+                        best=None
+                        for g in polys(space):
+                            if g.area<6: space=space.difference(g.buffer(.01))
+                        for p in polys(floor.buffer(.01,join_style='mitre').buffer(-.01,join_style='mitre').simplify(.02)):
+                            c=list(shapely.geometry.polygon.orient(p,1).exterior.coords)
+                            for a,b in zip(c,c[1:]):
+                                L=math.dist(a,b)
+                                if L<.95 or zone.distance(LineString([a,b]))>.05: continue
+                                d=((b[0]-a[0])/L,(b[1]-a[1])/L); n=(d[1],-d[0])      # n은 벽 속으로
+                                for s in np.arange(.47,L-.46,.15):
+                                    door=rectangle(a,d,n,s-.42,s+.42,-.03,.15); mid=Point(a[0]+d[0]*s,a[1]+d[1]*s)
+                                    if busy.intersection(rectangle(a,d,n,s-.42,s+.42,.03,.12)).area>1e-3 or any(q.distance(mid)<.75 for q in pipes) or zone.distance(mid)>.05: continue
+                                    for w in(3.2,2.8,2.4,2.1):
+                                        for dp in(5.2,4.6,4.0,3.4,2.8,2.4):
+                                            if best and w*dp<=best[0]+.01: break
+                                            for t in(.55,w-.55,w/2):
+                                                r=rectangle(a,d,n,s-t,s-t+w,.12,.12+dp)
+                                                if space.contains(r): best=(w*dp,a,d,n,s,t,w,dp,r,door); break
+                        if not best: break
+                        memo[key].append(best); space=space.difference(best[8].buffer(.1,join_style='mitre')).difference(best[9].buffer(.1))
+            for _,a,d,n,s,t,w,dp,r,door in memo[key]:
+                o=(a[0]+d[0]*(s-t)+n[0]*.12,a[1]+d[1]*(s-t)+n[1]*.12); room=r; nook=dp>=4 and w>=2.4        # 안쪽 구석에 변소 칸막이(TU Delft 그림 7)
+                side=1 if t<w/2 else 0       # 문에서 먼 쪽
+                if nook: x=(w-1.06,w) if side else (0,1.06); room=room.difference(rectangle(o,d,n,*x,dp-1.13,dp-1.05)); xs=(w-1.06,w-.98) if side else (.98,1.06); room=room.difference(rectangle(o,d,n,*xs,dp-1.13,dp-.65))
+                void[k].append((room,z,top)); void[k].append((door,z,z+2.02)); HOMES.append({'house':k,'level':l,'z':z,'high':top,'room':room,'origin':o,'d':d,'n':n,'w':w,'depth':dp,'door':t,'nook':side if nook else -1})
 wallz=unary_union([p.buffer(-.05) for p in P.values()])
 def door(k):           # 계단실에서 골목으로 완전히 나오는 지점까지의 길이
     L=LineString(GP[k]); s=np.arange(0,L.length,.1); i=[j for j,t in enumerate(s) if wallz.contains(L.interpolate(t))]; return L,min(L.length,s[max(i)]+.15 if i else .3)
@@ -145,8 +184,9 @@ FACADE={'walls':[],'context':[]}     # 외벽 삼각형마다 건물 번호(0~1)
 O={g:[] for g in('walls','roofs','inside','slabs','stairs','bridges','context','ground','collide')}
 ROOM={}      # 건물 안에서 보이는 면: (건물, 층) → 삼각형. 꼭짓점마다 바닥에서 잰 높이를 붙인다
 def room_tri(k,z,pts,off=(0,0,0)):
+    m=Point(sum(p[0] for p in pts)/3,sum(p[1] for p in pts)/3); u=next((i for a,b,q,i in INSIDE.get(k,()) if a-.06<z<b+.06 and q.contains(m)),-1)
     l=max(B0[k],min(TI[k]-1,math.floor((z-Z0)/H+1e-6))); l=B0[k] if z<FL(B0[k]+1)-T-1e-3 else l; z0=BZ(k,l); s=H/(FL(l+1)-z0)
-    for (x,y,h),o in zip(pts,off): ROOM.setdefault((k,l),[]).extend((x-90,h,-(y-150),(h-z0)*s-o))
+    for (x,y,h),o in zip(pts,off): ROOM.setdefault((k,l,u),[]).extend((x-90,h,-(y-150),(h-z0)*s-o))
 def tri(g,a,b,c,col=True):
     f=lambda p:(p[0]-90,p[2],-(p[1]-150)); t=[*f(a),*f(b),*f(c)]
     if g: O[g].extend(t)
@@ -165,6 +205,9 @@ def sides(g,poly,z0,z1,col=True):
             q=list(r.coords)
             for a,b in zip(q,q[1:]): a,b=a[:2],b[:2]; tri(g,(*a,z0),(*b,z0),(*b,z1),col); tri(g,(*a,z0),(*b,z1),(*a,z1),col)
 def prism(g,poly,z0,z1,col=True): cap(g,poly,z1,1,col); cap(g,poly,z0,0,col); sides(g,poly,z0,z1,col)
+homes(); print('집',len(HOMES),'넓이',sorted({round(h['w']*h['depth'],1) for h in HOMES}))
+INSIDE={}
+for i,h in enumerate(HOMES): INSIDE.setdefault(h['house'],[]).append((h['z'],h['high'],h['room'].buffer(.012,join_style='mitre'),i)); shapely.prepare(INSIDE[h['house']][-1][2])
 def solid(k):          # 건물에서 빈 곳을 뺀 높이별 단면
     p=P[k]; lo=min(gr([c[:2] for c in p.exterior.coords]).min(),BB[k][1])-.8; hi=FL(TI[k]); zs=sorted({round(z,3) for _,a,b in void[k] for z in(a,b) if lo<z<hi}|{round(lo,3),round(hi,3)}); out=[]
     for a,b in zip(zs,zs[1:]):
@@ -191,7 +234,13 @@ def inner_sides(k,poly,z0,z1):     # 바깥벽은 walls, 안쪽 벽은 방으로
                     if t1-t0<1e-4: continue
                     c,d=[(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t) for t in(t0,t1)]; oc,od=off(c),off(d); zm=(z0+z1)/2
                     tri(None,(*c,z0),(*d,z0),(*d,z1)); tri(None,(*c,z0),(*d,z1),(*c,z1)); room_tri(k,zm,((*c,z0),(*d,z0),(*d,z1)),(oc,od,od)); room_tri(k,zm,((*c,z0),(*d,z1),(*c,z1)),(oc,od,oc))
-def inner_cap(k,poly,z,up,ref):    # 방의 바닥(up)과 천장
+def inner_cap(k,poly,z,up,ref):    # 방의 바닥(up)과 천장. 집마다 재질이 달라 집 모양대로 나눈다
+    rooms=[q for a,b,q,_ in INSIDE.get(k,()) if a-.06<ref<b+.06 and q.intersects(poly)]
+    if rooms:
+        for q in rooms: inner_part(k,poly.intersection(q),z,up,ref)
+        poly=poly.difference(unary_union(rooms))
+    inner_part(k,poly,z,up,ref)
+def inner_part(k,poly,z,up,ref):
     for p in polys(poly):
         for t in shapely.constrained_delaunay_triangles(p).geoms:
             q=[(*c[:2],float(z)) for c in list(shapely.geometry.polygon.orient(t,1).exterior.coords)[:3]]; q=q if up else [q[0],q[2],q[1]]; tri(None,*q); room_tri(k,ref,q)
@@ -277,10 +326,10 @@ cost=np.where(ok,1+.3/near.clip(.3),-1.)
 for i,(a,b) in enumerate(zip(order,order[1:])):
     q=route_through_array(cost,a,b,fully_connected=True)[0]; L=LineString([(cx[r],cy[r]) for r in q]).simplify(.05).segmentize(1.); route.append({'id':f'G{i+1:02d}','kind':'alley','pts':[[*c,float(z)] for c,z in zip(L.coords,gr(L.coords))]})
 O.pop('stairs'); O.pop('inside'); flat=[]; index=[]
-for (k,l),v in sorted(ROOM.items()): index.append({'id':k,'level':l,'start':len(flat)//4,'count':len(v)//4}); flat+=v
+for (k,l,u),v in sorted(ROOM.items()): index.append({'id':k,'level':l,'home':u,'start':len(flat)//4,'count':len(v)//4}); flat+=v
 np.array(flat,'<f4').tofile('game/data/inside.bin'); json.dump(index,open('game/data/inside.json','w'))
 import os; os.makedirs('tools/graybox/work',exist_ok=True)      # 물건을 놓을 때 쓰는 방 모양(tools/interior/build.py)
-json.dump({'roofs':ROOFS,'others':[{'id':b['id'],'z':float(z),'ground':g1(q.centroid.coords[0]),'poly':wkt(q)} for (_,b),q,z in zip(CI,CTX,CT)],'H':H,'T':T,'SL':SL,'SW':SW,'LA':LA,'LB':LB,'Z0':Z0,'houses':{k:{'shape':wkt(P[k]),'first':B0[k],'top':TI[k],'floor':BB[k][1],**({'at':[float(v) for v in SH[k][1:4]],'landing':wkt(LD[k]),'shaft':wkt(SR[k]),'enter':{'area':wkt(ENTER[k][0]),'line':wkt(ENTER[k][1]),'door':float(ENTER[k][2]),'z':ENTER[k][3].tolist()}} if k in SH else {})} for k in P},
+json.dump({'homes':[{**h,'room':wkt(h['room'])} for h in HOMES],'roofs':ROOFS,'others':[{'id':b['id'],'z':float(z),'ground':g1(q.centroid.coords[0]),'poly':wkt(q)} for (_,b),q,z in zip(CI,CTX,CT)],'H':H,'T':T,'SL':SL,'SW':SW,'LA':LA,'LB':LB,'Z0':Z0,'houses':{k:{'shape':wkt(P[k]),'first':B0[k],'top':TI[k],'floor':BB[k][1],**({'at':[float(v) for v in SH[k][1:4]],'landing':wkt(LD[k]),'shaft':wkt(SR[k]),'enter':{'area':wkt(ENTER[k][0]),'line':wkt(ENTER[k][1]),'door':float(ENTER[k][2]),'z':ENTER[k][3].tolist()}} if k in SH else {})} for k in P},
  'halls':[{'level':lv,'area':wkt(a),'line':wkt(L)} for lv,a,L in HALL],'bridges':[{'level':lv,'area':wkt(b)} for lv,b,_ in bridges]},open('tools/graybox/work/rooms.json','w'))
 for g,v in FACADE.items(): np.array(v,'<f4').tofile(f'game/data/{g}_look.bin')
 for g,v in O.items(): np.array(v,'<f4').tofile(f'game/data/{g}.bin')

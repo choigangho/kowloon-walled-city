@@ -430,7 +430,7 @@ def _(m):
 
 def flat_frame(m, w, h, mat):
     """집 현관의 문틀과 낮은 문턱."""
-    for x in (-w / 2 - 0.03, w / 2 + 0.03):
+    for x in (-0.43, 0.43):
         m.box(mat, (0.06, h + 0.06, 0.07), (x, (h + 0.06) / 2, 0.035), 0.004)
     m.box(mat, (w + 0.12, 0.06, 0.07), (0, h + 0.03, 0.035), 0.004)
     m.box("plaster", (w + 0.12, 0.05, 0.09), (0, 0.025, 0.045), 0.006)
@@ -448,10 +448,7 @@ def grille(m, w, h, mat, z=0.066):
     m.box("iron", (0.035, 0.1, 0.03), (xs[-1] - 0.02, 1.02, z + 0.012), 0.004)
 
 
-@prop("home_door_wood", "벽", 0, True, "추정", "집 나무 문과 접이 철문. 철문을 겹쳐 다는 방식은 홍콩 관습, 이 건물 안 사진은 없음")
-def _(m):
-    w, h = 0.8, 1.98
-    flat_frame(m, w, h, "paint_green")
+def door_wood(m, w, h):
     m.color(0.62, 0.50, 0.40)
     m.box("wood", (w, h, 0.03), (0, h / 2 + 0.03, 0.02), 0.002)
     for y in (0.55, 1.45):
@@ -462,10 +459,20 @@ def _(m):
     grille(m, w, h, "paint_cream")
 
 
-@prop("home_door_iron", "벽", 0, True, "추정", "들여다보는 창살이 난 집 철판 문. 사진 근거 없음")
+@prop("home_door_wood", "벽", 0, True, "추정", "집 나무 문과 접이 철문. 철문을 겹쳐 다는 방식은 홍콩 관습, 이 건물 안 사진은 없음")
 def _(m):
-    w, h = 0.82, 1.98
-    flat_frame(m, w, h, "rust")
+    flat_frame(m, 0.8, 1.98, "paint_green")
+    door_wood(m, 0.8, 1.98)
+
+
+@prop("home_open_wood", "벽", 0, False, "추정", "집 나무 문과 접이 철문. 방 안쪽으로 열어 둔 모습")
+def _(m):
+    flat_frame(m, 0.8, 1.98, "paint_green")
+    with m.at((-0.8 / 2 + 0.02, 0, -0.15 - 0.8 / 2), (0, 86, 0)):
+        door_wood(m, 0.8, 1.98)
+
+
+def door_iron(m, w, h):
     m.box("paint_green", (w, h, 0.035), (0, h / 2 + 0.03, 0.03), 0.003)
     m.color(0.01, 0.01, 0.012)
     m.box("plain", (0.44, 0.3, 0.004), (0, 1.55, 0.05), 0)
@@ -478,21 +485,50 @@ def _(m):
     m.tube("iron", fillet([(0.27, 0.98, 0.05), (0.27, 0.98, 0.09), (0.27, 0.86, 0.09), (0.27, 0.86, 0.05)], 0.015), 0.006, 6)
 
 
-@prop("home_door_paper", "벽", 0, True, "추정", "붉은 종이를 붙인 집 나무 문. 새해에 문에 붙이는 관습에 따른 추정")
+@prop("home_door_iron", "벽", 0, True, "추정", "들여다보는 창살이 난 집 철판 문. 사진 근거 없음")
 def _(m):
-    w, h = 0.8, 1.98
-    flat_frame(m, w, h, "paint_blue")
+    flat_frame(m, 0.82, 1.98, "rust")
+    door_iron(m, 0.82, 1.98)
+
+
+@prop("home_open_iron", "벽", 0, False, "추정", "들여다보는 창살이 난 집 철판 문. 방 안쪽으로 열어 둔 모습")
+def _(m):
+    flat_frame(m, 0.82, 1.98, "rust")
+    with m.at((-0.82 / 2 + 0.02, 0, -0.15 - 0.82 / 2), (0, 86, 0)):
+        door_iron(m, 0.82, 1.98)
+
+
+def door_paper(m, w, h):
     m.box("paint_blue", (w, h, 0.03), (0, h / 2 + 0.03, 0.02), 0.002)
     for x in (-w / 2 + 0.06, 0, w / 2 - 0.06):
         m.box("paint_blue", (0.09, h - 0.02, 0.01), (x, h / 2 + 0.03, 0.038), 0.003)
     m.color(0.36, 0.045, 0.035)
     with m.at((0, 1.52, 0.046), (0, 0, 45)):
         m.box("plain", (0.24, 0.24, 0.002), (0, 0, 0), 0)
-    for x in (-w / 2 - 0.03, w / 2 + 0.03):
-        m.box("plain", (0.055, 1.1, 0.002), (x, 1.3, 0.072), 0)
     m.color()
     m.box("zinc", (0.09, 0.13, 0.02), (0.33, 1.02, 0.045), 0.003)
     m.box("iron", (0.05, 0.06, 0.02), (0.33, 0.93, 0.065), 0.005)
+
+
+@prop("home_door_paper", "벽", 0, True, "추정", "붉은 종이를 붙인 집 나무 문. 새해에 문에 붙이는 관습에 따른 추정")
+def _(m):
+    flat_frame(m, 0.8, 1.98, "paint_blue")
+    m.color(0.36, 0.045, 0.035)
+    for x in (-0.43, 0.43):
+        m.box("plain", (0.055, 1.1, 0.002), (x, 1.3, 0.072), 0)
+    m.color()
+    door_paper(m, 0.8, 1.98)
+
+
+@prop("home_open_paper", "벽", 0, False, "추정", "붉은 종이를 붙인 집 나무 문. 방 안쪽으로 열어 둔 모습")
+def _(m):
+    flat_frame(m, 0.8, 1.98, "paint_blue")
+    m.color(0.36, 0.045, 0.035)
+    for x in (-0.43, 0.43):
+        m.box("plain", (0.055, 1.1, 0.002), (x, 1.3, 0.072), 0)
+    m.color()
+    with m.at((-0.8 / 2 + 0.02, 0, -0.15 - 0.8 / 2), (0, 86, 0)):
+        door_paper(m, 0.8, 1.98)
 
 
 # --- 차양 ----------------------------------------------------------------
@@ -745,7 +781,7 @@ def main():
         if not only or name in only:
             m.save(OUT, name)
         rows.append([name, p["mount"], p["y"], *(f"{v:.2f}" for v in hi - lo), f"{hi[2]:.2f}", "예" if p["solid"] else "아니오", m.triangles(), p["basis"], p["note"]])
-        assert p["mount"] != "벽" or lo[2] > -0.03, f"{name}: 벽 속으로 들어감 {lo[2]:.3f}"
+        assert p["mount"] != "벽" or lo[2] > -0.03 or name.startswith("home_open"), f"{name}: 벽 속으로 들어감 {lo[2]:.3f}"
         # 폭 1.3m 골목에서도 지나가려면 키 높이 아래로는 0.35m 넘게 나오면 안 된다.
         points = np.vstack([np.vstack(part[0]) for part in m.parts.values()])
         low = points[points[:, 1] + p["y"] < 1.95]
