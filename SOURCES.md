@@ -7,7 +7,7 @@
 | 건물 윤곽, 골목 폭 | 1:1000 측량도 11-NE-11A, 1987년 5월판. Lands Department, HKSAR Government, via DATA.GOV.HK | 출처 표기 |
 | 윤곽 비교 | 1:600 측량도 180-NW-1(1974년 4월판), 1:1000 측량도 11-NE-11A(1980년 11월, 1984년 11월, 1989년 10월판), 정사 항공사진 DOP1000(1982년 10월). Lands Department, HKSAR Government, via DATA.GOV.HK | 출처 표기 |
 | 위층 연결 | [Streets in Kowloon Walled City](https://commons.wikimedia.org/wiki/File:Streets_in_Kowloon_Walled_City.jpg), 사진 Lord Jaraxxus | 사진은 CC BY-SA 4.0. 찍힌 지도 자체의 권리는 확인하지 못해 건물 사이의 연결 관계만 옮김 |
-| 층수 범위, 바깥쪽 건물 높이 | [Kowloon Walled City - 1989 Aerial](https://commons.wikimedia.org/wiki/File:Kowloon_Walled_City_-_1989_Aerial.jpg), Ian Lambot | CC BY-SA 4.0. 촬영 위치를 맞춰 높이만 잼 |
+| 층수 범위, 바깥쪽 건물 높이 | [Kowloon Walled City - 1989 Aerial](https://commons.wikimedia.org/wiki/File:Kowloon_Walled_City_-_1989_Aerial.jpg), Ian Lambot | CC BY-SA 4.0. 촬영 위치를 맞춰 높이를 재고, 옥상에 놓인 것의 종류와 빽빽함을 참고함 |
 | 층수 한도, 계단 | Chung Tsz Wang, TU Delft 건축사 논문(2024) | 참고만 함 |
 | 땅 높이 | 1:600 측량도 180-NW-1, 1961년 5월판. Lands Department, HKSAR Government, via DATA.GOV.HK | 출처 표기 |
 | 고도 제한, 초과 건물 수 | 홍콩 정부 비공개 문서 전사본(1975~76년 무렵), [histsyn](https://hkintexts.histsyn.com/page/1246793) | 참고만 함. 원문서 번호는 확인 못 함 |

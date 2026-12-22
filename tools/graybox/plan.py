@@ -141,7 +141,8 @@ for nm,_,bs in LINK:
         if br.area>.05: bridges.append((lv,br,L))
         route.append({'id':nm,'kind':'link','level':lv,'a':a,'b':b,'pts':[[*c,FL(lv)] for c in L.coords]}); done.append(b); left.remove(b)
 # --- 형상 ---
-O={g:[] for g in('walls','inside','slabs','stairs','bridges','context','ground','collide')}
+FACADE={'walls':[],'context':[]}     # 외벽 삼각형마다 건물 번호(0~1), 땅 해발, 옥상 해발
+O={g:[] for g in('walls','roofs','inside','slabs','stairs','bridges','context','ground','collide')}
 ROOM={}      # 건물 안에서 보이는 면: (건물, 층) → 삼각형. 꼭짓점마다 바닥에서 잰 높이를 붙인다
 def room_tri(k,z,pts,off=(0,0,0)):
     l=max(B0[k],min(TI[k]-1,math.floor((z-Z0)/H+1e-6))); l=B0[k] if z<FL(B0[k]+1)-T-1e-3 else l; z0=BZ(k,l); s=H/(FL(l+1)-z0)
@@ -149,6 +150,7 @@ def room_tri(k,z,pts,off=(0,0,0)):
 def tri(g,a,b,c,col=True):
     f=lambda p:(p[0]-90,p[2],-(p[1]-150)); t=[*f(a),*f(b),*f(c)]
     if g: O[g].extend(t)
+    if g in FACADE: FACADE[g].extend(LOOK)
     if col: O['collide'].extend(t)
 def cap(g,poly,z,up,col=True):
     zf=z if callable(z) else (lambda c:[z]*len(c))
@@ -193,7 +195,9 @@ def inner_cap(k,poly,z,up,ref):    # 방의 바닥(up)과 천장
     for p in polys(poly):
         for t in shapely.constrained_delaunay_triangles(p).geoms:
             q=[(*c[:2],float(z)) for c in list(shapely.geometry.polygon.orient(t,1).exterior.coords)[:3]]; q=q if up else [q[0],q[2],q[1]]; tri(None,*q); room_tri(k,ref,q)
+look=lambda name,ring,top:(sum((i+3)*ord(c)*37 for i,c in enumerate(name))%997/997,float(gr([c[:2] for c in ring]).max()),float(top))
 for k,sec in SEC.items():
+    LOOK=look(k,P[k].exterior.coords,FL(TI[k]))
     for i,(a,b,q) in enumerate(sec):
         inner_sides(k,q,a,b); up=sec[i+1][2] if i+1<len(sec) else Polygon(); dn=sec[i-1][2] if i else Polygon()
         if i+1<len(sec): inner_cap(k,q.difference(up),b,1,b+.3)
@@ -207,13 +211,16 @@ for rg,L,pz in ramps:  # 문에서 계단실까지의 바닥: 길을 따라 높�
         for y in np.arange(y0,y1,.25):
             for p in polys(rg.intersection(box(x,y,x+.25,y+.25))):
                 for t in shapely.constrained_delaunay_triangles(p).geoms: q=list(shapely.geometry.polygon.orient(t,1).exterior.coords)[:3]; q=[(*c[:2],float(v)) for c,v in zip(q,zf(q))]; tri(None,*q); room_tri(ramp_of[id(L)],BB[ramp_of[id(L)]][1]+.3,q)
-roofs={}
+roofs={}; ROOFS=[]; wkt=lambda g:shapely.to_wkt(g,4)
 for k in P: roofs.setdefault(TI[k],[]).append(k)
 for lv,ks in roofs.items():       # 난간: 높이가 같은 옥상끼리는 트고 바깥 가장자리만 막는다
     u=unary_union([P[k].buffer(.13,join_style='mitre') for k in ks]).buffer(-.13,join_style='mitre'); hi=unary_union([P[k] for k in P if TI[k]>lv])
-    prism('walls',u.difference(u.buffer(-.12)).difference(hi),FL(lv),FL(lv)+1.0)
+    prism('roofs',u.difference(u.buffer(-.12)).difference(hi),FL(lv),FL(lv)+1.0); ROOFS+=[{'level':lv,'z':FL(lv),'poly':wkt(p),'houses':[k for k in ks if P[k].intersection(p).area>1]} for p in polys(u.difference(hi)) if p.area>3]
+    prism('roofs',u.difference(hi).difference(unary_union([P[k] for k in ks]).buffer(-.02)).buffer(-.005),FL(lv)-T,FL(lv))       # 맞붙은 건물 사이의 틈을 메운다
     for k in ks:
-        if k in SH: prism('walls',quad(k,LA,SL+.1,-SW/2-.1,SW/2+.1).difference(quad(k,0,SL,-SW/2,SW/2)),FL(lv),FL(lv)+1.0)
+        if k in SH:       # 계단실 출입구: 올라온 쪽만 열린 작은 집
+            prism('roofs',quad(k,LA-.1,SL+.1,-SW/2-.1,SW/2+.1).difference(quad(k,LA,SL,-SW/2,SW/2)).difference(quad(k,LA-.2,LA,.0,SW/2)),FL(lv),FL(lv)+2.25)
+            prism('roofs',quad(k,LA-.35,SL+.2,-SW/2-.2,SW/2+.2),FL(lv)+2.25,FL(lv)+2.37); prism('roofs',quad(k,LA,SL-LB,-.04,.04),FL(lv)-T,FL(lv)+1.0)
 def room_prism(k,poly,z0,z1,ref,col=True):   # 계단의 한 덩어리. 높이가 크게 음수면 칠하지 않은 시멘트라는 표시
     for up,z in((1,z1),(0,z0)):
         for p in polys(poly):
@@ -248,7 +255,7 @@ for r in csv.DictReader(open('data/alleys.csv',encoding='utf-8-sig')):
     if r['덮임']=='덮임':
         l=LineString([(float(r['시작_x']),float(r['시작_y'])),(float(r['끝_x']),float(r['끝_y']))]); top={'S13':4,'S14':4,'S15':3,'S16':3}[r['id']]; g=gr(l.coords)
         prism('slabs',l.buffer(float(r['폭_중앙값_m'])*.62,cap_style='flat').difference(city),float(g.max())+2.8,min([float(g.mean())+top*H-T]+[FL(lv)-T for lv,b,_ in bridges if b.distance(l)<1.5]))
-for q,z in zip(CTX,CT): prism('context',q,float(gr([c[:2] for c in q.exterior.coords]).min())-.8,z)
+for (_,b),q,z in zip(CI,CTX,CT): LOOK=look(b['id'],q.exterior.coords,z); prism('context',q,float(gr([c[:2] for c in q.exterior.coords]).min())-.8,z)
 # 땅: 건물이 없는 곳만 3m 칸으로 나눠 표고를 입힌다
 sh=shapely.prepared.prep(city); inner_city=city.buffer(-.03).union(RG); DONE=Polygon(json.load(open('data/alley.json'))['region'])     # 실제 모습으로 만든 골목은 충돌만 두고 바닥은 tools/alley 가 만든다
 for x in np.arange(0,300,3.):
@@ -272,9 +279,10 @@ for i,(a,b) in enumerate(zip(order,order[1:])):
 O.pop('stairs'); O.pop('inside'); flat=[]; index=[]
 for (k,l),v in sorted(ROOM.items()): index.append({'id':k,'level':l,'start':len(flat)//4,'count':len(v)//4}); flat+=v
 np.array(flat,'<f4').tofile('game/data/inside.bin'); json.dump(index,open('game/data/inside.json','w'))
-import os; os.makedirs('tools/graybox/work',exist_ok=True); wkt=lambda g:shapely.to_wkt(g,4)      # 물건을 놓을 때 쓰는 방 모양(tools/interior/build.py)
-json.dump({'H':H,'T':T,'SL':SL,'SW':SW,'LA':LA,'LB':LB,'Z0':Z0,'houses':{k:{'shape':wkt(P[k]),'first':B0[k],'top':TI[k],'floor':BB[k][1],**({'at':[float(v) for v in SH[k][1:4]],'landing':wkt(LD[k]),'shaft':wkt(SR[k]),'enter':{'area':wkt(ENTER[k][0]),'line':wkt(ENTER[k][1]),'door':float(ENTER[k][2]),'z':ENTER[k][3].tolist()}} if k in SH else {})} for k in P},
+import os; os.makedirs('tools/graybox/work',exist_ok=True)      # 물건을 놓을 때 쓰는 방 모양(tools/interior/build.py)
+json.dump({'roofs':ROOFS,'others':[{'id':b['id'],'z':float(z),'ground':g1(q.centroid.coords[0]),'poly':wkt(q)} for (_,b),q,z in zip(CI,CTX,CT)],'H':H,'T':T,'SL':SL,'SW':SW,'LA':LA,'LB':LB,'Z0':Z0,'houses':{k:{'shape':wkt(P[k]),'first':B0[k],'top':TI[k],'floor':BB[k][1],**({'at':[float(v) for v in SH[k][1:4]],'landing':wkt(LD[k]),'shaft':wkt(SR[k]),'enter':{'area':wkt(ENTER[k][0]),'line':wkt(ENTER[k][1]),'door':float(ENTER[k][2]),'z':ENTER[k][3].tolist()}} if k in SH else {})} for k in P},
  'halls':[{'level':lv,'area':wkt(a),'line':wkt(L)} for lv,a,L in HALL],'bridges':[{'level':lv,'area':wkt(b)} for lv,b,_ in bridges]},open('tools/graybox/work/rooms.json','w'))
+for g,v in FACADE.items(): np.array(v,'<f4').tofile(f'game/data/{g}_look.bin')
 for g,v in O.items(): np.array(v,'<f4').tofile(f'game/data/{g}.bin')
 json.dump({'h':H,'routes':[{**r,'pts':[[round(v,3) for v in q] for q in r['pts']]} for r in route]},open('game/data/route.json','w'),ensure_ascii=False)
 with open('data/graybox_floors.csv','w',encoding='utf-8-sig') as f:

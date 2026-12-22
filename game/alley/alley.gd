@@ -63,10 +63,11 @@ func _process(_delta: float) -> void:
 	var room := interior.depth(at)
 	var inside := maxf(clampf(1.0 - at.distance_to(nearest) / FADE, 0.0, 1.0), room)
 	environment.ambient_light_energy = lerpf(lerpf(0.7, 0.19, inside), 0.13, room)  # 창이 없는 건물 안은 더 어둡다
-	environment.fog_density = lerpf(0.0, 0.014, inside)
+	environment.fog_density = lerpf(0.0009, 0.014, inside)
+	environment.fog_light_color = Color(0.68, 0.70, 0.70).lerp(Color(0.05, 0.06, 0.065), inside)  # 밖에서는 먼 건물이 뿌옇게 보인다
 	environment.glow_intensity = lerpf(0.0, 0.9, inside)
 	environment.ambient_light_color = Color(0.75, 0.80, 0.88).lerp(Color(0.78, 0.78, 0.86), inside)
-	environment.fog_enabled = inside > 0.0
+	environment.fog_enabled = true
 	environment.glow_enabled = inside > 0.0
 	environment.tonemap_exposure = lerpf(1.0, 1.9, inside)
 

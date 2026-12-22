@@ -10,7 +10,7 @@
 | 2 | 전체를 회색 상자로 세우고 골목 걷기. C5~D6 구역은 계단과 위층 통로까지 | 완료 |
 | 3 | 땅의 높낮이와 건물별 높이 맞추기 | 완료(안쪽 건물 높이는 추정) |
 | 4 | 대표 골목을 실제 모습으로 완성 | 완료. C5~D6 구역 골목 26구간, 약 300m(물건 자리는 추정) |
-| 5 | 구역별로 안쪽까지 정밀하게 넓히기 | 진행 중. C5~D6 구역의 계단실 19곳과 위층 복도 11구간 완료(물건 자리와 벽 색은 추정). 집 안, 공장, 옥상은 예정 |
+| 5 | 구역별로 안쪽까지 정밀하게 넓히기 | 진행 중. C5~D6 구역의 계단실 19곳, 위층 복도 11구간, 옥상 완료(물건 자리와 색은 추정). 집 안과 공장은 예정 |
 
 ![성채 전체 회색 상자](docs/city.png)
 
@@ -23,7 +23,7 @@
 Godot 4.8에서 `game/project.godot`을 열고 F5를 누릅니다. WASD로 걷고 마우스로 봅니다. Shift는 달리기, F는 손전등, R은 처음 자리, Esc는 마우스 풀기입니다.
 
 - 모형 다시 만들기: `python3 tools/graybox/plan.py` (NumPy, Shapely 2.1 이상)
-- 보행 검사: `tools/graybox/walk.sh`. 계단실 19곳, 위층 연결 11곳, 성채 전체를 잇는 골목 길 23개, 실제 모습으로 만든 골목 26구간을 실제 충돌로 왕복합니다.
+- 보행 검사: `tools/graybox/walk.sh`. 계단실 19곳, 위층 연결 11곳, 성채 전체를 잇는 골목 길 23개, 실제 모습으로 만든 골목 26구간, 옥상 길 19개를 실제 충돌로 왕복합니다.
 
 ## 자료
 
@@ -56,7 +56,7 @@ Godot 4.8에서 `game/project.godot`을 열고 F5를 누릅니다. WASD로 걷�
 
 ## 다시 만들기
 
-모형: 저장소 맨 위에서 `python3 tools/graybox/plan.py`, `python3 tools/alley/build.py`, `python3 tools/interior/build.py`, `godot --headless --path game --import`를 차례로 실행합니다. 윤곽을 고치려면 `data/corrections.csv`, 골목 물건을 옮기려면 `data/alley_props.csv`를 바꿉니다.
+모형: 저장소 맨 위에서 `python3 tools/graybox/plan.py`, `python3 tools/alley/build.py`, `python3 tools/interior/build.py`, `python3 tools/roof/build.py`, `godot --headless --path game --import`를 차례로 실행합니다. 윤곽을 고치려면 `data/corrections.csv`, 골목 물건을 옮기려면 `data/alley_props.csv`를 바꿉니다.
 
 `tools/survey/ref/`에 측량도 `survey.png`와 골목 지도 `wm047.jpg`를 넣고 `tools/survey`에서 `seg.py`, `warp.py`, `final.py`, `city.py`를 차례로 실행합니다. 항공사진 측정은 `wm017.jpg`를 넣고 `aerial.py`로 다시 할 수 있습니다. 원본 이미지는 저장소에 없습니다. 출처는 [SOURCES.md](SOURCES.md)에 있습니다.
 

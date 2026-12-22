@@ -1,9 +1,10 @@
 extends Node3D
 ## 건물 모형을 읽어 화면과 충돌로 만든다. 데이터는 tools/graybox/plan.py 가 만든다.
 
-const PLASTERED := ["walls", "slabs", "bridges"]  # 계단실처럼 안에서 보이는 면은 시멘트로 칠한다
+const PLASTERED := ["bridges"]  # 계단실처럼 안에서 보이는 면은 시멘트로 칠한다
 const COLORS := {
 	"walls": Color(0.62, 0.62, 0.62), "slabs": Color(0.46, 0.46, 0.46),
+	"roofs": Color(0.60, 0.60, 0.55),
 	"bridges": Color(0.56, 0.55, 0.51),
 	"context": Color(0.30, 0.33, 0.37), "ground": Color(0.40, 0.37, 0.33),
 }
@@ -13,8 +14,13 @@ func _ready() -> void:
 	for group: String in COLORS:
 		var instance := MeshInstance3D.new()
 		instance.name = group
-		instance.mesh = _mesh(load_triangles(group), COLORS[group], group in PLASTERED)
+		instance.mesh = _mesh(group, COLORS[group])
+		if group in ["walls", "context"]:
+			instance.mesh.surface_set_material(0, Roof.plain("facade"))
+		elif group in ["slabs", "roofs"]:
+			instance.mesh.surface_set_material(0, Roof.plain("roof"))
 		add_child(instance)
+	add_child(Roof.new())
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var faces := ConcavePolygonShape3D.new()
@@ -39,7 +45,11 @@ static func load_triangles(group: String) -> PackedVector3Array:
 	return points
 
 
-func _mesh(points: PackedVector3Array, color: Color, plastered: bool) -> ArrayMesh:
+func _mesh(group: String, color: Color) -> ArrayMesh:
+	var points := load_triangles(group)
+	var look := FileAccess.get_file_as_bytes("res://data/%s_look.bin" % group).to_float32_array()  # 외벽만 있다
+	var bounds := PackedVector2Array()
+	bounds.resize(points.size())
 	# 데이터는 반시계 방향이 바깥쪽이고 Godot은 시계 방향이 앞면이라 두 점을 바꾼다.
 	var vertices := points.duplicate()
 	var normals := PackedVector3Array()
@@ -54,12 +64,19 @@ func _mesh(points: PackedVector3Array, color: Color, plastered: bool) -> ArrayMe
 		var shade := 0.78 + 0.22 * normal.dot(Vector3(0.75, 0.25, 0.6))
 		for j in 3:
 			normals[i + j] = normal
-			colors[i + j] = Color(shade, shade, shade)
+			if look:
+				colors[i + j] = Color(look[i], 0, 0)
+				bounds[i + j] = Vector2(look[i + 1], look[i + 2])
+			elif group in ["slabs", "roofs"]:
+				colors[i + j] = color
+			else:
+				colors[i + j] = Color(shade, shade, shade)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV2] = bounds
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var material := StandardMaterial3D.new()
@@ -67,7 +84,7 @@ func _mesh(points: PackedVector3Array, color: Color, plastered: bool) -> ArrayMe
 	material.vertex_color_use_as_albedo = true
 	material.roughness = 1.0
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	if plastered:
+	if group in PLASTERED:
 		material.albedo_texture = load("res://props/tex/plaster.jpg")
 		material.normal_enabled = true
 		material.normal_texture = load("res://props/tex/plaster_n.jpg")
@@ -84,11 +101,20 @@ func _light() -> Environment:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-58, 35, 0)
 	sun.shadow_enabled = true
+	sun.light_color = Color(1.0, 0.93, 0.80)
+	sun.light_energy = 1.35
 	sun.directional_shadow_max_distance = 120.0
 	add_child(sun)
 	var environment := Environment.new()
-	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.70, 0.76, 0.80)
+	var sky := ProceduralSkyMaterial.new()  # 뿌연 여름 하늘
+	sky.sky_top_color = Color(0.40, 0.53, 0.68)
+	sky.sky_horizon_color = Color(0.74, 0.77, 0.78)
+	sky.ground_horizon_color = Color(0.74, 0.77, 0.78)
+	sky.ground_bottom_color = Color(0.52, 0.46, 0.38)
+	sky.sky_curve = 0.12
+	environment.sky = Sky.new()
+	environment.sky.sky_material = sky
+	environment.background_mode = Environment.BG_SKY
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.75, 0.80, 0.88)
 	environment.ambient_light_energy = 0.7
