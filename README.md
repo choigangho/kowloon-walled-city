@@ -38,6 +38,7 @@ Godot 4.8에서 `game/project.godot`을 열고 F5를 누릅니다. WASD로 걷�
 - `data/graybox_floors.csv`: 모형에 쓴 층수와 계단실 유무(모두 추정)
 - `data/ground_points.csv`, `data/ground_buildings.csv`: 1961년 표고점과 건물별 땅 높이·층수 상한
 - `data/props.csv`: 골목 소품 41종의 크기와 근거. 설명은 [docs/props.md](docs/props.md)
+- `data/props_indoor.csv`: 계단실, 집 안, 공장, 가게, 옥상 소품 53종의 크기와 근거
 - `data/zone.json`: 건물 윤곽 좌표. x는 동쪽, y는 북쪽, 단위 m, 원점은 HK1980 E837500 N821300
 
 ## 확인한 것과 추정한 것

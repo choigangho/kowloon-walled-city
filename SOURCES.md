@@ -25,4 +25,7 @@
 | 소품: 전선 다발, 철판 문, 파란 통 / 발코니 철창, 빨래 | Gwulo의 1989년 골목·발코니 사진(드라이브 GW17592 / GW17593) | 공개 라이선스 없음. 모양만 참고하고 옮겨 그리지 않음 |
 | 소품: 물 깡통, 머리 위 수도관, 전기 공급 | [City of Darkness, The City](https://cityofdarkness.co.uk/category/the_city), [Philip Steadman](https://www.philipsteadman.com/blog/city-of-darkness/) | 글만 참고함 |
 | 소품: 에어컨 크기 | [Toshiba 3/4마력 창문형](https://www.toshiba-lifestyle.com/hk-en/air-conditioner/residential/window-type/toshiba-3-4-hp-r32-inverter-window-type-air-conditioner-dehumidifying-and-cooling-only-series-rac-07g3cvg-hk) 높이 350, 폭 450mm | 현재 제품이라 1987년 크기는 추정 |
+| 실내 소품: 만두 작업장, 사탕 작업장 | 準建築人手札網站 Forgemind ArchiMedia, Flickr [點心工場](https://www.flickr.com/photos/44343967@N00/7243376884) / [食物製造工場](https://www.flickr.com/photos/44343967@N00/7243375954) | CC BY 2.0. 모양만 참고함 |
+| 실내 소품: 치과 의자와 기구대 | Gwulo 사진(드라이브 GW19655) | 공개 라이선스 없음. 모양만 참고하고 옮겨 그리지 않음 |
+| 실내·옥상 소품: 물건 종류 | 『大図解 九龍城』(岩波書店, 1997) 단면도 | 저작권 있음. 어떤 물건이 있었는지만 확인하고 옮겨 그리지 않음 |
 | 간판 글씨 | AR PL UKai(Arphic Public License), Noto CJK(OFL) | 글꼴 파일은 넣지 않고 그림만 넣음 |
