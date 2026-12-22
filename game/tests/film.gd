@@ -1,5 +1,5 @@
 extends SceneTree
-## B06 골목 입구에서 4층 높이까지 올라가 위층 연결로 B05를 지나는 길을 실제 이동으로 찍는다.
+## B06 골목 입구에서 위층 연결 높이까지 올라가 위층 연결로 B05를 지나는 길을 실제 이동으로 찍는다.
 ## xvfb-run godot --path game --fixed-fps 24 --write-movie 파일.avi --script res://tests/film.gd
 
 var player: CharacterBody3D
@@ -26,23 +26,20 @@ func _run() -> void:
 	for r: Dictionary in data.routes:
 		if r.id == "B06":
 			stair = r
-	var h: float = data.h
-	var ground: Array = stair.ground.duplicate()
-	ground.reverse()
-	for p: Array in ground:
-		_add(p, 0.0)
-	for level in 4:
-		for i in 4:
-			_add(stair.st[i], (level + [0.0, 0.5, 0.5, 1.0][i]) * h)
+	for p: Array in stair.pts:
+		_add(p)
 	var here := "B06"
 	for next: String in ["B05", "B09"]:
 		for r: Dictionary in data.routes:
-			if r.kind == "link" and r.level == 4 and [r.a, r.b] in [[here, next], [next, here]]:
-				var path: Array = r.path.duplicate()
+			if r.kind == "link" and [r.a, r.b] in [[here, next], [next, here]]:
+				var path: Array = r.pts.duplicate()
 				if r.a != here:
 					path.reverse()
+				# 계단실은 연결 층까지만 오른다.
+				while here == "B06" and points[-1].y > path[0][2] + 0.1:
+					points.pop_back()
 				for p: Array in path:
-					_add(p, 4 * h)
+					_add(p)
 				here = next
 				break
 	print("도착할 곳 ", here, " 점 ", points.size())
@@ -64,5 +61,5 @@ func _run() -> void:
 	quit()
 
 
-func _add(p: Array, y: float) -> void:
-	points.append(Vector3(p[0] - 90.0, y, -(p[1] - 150.0)))
+func _add(p: Array) -> void:
+	points.append(Vector3(p[0] - 90.0, p[2], -(p[1] - 150.0)))

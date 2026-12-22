@@ -4,7 +4,7 @@ extends Node3D
 const COLORS := {
 	"walls": Color(0.62, 0.63, 0.62), "slabs": Color(0.42, 0.43, 0.45),
 	"stairs": Color(0.80, 0.62, 0.30), "bridges": Color(0.72, 0.30, 0.27),
-	"context": Color(0.30, 0.33, 0.37),
+	"context": Color(0.30, 0.33, 0.37), "ground": Color(0.40, 0.37, 0.33),
 }
 
 

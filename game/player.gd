@@ -3,7 +3,7 @@ extends CharacterBody3D
 
 const WALK := 2.2
 const RUN := 4.5
-const START := Vector3(9.4, 0.1, -9.0)
+const START := Vector3(9.4, 15.06, -9.0)
 
 var camera := Camera3D.new()
 var lamp := SpotLight3D.new()

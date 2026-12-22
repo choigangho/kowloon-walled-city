@@ -28,7 +28,7 @@ func _run() -> void:
 	for i in routes.size():
 		if i % parts != part:
 			continue
-		var points := _points(routes[i], data.h)
+		var points := _points(routes[i])
 		await _walk(points, "%s 가기" % _label(routes[i]))
 		points.reverse()
 		await _walk(points, "%s 오기" % _label(routes[i]))
@@ -37,26 +37,16 @@ func _run() -> void:
 
 
 func _label(route: Dictionary) -> String:
-	return "%s %s-%s" % [route.id, route.a, route.b] if route.kind == "link" else "계단실 %s" % route.id
+	match route.kind:
+		"link": return "%s %s-%s" % [route.id, route.a, route.b]
+		"stair": return "계단실 %s" % route.id
+	return "골목 %s" % route.id
 
 
-func _points(route: Dictionary, height: float) -> Array[Vector3]:
+func _points(route: Dictionary) -> Array[Vector3]:
 	var out: Array[Vector3] = []
-	if route.kind == "link":
-		for p: Array in route.path:
-			out.append(_at(p, route.level * height))
-		return out
-	var ground: Array = route.ground.duplicate()
-	ground.reverse()
-	for p: Array in ground:
-		out.append(_at(p, 0.0))
-	for level in int(route.floors):
-		var z := level * height
-		out.append(_at(route.st[0], z))
-		out.append(_at(route.st[1], z + height / 2))
-		out.append(_at(route.st[2], z + height / 2))
-		out.append(_at(route.st[3], z + height))
-	out.append(_at(route.start, route.floors * height))
+	for p: Array in route.pts:
+		out.append(_at(p, p[2]))
 	return out
 
 
