@@ -9,7 +9,14 @@ H=2.7; T=.2; SL,SW,LA,LB=3.0,1.7,.75,.7      # 층 높이, 바닥 두께, 계단
 Z=json.load(open('data/zone.json')); P={b['id']:Polygon(b['poly']).buffer(0) for b in Z['buildings']}; R={b['id']:b['floors'] for b in Z['buildings']}
 DOT={k.split(':')[1]:v for k,v in json.load(open('data/stair_dots.json')).items() if k.split(':')[1] in P}
 DOT['B24']=DOT.pop('B22')   # B22는 계단실이 안 들어가서 같은 건물(益興二期)로 보이는 B24에 둔다
-CTX=[Polygon(p).buffer(0) for p in json.load(open('data/context.json'))]
+# 자세히 만들지 않은 나머지 성채 건물(data/city.json). 구역 건물과 겹치는 부분은 뺀다
+CITY=json.load(open('data/city.json'))['buildings']; _zone=unary_union(list(P.values())); _near=_zone.buffer(.15,join_style='mitre'); CTX=[]; CN=[]
+for i,b in enumerate(CITY):
+    q=Polygon(b['poly'],b['holes']).buffer(0)
+    if q.intersection(_zone).area>.5*q.area: continue
+    q=q.difference(_near) if q.intersects(_near) else q
+    for g in getattr(q,'geoms',[q]):
+        if g.geom_type=='Polygon' and g.area>1.5: CTX.append(g); CN.append(b['floors'][0]+i*7%(b['floors'][1]-b['floors'][0]+1))
 # 층수: 범위 안에서 정한다. 같은 묶음은 옥상이 이어지게 같은 층수로 둔다.
 N={k:R[k][0]+(int(k[1:])*7)%(R[k][1]-R[k][0]+1) for k in P}
 for g,n in(('B08 B12 B11 B15 B18 B19 B14',11),('B27 B28 B35 B32 B36 B34 B29 B23 B21 B20 B33',10),('B07 B10 B09 B03',11),('B04 B05 B06',12)):
@@ -142,13 +149,26 @@ for r in csv.DictReader(open('data/alleys.csv',encoding='utf-8-sig')):
     if r['덮임']=='덮임':
         l=LineString([(float(r['시작_x']),float(r['시작_y'])),(float(r['끝_x']),float(r['끝_y']))]); top={'S13':4,'S14':4,'S15':3,'S16':3}[r['id']]
         prism('slabs',free(l.buffer(float(r['폭_중앙값_m'])*.62,cap_style='flat')),H,top*H-T if top<4 else top*H-T)
-for i,p in enumerate(CTX): prism('context',p.difference(wall),0,(8+i*3%4)*H)
-prism('slabs',box(48,108,132,192),-.3,0)
+for q,m in zip(CTX,CN): prism('context',q,0,m*H)
+prism('slabs',box(0,20,300,285),-.3,0)
+# 성채 전체의 바깥 골목을 이어 걷는 길: 갈 수 있는 바닥에서 서로 먼 곳을 골라 차례로 잇는다
+from skimage.graph import route_through_array
+from scipy import ndimage as nd
+g2=.25; nx,ny=int(270/g2),int(230/g2); cx,cy=np.meshgrid(15+(np.arange(nx)+.5)*g2,35+(np.arange(ny)+.5)*g2)
+near=shapely.distance(allb,shapely.points(cx,cy)); hull=shapely.contains(shapely.concave_hull(allb,.12),shapely.points(cx,cy))
+lab,m=nd.label((near>.36)&hull,np.ones((3,3))); size=nd.sum(np.ones_like(lab),lab,range(1,m+1)); big=lab==1+int(np.argmax(size)); print('골목 바닥',round(size.sum()*g2*g2),'m2, 이어진 부분',round(100*size.max()/size.sum(),1),'%')
+ok=(near>.42)&big; lab,m=nd.label(ok,np.ones((3,3))); ok=lab==1+int(np.argmax(nd.sum(ok,lab,range(1,m+1)))); ii=np.argwhere(ok); cs=[ii[0]]; far=np.full(len(ii),1e9)
+for _ in range(23): far=np.minimum(far,np.hypot(*(ii-cs[-1]).T)); cs.append(ii[far.argmax()])
+left=cs[1:]; order=[cs[0]]
+while left: j=min(range(len(left)),key=lambda j:np.hypot(*(left[j]-order[-1]))); order.append(left.pop(j))
+cost=np.where(ok,1+.3/near.clip(.3),-1.)
+for i,(a,b) in enumerate(zip(order,order[1:])):
+    q=route_through_array(cost,a,b,fully_connected=True)[0]; route.append({'id':f'G{i+1:02d}','kind':'link','level':0,'a':'골목','b':'골목','path':list(LineString([(cx[r],cy[r]) for r in q]).simplify(.05).coords)})
 for g,v in O.items(): np.array(v,'<f4').tofile(f'game/data/{g}.bin')
 json.dump({'h':H,'routes':route},open('game/data/route.json','w'),ensure_ascii=False)
 with open('data/graybox_floors.csv','w',encoding='utf-8-sig') as f:
     f.write('id,쓴_층수,계단실,근거\n'); [f.write(f"{k},{N[k]},{'있음' if k in SH else ''},추정\n") for k in P]
-print('계단실',len(SH),'연결',sum(r['kind']=='link' for r in route),'다리',len(bridges),{g:len(v)//9 for g,v in O.items()})
+print('계단실',len(SH),'연결',sum(r['kind']=='link' and r['level']>0 for r in route),'골목 길',sum(r['kind']=='link' and r['level']==0 for r in route),'다리',len(bridges),{g:len(v)//9 for g,v in O.items()})
 if '--check' in sys.argv:      # 길에 남은 벽이 있는지 평면에서 확인
     for r in route:
         lv=r.get('level',0); q=LineString(r.get('path') or r['ground']); 
