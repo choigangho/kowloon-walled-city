@@ -1,0 +1,7 @@
+tools/survey/ref
+tools/survey/work/
+__pycache__/
+.godot/
+reference/
+*.tif
+*.zip
