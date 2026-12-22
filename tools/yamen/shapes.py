@@ -9,6 +9,7 @@ import numpy as np
 
 rng = np.random.default_rng(1847)
 parts, solid, props = {}, [], []
+GOLD = (0.62, 0.40, 0.09)
 WHITE = (1, 1, 1)
 WOOD, IRON, GREEN = (0.085, 0.040, 0.026), (0.055, 0.045, 0.04), (0.045, 0.095, 0.07)
 TRASH = [(0.50, 0.48, 0.43), (0.34, 0.27, 0.20), (0.24, 0.07, 0.05), (0.28, 0.31, 0.34), (0.14, 0.12, 0.10), (0.42, 0.34, 0.23)]
@@ -193,6 +194,19 @@ def litter(at, count, tilt=0.35, size=1.0):
         d[2] = -(n[0] * d[0] + n[1] * d[1])
         c0 = np.array(TRASH[int(rng.integers(len(TRASH)))]) * rng.uniform(0.5, 1.0)
         quad("litter", [tuple(p - d - e2), tuple(p + d - e2), tuple(p + d + e2), tuple(p - d + e2)], [(0, 0), (1, 0), (1, 1), (0, 1)], c0, normal=n)
+
+
+def lantern(u, v, z):
+    """붉은 등"""
+    ring = [(math.cos(a), math.sin(a)) for a in np.linspace(0, math.tau, 13)]
+    shape = [(0.07, 0), (0.15, 0.06), (0.18, 0.15), (0.15, 0.24), (0.07, 0.30)]
+    for (r0, h0), (r1, h1) in zip(shape, shape[1:]):
+        for (x0, y0), (x1, y1) in zip(ring, ring[1:]):
+            quad("wood", [(u + r0 * x0, v + r0 * y0, z + h0), (u + r0 * x1, v + r0 * y1, z + h0), (u + r1 * x1, v + r1 * y1, z + h1), (u + r1 * x0, v + r1 * y0, z + h1)], [(0, 0), (1, 0), (1, 1), (0, 1)], (0.5, 0.04, 0.03), normal=(x0 + x1, y0 + y1, 0.02))
+    for h in (0, 0.29):
+        block("wood", u - 0.07, u + 0.07, v - 0.07, v + 0.07, z + h - 0.02, z + h + 0.03, GOLD, False)
+    rod((u, v, z + 0.3), (u, v, z + 0.62), 0.012)
+    rod((u, v, z - 0.22), (u, v, z), 0.02, (0.5, 0.05, 0.03))
 
 
 def place(prop, u, v, z, face):

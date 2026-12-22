@@ -1,7 +1,7 @@
 """건물 윤곽을 읽는다. 측량도에서 처음 뽑은 값은 data/zone.json과 city.json에 그대로 두고 두 단계로 고친다.
 
 1. data/edge_offsets.csv, city_offsets.csv: 벽을 도면 선의 가운데로 옮긴다(tools/survey/centre.py가 잼).
-2. data/corrections.csv: 다른 자료와 비교해 손으로 고친 꼭짓점. 1번보다 먼저다.
+2. data/corrections.csv: 다른 자료와 비교해 손으로 고친 꼭짓점. 1번보다 먼저다. 좌표가 빈 줄은 건물이 아니어서 뺀 칸이다.
 """
 import csv
 import json
@@ -41,10 +41,27 @@ def _moves(path):
     return moves
 
 
+def _corrections():
+    return list(csv.DictReader(open("data/corrections.csv", encoding="utf-8")))
+
+
+def _correct(first, shapes, rows):
+    """손으로 고친 꼭짓점을 넣는다. first는 처음 윤곽, shapes는 벽을 옮긴 윤곽이고 꼭짓점 순서가 같다."""
+    for r in rows:
+        if r["건물"] not in first or not r["원래_x"]:
+            continue
+        old, new = (float(r["원래_x"]), float(r["원래_y"])), [float(r["고친_x"]), float(r["고친_y"])]
+        near = [i for i, p in enumerate(first[r["건물"]]) if math.dist(p, old) < 0.15]
+        assert near, ("고칠 꼭짓점을 찾지 못함", r)
+        for i in near:
+            shapes[r["건물"]][i] = new
+
+
 def city():
     """구역 밖까지 포함한 성채 전체 건물. 짧은 변이 뒤집히는 등 모양이 망가지면 처음 윤곽을 쓴다."""
     out = json.load(open("data/city.json"))["buildings"]
     moves = _moves("data/city_offsets.csv")
+    before = {b["id"]: b["poly"] for b in out}
     for b in out:
         poly = _shift(b["poly"], moves.get(b["id"], {}))
         shape, first = Polygon(poly), Polygon(b["poly"]).buffer(0)
@@ -52,6 +69,8 @@ def city():
             b["poly"] = poly
         else:
             print("처음 윤곽을 그대로 씀", b["id"])
+            b["poly"] = list(b["poly"])
+    _correct(before, {b["id"]: b["poly"] for b in out}, _corrections())
     return _passages(out)
 
 
@@ -77,12 +96,7 @@ def buildings():
     first = {b["id"]: b["poly"] for b in zone}
     moves = _moves("data/edge_offsets.csv")
     shapes = {k: _shift(p, moves.get(k, {})) for k, p in first.items()}
-    for r in csv.DictReader(open("data/corrections.csv", encoding="utf-8")):
-        old, new = (float(r["원래_x"]), float(r["원래_y"])), [float(r["고친_x"]), float(r["고친_y"])]
-        near = [i for i, p in enumerate(first[r["건물"]]) if math.dist(p, old) < 0.15]
-        assert near, ("고칠 꼭짓점을 찾지 못함", r)
-        for i in near:
-            shapes[r["건물"]][i] = new
+    _correct(first, shapes, _corrections())
     for b in zone:
         b["poly"] = shapes[b["id"]]
     return zone + promoted()
@@ -106,9 +120,14 @@ def promoted():
     return out
 
 
+def dropped():
+    """건물이 아니어서 뺀 칸의 이름. 그 자리는 길이 된다."""
+    return {r["건물"] for r in _corrections() if not r["원래_x"]}
+
+
 def special():
-    """tools/yamen이 따로 만드는 곳(옛 관아와 학교, 天后廟)의 칸 이름과 터."""
-    names, yards = set(), []
+    """tools/yamen이 따로 만드는 곳(옛 관아와 학교, 天后廟)과 건물이 아니어서 뺀 칸의 이름, 따로 만드는 터."""
+    names, yards = dropped(), []
     for name in ("yamen", "temple"):
         c = json.load(open(f"data/{name}.json"))
         (x, y), (e, n) = c["원점"], c["동쪽_방향"]

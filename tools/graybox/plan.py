@@ -7,7 +7,7 @@ from shapely.geometry import Polygon,LineString,Point,box
 from shapely.ops import unary_union
 from shapely import affinity
 H=2.7; T=.2; SL,SW,LA,LB=3.0,1.7,.75,.7      # 층 높이, 바닥 두께, 계단실 길이·폭, 층계참
-from zone import buildings,city,special
+from zone import buildings,city,dropped,special
 P={b['id']:Polygon(b['poly']).buffer(0) for b in buildings()}
 DOT={k.split(':')[1]:v for k,v in json.load(open('data/stair_dots.json')).items() if k.split(':')[1] in P}
 DOT|={r['id']:r['계단'] for r in json.load(open('data/promote.json'))['건물']}
@@ -19,7 +19,7 @@ for i,b in enumerate(CITY):
     if q.intersection(_zone).area>.5*q.area: continue
     q=q.difference(_near) if q.intersects(_near) else q
     for g in getattr(q,'geoms',[q]):
-        if g.geom_type=='Polygon' and g.area>1.5: CTX.append(g); CI.append((i,b))
+        if g.geom_type=='Polygon' and g.area>1.5 and b['id'] not in dropped(): CTX.append(g); CI.append((i,b))
 import csv
 from ground import gr,g1     # 땅의 해발
 CAP=45.7; mix=lambda i:(0,1,1,2,2,3,4)[i*37%101%7]      # 고도 제한(150피트)과 거기서 몇 층 모자란지. 바깥쪽 건물에서 잰 흩어짐을 본뜬 추정
@@ -59,7 +59,7 @@ quad=lambda k,u0,u1,v0,v1:Polygon([loc(k,u0,v0),loc(k,u1,v0),loc(k,u1,v1),loc(k,
 SR={k:quad(k,0,SL,-SW/2,SW/2) for k in SH}
 LD={k:quad(k,-1.12,.05,-SW/2,SW/2).intersection(P[k].buffer(-.12,join_style='mitre')).union(Point(SH[k][4]).buffer(.5,4)) if not P[k].buffer(-.12).contains(quad(k,-1.12,.05,-SW/2,SW/2)) else quad(k,-1.12,.05,-SW/2,SW/2) for k in SH}   # 층마다 문이 모이는 층계참
 # 길 찾기 격자
-G=.25; X0,Y0=51.,111.; n=int(212/G); gx=X0+(np.arange(n)+.5)*G; gy=Y0+(np.arange(n)+.5)*G; XX,YY=np.meshgrid(gx,gy)
+G=.25; X0,Y0=51.,58.; n=int(212/G); gx=X0+(np.arange(n)+.5)*G; gy=Y0+(np.arange(n)+.5)*G; XX,YY=np.meshgrid(gx,gy)
 pts=shapely.points(XX,YY); inner=unary_union([p.buffer(-.75) for p in P.values()]); wall=unary_union(list(P.values()))
 inn=shapely.contains(inner,pts); inw=shapely.contains(wall,pts); clear=shapely.distance(allb,pts)
 sh_obs=shapely.distance(unary_union(list(SR.values())),pts)<.5; ctx=shapely.distance(unary_union(CTX),pts)<.6

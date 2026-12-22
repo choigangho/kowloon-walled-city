@@ -12,14 +12,14 @@ from shapely.geometry import Point, Polygon
 
 sys.path.insert(0, "tools/graybox")
 from ground import g1  # noqa: E402
-from shapes import IRON, WHITE, WOOD, block, door, gable, litter, place, quad, rng, rod, roof, save, setup, solid, steps, tri, turn, wall, way, window, world  # noqa: E402
+from shapes import GOLD, IRON, WHITE, WOOD, block, door, gable, lantern, litter, place, quad, rng, rod, roof, save, setup, solid, steps, tri, turn, wall, way, window, world  # noqa: E402
 
 conf = json.load(open("data/temple.json"))
 setup(conf)
 site = Polygon(conf["터"])
 C, F, R = conf["바닥"]["마당"], conf["바닥"]["사당"], conf["바닥"]["뒤"]
 EAVE, RIDGE, NET = conf["처마"], conf["용마루"], conf["철망"]
-RED, GOLD, DARK = (0.36, 0.035, 0.025), (0.62, 0.40, 0.09), (0.12, 0.10, 0.09)
+RED, DARK = (0.36, 0.035, 0.025), (0.12, 0.10, 0.09)
 W0, W1, W2, W3 = 0.12, 1.15, 5.5, 6.9  # 서쪽 곁방, 본채 서쪽 벽과 동쪽 벽, 동쪽 곁방
 
 
@@ -65,20 +65,6 @@ for u, s in ((2.5, -1), (4.15, 1)):
     block("wood", u - 0.17 + s * 0.45, u + 0.17 + s * 0.45, -0.2, -0.16, F + 0.5, F + 2.3, RED, False)  # 문 옆의 붉은 판. 글은 알 수 없어 비워 둔다
 block("wood", 2.42, 4.23, -0.26, -0.18, F + 2.52, F + 2.96, (0.05, 0.03, 0.02), False)
 block("wood", 2.38, 4.27, -0.25, -0.17, F + 2.48, F + 3.0, GOLD, False)
-
-
-def lantern(u, v, z):
-    """붉은 등"""
-    ring = [(math.cos(a), math.sin(a)) for a in np.linspace(0, math.tau, 13)]
-    shape = [(0.07, 0), (0.15, 0.06), (0.18, 0.15), (0.15, 0.24), (0.07, 0.30)]
-    for (r0, h0), (r1, h1) in zip(shape, shape[1:]):
-        for (x0, y0), (x1, y1) in zip(ring, ring[1:]):
-            quad("wood", [(u + r0 * x0, v + r0 * y0, z + h0), (u + r0 * x1, v + r0 * y1, z + h0), (u + r1 * x1, v + r1 * y1, z + h1), (u + r1 * x0, v + r1 * y0, z + h1)], [(0, 0), (1, 0), (1, 1), (0, 1)], (0.5, 0.04, 0.03), normal=(x0 + x1, y0 + y1, 0.02))
-    for h in (0, 0.29):
-        block("wood", u - 0.07, u + 0.07, v - 0.07, v + 0.07, z + h - 0.02, z + h + 0.03, GOLD, False)
-    rod((u, v, z + 0.3), (u, v, z + 0.62), 0.012)
-    rod((u, v, z - 0.22), (u, v, z), 0.02, (0.5, 0.05, 0.03))
-
 
 for u in (2.0, 4.65):
     lantern(u, -0.42, F + 2.0)

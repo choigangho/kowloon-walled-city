@@ -56,6 +56,8 @@ static func many(parent: Node3D, prop: String, spots: Array) -> void:
 
 
 func _surfaces() -> void:
+	if DisplayServer.get_name() == "headless":  # 보행 검사에는 충돌만 필요하다
+		return
 	var values := FileAccess.get_file_as_bytes("res://data/roof.bin").to_float32_array()
 	var cloth := StandardMaterial3D.new()
 	cloth.vertex_color_use_as_albedo = true

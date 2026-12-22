@@ -1,6 +1,6 @@
 class_name Yamen
 extends Node3D
-## 옛 관아(노인원)와 옆 학교, 天后廟. 데이터는 tools/yamen 의 build.py 와 temple.py 가 만든다.
+## 옛 관아(노인원)와 옆 학교, 天后廟, 社公街의 작은 사당과 우물. 데이터는 tools/yamen 의 build.py, temple.py, shrine.py 가 만든다.
 
 const FLOATS := 11
 const KINDS := {
@@ -12,7 +12,7 @@ var data: Dictionary
 
 
 func _ready() -> void:
-	for place: String in ["yamen", "temple"]:
+	for place: String in ["yamen", "temple", "shrine"]:
 		_build(place)
 
 
@@ -44,6 +44,8 @@ func _build(place: String) -> void:
 
 
 func _surfaces(place: String) -> void:
+	if DisplayServer.get_name() == "headless":  # 보행 검사에는 충돌만 필요하다
+		return
 	var values := FileAccess.get_file_as_bytes("res://data/%s.bin" % place).to_float32_array()
 	for part: Dictionary in data.parts:
 		var tool := SurfaceTool.new()
