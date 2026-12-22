@@ -3,7 +3,7 @@ extends Node3D
 ## 구역의 골목을 실제 모습으로 세운다. 데이터는 tools/alley/build.py 가 만든다.
 
 const FLOATS := 12
-const ZONES: Array[String] = ["", "_east", "_yamen", "_kwong", "_kwong2", "_north", "_north2", "_south", "_south2", "_south3", "_west", "_west2"]  # tools/alley/build.py 가 만든 구역
+const ZONES: Array[String] = ["", "_east", "_yamen", "_kwong", "_kwong2", "_north", "_north2", "_south", "_south2", "_south3", "_west", "_west2", "_east2"]  # tools/alley/build.py 가 만든 구역
 const AREAS: Array[AABB] = [  # 골목 안쪽 분위기를 쓰는 범위
 	AABB(Vector3(-29.0, 6.0, -26.0), Vector3(50.0, 18.0, 55.0)),
 	AABB(Vector3(16.0, 6.0, -41.0), Vector3(37.5, 18.0, 79.0)),
