@@ -18,3 +18,10 @@
 | 바닥 두께, 초기 층수 | [City of Darkness: Building Boom](https://cityofdarkness.co.uk/?p=593) | 참고만 함 |
 | 옥상, 계단, 실내 생활 | 陳文龍, [我的城寨童年回憶](https://www.thenewslens.com/article/98485) (2018) | 참고만 함 |
 | 단면, 5층 건물 평면 | 九龍城探検隊 『大図解 九龍城』(岩波書店, 1997). 평면은 TU Delft 2024 논문에서 재인용 | 참고만 함 |
+| 소품: 접이식 철문, 함석 차양, 형광등, 바구니 | [KWC - Alley](https://commons.wikimedia.org/wiki/File:KWC_-_Alley.jpg), Ian Lambot, 1993 | CC BY-SA 4.0. 모양만 참고함 |
+| 소품: 셔터, 마름모 철문, 가로 간판, 창 철창 | Kowloon Walled City 1991, Wikimedia Commons(드라이브 WM019, 같은 사진 fl_2680fdaa) | CC BY 2.0. 모양만 참고함 |
+| 소품: 세로·가로 간판, 오수관 / 난간, 창, 화분, 안테나 | Flickr 사진(드라이브 openverse/1_pre1994의 fl_7fd654cb / fl_a3224d4c. 작가는 openverse.csv) | CC BY 2.0. 모양만 참고함 |
+| 소품: 전선 다발, 철판 문, 파란 통 / 발코니 철창, 빨래 | Gwulo의 1989년 골목·발코니 사진(드라이브 GW17592 / GW17593) | 공개 라이선스 없음. 모양만 참고하고 옮겨 그리지 않음 |
+| 소품: 물 깡통, 머리 위 수도관, 전기 공급 | [City of Darkness, The City](https://cityofdarkness.co.uk/category/the_city), [Philip Steadman](https://www.philipsteadman.com/blog/city-of-darkness/) | 글만 참고함 |
+| 소품: 에어컨 크기 | [Toshiba 3/4마력 창문형](https://www.toshiba-lifestyle.com/hk-en/air-conditioner/residential/window-type/toshiba-3-4-hp-r32-inverter-window-type-air-conditioner-dehumidifying-and-cooling-only-series-rac-07g3cvg-hk) 높이 350, 폭 450mm | 현재 제품이라 1987년 크기는 추정 |
+| 간판 글씨 | AR PL UKai(Arphic Public License), Noto CJK(OFL) | 글꼴 파일은 넣지 않고 그림만 넣음 |
