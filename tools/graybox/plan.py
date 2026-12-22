@@ -7,7 +7,8 @@ from shapely.geometry import Polygon,LineString,Point,box
 from shapely.ops import unary_union
 from shapely import affinity
 H=2.7; T=.2; SL,SW,LA,LB=3.0,1.7,.75,.7      # 층 높이, 바닥 두께, 계단실 길이·폭, 층계참
-Z=json.load(open('data/zone.json')); P={b['id']:Polygon(b['poly']).buffer(0) for b in Z['buildings']}; R={b['id']:b['floors'] for b in Z['buildings']}
+from zone import buildings
+P={b['id']:Polygon(b['poly']).buffer(0) for b in buildings()}
 DOT={k.split(':')[1]:v for k,v in json.load(open('data/stair_dots.json')).items() if k.split(':')[1] in P}
 DOT['B24']=DOT.pop('B22')   # B22는 계단실이 안 들어가서 같은 건물(益興二期)로 보이는 B24에 둔다
 # 자세히 만들지 않은 나머지 성채 건물(data/city.json). 구역 건물과 겹치는 부분은 뺀다
@@ -18,15 +19,8 @@ for i,b in enumerate(CITY):
     q=q.difference(_near) if q.intersects(_near) else q
     for g in getattr(q,'geoms',[q]):
         if g.geom_type=='Polygon' and g.area>1.5: CTX.append(g); CI.append((i,b))
-# 땅: 1961년 측량도의 표고점을 잇는다
 import csv
-from scipy.interpolate import RBFInterpolator
-_g=[(float(r['x']),float(r['y']),float(r['높이_m'])) for r in csv.DictReader(open('data/ground_points.csv',encoding='utf-8-sig'))]
-_rbf=RBFInterpolator(np.array(_g)[:,:2],np.array(_g)[:,2],kernel='linear',smoothing=2,degree=1); _gx,_gy=np.arange(-5,306.),np.arange(10,291.); _gz=_rbf(np.stack(np.meshgrid(_gx,_gy,indexing='ij'),-1).reshape(-1,2)).reshape(len(_gx),len(_gy))
-def gr(pts):          # 1m 격자로 옮겨 두고 읽는다
-    q=np.asarray(pts,float).reshape(-1,2)-(-5,10); i=np.clip(q.astype(int),0,(len(_gx)-2,len(_gy)-2)); u,v=(q-i).T; i,j=i.T
-    return _gz[i,j]*(1-u)*(1-v)+_gz[i+1,j]*u*(1-v)+_gz[i,j+1]*(1-u)*v+_gz[i+1,j+1]*u*v
-g1=lambda p:float(gr([p])[0])
+from ground import gr,g1     # 땅의 해발
 CAP=45.7; mix=lambda i:(0,1,1,2,2,3,4)[i*37%101%7]      # 고도 제한(150피트)과 거기서 몇 층 모자란지. 바깥쪽 건물에서 잰 흩어짐을 본뜬 추정
 LINK=[('L1',3,['B40','B25','B24','B15']),('L2',4,['B06','B05','B09','B11']),('L3',5,['B27','B28','B35']),('L4',4,['B08','B12']),('L5',3,['B13','B31']),('L6',5,['B07','B10'])]
 PH={r['id']:int(r['층수']) for r in csv.DictReader(open('data/photo_heights.csv',encoding='utf-8-sig'))}
@@ -204,12 +198,12 @@ for r in csv.DictReader(open('data/alleys.csv',encoding='utf-8-sig')):
         prism('slabs',l.buffer(float(r['폭_중앙값_m'])*.62,cap_style='flat').difference(city),float(g.max())+2.5,min([float(g.mean())+top*H-T]+[FL(lv)-T for lv,b,_ in bridges if b.distance(l)<1.5]))
 for q,z in zip(CTX,CT): prism('context',q,float(gr([c[:2] for c in q.exterior.coords]).min())-.8,z)
 # 땅: 건물이 없는 곳만 3m 칸으로 나눠 표고를 입힌다
-sh=shapely.prepared.prep(city); inner_city=city.buffer(-.03).union(RG)
+sh=shapely.prepared.prep(city); inner_city=city.buffer(-.03).union(RG); DONE=Polygon(json.load(open('data/alley.json'))['region'])     # 실제 모습으로 만든 골목은 충돌만 두고 바닥은 tools/alley 가 만든다
 for x in np.arange(0,300,3.):
     for y in np.arange(20,285,3.):
         c=box(x,y,x+3,y+3)
         if sh.contains(c): continue
-        cap('ground',c.difference(inner_city) if sh.intersects(c) else c,lambda q:gr([v[:2] for v in q]),1)
+        c=c.difference(inner_city) if sh.intersects(c) else c; zf=lambda q:gr([v[:2] for v in q]); cap('ground',c.difference(DONE),zf,1); cap(None,c.intersection(DONE),zf,1)
 # 성채 전체의 바깥 골목을 이어 걷는 길: 갈 수 있는 바닥에서 서로 먼 곳을 골라 차례로 잇는다
 from skimage.graph import route_through_array
 from scipy import ndimage as nd

@@ -22,7 +22,9 @@ func _ready() -> void:
 	shape.shape = faces
 	body.add_child(shape)
 	add_child(body)
-	_light()
+	var alley := Alley.new()
+	add_child(alley)
+	alley.environment = _light()
 
 
 static func load_triangles(group: String) -> PackedVector3Array:
@@ -66,7 +68,7 @@ func _mesh(points: PackedVector3Array, color: Color) -> ArrayMesh:
 	return mesh
 
 
-func _light() -> void:
+func _light() -> Environment:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-58, 35, 0)
 	sun.shadow_enabled = true
@@ -79,5 +81,9 @@ func _light() -> void:
 	environment.ambient_light_color = Color(0.75, 0.80, 0.88)
 	environment.ambient_light_energy = 0.7
 	var node := WorldEnvironment.new()
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	environment.fog_light_color = Color(0.05, 0.06, 0.065)
+	environment.fog_sky_affect = 0.0
 	node.environment = environment
 	add_child(node)
+	return environment

@@ -1,0 +1,241 @@
+class_name Alley
+extends Node3D
+## 큰 골목 가운데 약 20m를 실제 모습으로 세운다. 데이터는 tools/alley/build.py 가 만든다.
+
+const FLOATS := 12
+const AREA := AABB(Vector3(4.5, 8.0, -4.5), Vector3(9.0, 12.0, 26.0))  # 골목 안쪽 분위기를 쓰는 범위
+const FADE := 4.0
+
+var data: Dictionary
+var environment: Environment
+
+
+func _ready() -> void:
+	data = JSON.parse_string(FileAccess.get_file_as_string("res://data/alley.json"))
+	_surfaces()
+	for item: Dictionary in data.props:
+		_prop(item)
+	for i in data.cables.size():
+		var c: Array = data.cables[i]
+		PropKit.cables(self, _v(c[0]), _v(c[1]), int(c[2]), c[3], c[4], i + 1)
+	for i in data.hoses.size():
+		var points := PackedVector3Array()
+		for p: Array in data.hoses[i]:
+			points.append(_v(p))
+		PropKit.hose(self, points, 0.011 + 0.003 * (i % 3), [Color(0.10, 0.13, 0.11), Color(0.22, 0.22, 0.2), Color(0.07, 0.10, 0.14), Color(0.2, 0.17, 0.12)][i % 4])
+	for bar: Array in data.bars:
+		PropKit.hose(self, PackedVector3Array([_v(bar[0]), _v(bar[1])]), 0.017, Color(0.13, 0.085, 0.06))
+	for sheet: Dictionary in data.sheets:
+		_sheet(sheet)
+
+
+## 골목 안에서는 하늘빛을 줄이고 안개와 번짐을 켠다. 밖으로 나가면 회색 상자 조명으로 돌아간다.
+func _process(_delta: float) -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null or environment == null:
+		return
+	var at := camera.global_position
+	var nearest := at.clamp(AREA.position, AREA.end)
+	var inside := clampf(1.0 - at.distance_to(nearest) / FADE, 0.0, 1.0)
+	environment.ambient_light_energy = lerpf(0.7, 0.19, inside)
+	environment.fog_density = lerpf(0.0, 0.014, inside)
+	environment.glow_intensity = lerpf(0.0, 0.9, inside)
+	environment.ambient_light_color = Color(0.75, 0.80, 0.88).lerp(Color(0.78, 0.78, 0.86), inside)
+	environment.fog_enabled = inside > 0.0
+	environment.glow_enabled = inside > 0.0
+	environment.tonemap_exposure = lerpf(1.0, 1.9, inside)
+
+
+func _surfaces() -> void:
+	var values := FileAccess.get_file_as_bytes("res://data/alley.bin").to_float32_array()
+	var materials := {"wall": _wall(), "floor": _floor()}
+	for part: Dictionary in data.parts:
+		var count := int(part.count)
+		var start := int(part.start) * FLOATS
+		var points := PackedVector3Array()
+		var normals := PackedVector3Array()
+		var uvs := PackedVector2Array()
+		var heights := PackedVector2Array()
+		var colors := PackedColorArray()
+		for i in count:
+			var o := start + i * FLOATS
+			points.append(Vector3(values[o], values[o + 1], values[o + 2]))
+			normals.append(Vector3(values[o + 3], values[o + 4], values[o + 5]))
+			uvs.append(Vector2(values[o + 6], values[o + 7]))
+			heights.append(Vector2(values[o + 8], 0))
+			colors.append(Color(values[o + 9], values[o + 10], values[o + 11]))
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = points
+		arrays[Mesh.ARRAY_NORMAL] = normals
+		arrays[Mesh.ARRAY_TEX_UV] = uvs
+		arrays[Mesh.ARRAY_TEX_UV2] = heights
+		arrays[Mesh.ARRAY_COLOR] = colors
+		var tool := SurfaceTool.new()
+		tool.create_from_arrays(arrays)
+		if part.material == "floor":
+			tool.generate_tangents()
+		tool.index()
+		var node := MeshInstance3D.new()
+		node.mesh = tool.commit()
+		node.material_override = materials[part.material]
+		add_child(node)
+
+
+func _wall() -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = load("res://alley/wall.gdshader")
+	material.set_shader_parameter("plaster", load("res://props/tex/plaster.jpg"))
+	material.set_shader_parameter("plaster_n", load("res://props/tex/plaster_n.jpg"))
+	material.set_shader_parameter("grime", load("res://alley/grime.png"))
+	return material
+
+
+func _floor() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = load("res://alley/floor.jpg")
+	material.normal_enabled = true
+	material.normal_texture = load("res://alley/floor_n.jpg")
+	material.roughness_texture = load("res://alley/floor_r.jpg")
+	material.metallic_specular = 0.6
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return material
+
+
+func _prop(item: Dictionary) -> void:
+	var at := _v(item.at)
+	if item.prop == "crate" or item.prop == "planks":
+		var holder := Node3D.new()
+		holder.position = at
+		holder.rotation_degrees.y = item.yaw
+		add_child(holder)
+		if item.prop == "crate":
+			_crate(holder)
+		else:
+			_planks(holder)
+		return
+	var node := PropKit.place(self, item.prop, at, item.yaw)
+	if at.y > AREA.position.y + 9.5:  # 머리 위 소품은 멀리서 그리지 않고 충돌도 필요 없다
+		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+			mesh.visibility_range_end = 60.0
+
+
+## 천을 덮은 궤짝과 그 위의 붉은 통(사진 GW17592)
+func _crate(holder: Node3D) -> void:
+	_box(holder, Vector3(0.82, 0.62, 0.48), Vector3(0, 0.31, 0.26), _paint("wood", Color(0.7, 0.66, 0.6)))
+	_cloth(holder, Vector3(0.84, 0.626, 0.5), Vector3(0, 0, 0.26))
+	_solid(holder, Vector3(0.86, 1.2, 0.52), Vector3(0, 0.6, 0.26))
+	var barrel: Node3D = (load("res://props/barrel_red.gltf") as PackedScene).instantiate()
+	barrel.position = Vector3(0.05, 0.636, 0.27)
+	holder.add_child(barrel)
+
+
+## 상자 위에 덮은 천. 아랫단이 울고 길이가 들쭉날쭉하다.
+func _cloth(holder: Node3D, size: Vector3, at: Vector3) -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var around := 64
+	var rings := 9
+	for r in rings:
+		for i in around:
+			var angle := TAU * i / around
+			var edge := Vector3(clampf(cos(angle) * 1.45, -1, 1) * size.x / 2, 0, clampf(sin(angle) * 1.45, -1, 1) * size.z / 2)
+			var down := maxf(0.0, (r - 3) / float(rings - 4))
+			var fold := sin(angle * 9.0) * 0.5 + sin(angle * 5.0 + 1.0) * 0.5
+			var out := edge.normalized() * (0.012 + 0.03 * down * (1.0 + fold))
+			var length := 0.30 + 0.07 * sin(angle * 3.0 + 0.7) + 0.03 * fold
+			var p := edge * minf(1.0, r / 3.0) + (out if r >= 3 else Vector3.ZERO)
+			tool.set_uv(Vector2(i / float(around), down))
+			tool.add_vertex(at + p + Vector3.UP * (size.y + 0.004 - down * length))
+	for r in rings - 1:
+		for i in around:
+			var n := (i + 1) % around
+			for index: int in [r * around + i, r * around + n, (r + 1) * around + i, r * around + n, (r + 1) * around + n, (r + 1) * around + i]:
+				tool.add_index(index)
+	tool.generate_normals()
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	node.material_override = _plain(Color(0.50, 0.48, 0.43))
+	node.material_override.cull_mode = BaseMaterial3D.CULL_DISABLED
+	holder.add_child(node)
+
+
+## 벽에 비스듬히 기댄 판자들(사진 GW17592)
+func _planks(holder: Node3D) -> void:
+	var wood := _paint("wood", Color(0.62, 0.60, 0.57))
+	for i in 5:
+		var size := Vector3(0.2, 0.86 + 0.07 * ((i * 3) % 4), 0.022)
+		var node := _box(holder, size, Vector3(-0.42 + i * 0.21, size.y * 0.45, 0.20 + 0.012 * (i % 2)), wood)
+		node.rotation_degrees = Vector3(-24, 0, (i % 3 - 1) * 2.0)
+	_solid(holder, Vector3(1.05, 0.9, 0.4), Vector3(0, 0.45, 0.2))
+
+
+func _box(holder: Node3D, size: Vector3, at: Vector3, material: Material) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	node.mesh = mesh
+	node.material_override = material
+	node.position = at
+	holder.add_child(node)
+	return node
+
+
+func _solid(holder: Node3D, size: Vector3, at: Vector3) -> void:
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.position = at
+	body.add_child(shape)
+	holder.add_child(body)
+
+
+func _paint(key: String, color: Color) -> StandardMaterial3D:
+	var material := _plain(color)
+	material.albedo_texture = load("res://props/tex/%s.jpg" % key)
+	material.normal_enabled = true
+	material.normal_texture = load("res://props/tex/%s_n.jpg" % key)
+	return material
+
+
+func _plain(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.9
+	return material
+
+
+## 머리 위에 걸친 천막. 가운데가 처지고 가장자리가 조금 운다.
+func _sheet(sheet: Dictionary) -> void:
+	var c: Array = sheet.corners
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 14
+	for i in n + 1:
+		for k in n + 1:
+			var u := float(i) / n
+			var v := float(k) / n
+			var p := _v(c[0]).lerp(_v(c[1]), u).lerp(_v(c[3]).lerp(_v(c[2]), u), v)
+			p.y -= sheet.sag * 16.0 * u * (1.0 - u) * v * (1.0 - v) + 0.035 * sin(u * 17.0 + v * 9.0) + 0.02 * sin(v * 31.0)
+			tool.set_uv(Vector2(u, v))
+			tool.add_vertex(p)
+	for i in n:
+		for k in n:
+			var a := i * (n + 1) + k
+			for index: int in [a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1]:
+				tool.add_index(index)
+	tool.generate_normals()
+	var material := _plain(Color(sheet.color[0], sheet.color[1], sheet.color[2]))
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.backlight_enabled = true
+	material.backlight = material.albedo_color * 0.5
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	node.material_override = material
+	add_child(node)
+
+
+func _v(p: Array) -> Vector3:
+	return Vector3(p[0], p[1], p[2])

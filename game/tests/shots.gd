@@ -1,5 +1,5 @@
 extends SceneTree
-## 정한 시점을 찍는다. xvfb-run godot --path game --script res://tests/shots.gd -- 저장할폴더
+## 정한 시점을 찍는다. xvfb-run godot --path game --script res://tests/shots.gd -- 저장할폴더 [시점 이름 앞부분]
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -16,7 +16,11 @@ func _run() -> void:
 	camera.far = 400.0
 	root.add_child(camera)
 	var views: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/views.json"))
+	var only := OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
 	for key: String in views:
+		if not key.begins_with(only):
+			continue
+		player.lamp.visible = not key.begins_with("a")  # 골목은 손전등 없이 본다
 		var v: Array = views[key]
 		camera.fov = v[6]
 		camera.position = Vector3(v[0], v[1], v[2])

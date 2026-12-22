@@ -1,0 +1,33 @@
+소품,벽,y,높이,근거
+gate_scissor,W,133.55,0,추정
+sign_h_dentist,W,133.55,2.5,추정
+pipe_soil,W,134.75,0,추정
+door_sheet,W,136.25,0,사진 GW17592: 왼쪽 철문
+lamp_tube,W,137.35,2.3,사진 GW17592: 문 위 형광등
+pipe_soil,W,138.15,0,사진 GW17592: 문 다음 배관
+pipe_bundle,W,138.7,0,사진 GW17592: 문 다음 배관
+tub_blue,FW,138.3,0,사진 GW17592: 배관 앞 파란 통
+sign_s_repair,W,137.35,1.45,추정
+shutter,W,142.75,0,추정
+sign_v_clinic,W,144.15,2.15,추정
+meter_board,W,144.75,1.35,기록
+pipe_soil_branch,W,145.65,0,추정
+gate_slat,W,147.05,0,추정
+awning_zinc,W,147.0,2.45,추정
+switch_boxes,W,149.75,1.35,추정
+window_steel,W,150.75,1.15,추정
+fan_exhaust,W,151.5,2.25,추정
+crate,FE,136.9,0,사진 GW17592: 천 덮은 궤짝과 붉은 통
+planks,FE,135.7,0,사진 GW17592: 벽에 기댄 판자
+pipe_soil,E,140.4,0,추정
+door_sheet,E,141.7,0,추정
+lamp_tube,E,142.6,2.45,추정
+sign_v_bones,E,142.95,2.15,추정
+ac_window,E,143.7,2.4,사진 GW17592: 벽에 걸린 에어컨
+basket_pile,FE,144.7,0,사진 WM031: 쌓은 바구니
+awning_bent,E,145.6,2.45,사진 WM031: 휜 함석
+awning_zinc,E,147.35,2.5,사진 WM031: 함석 차양
+gate_slat,E,149.15,0,사진 WM031: 접이식 철문
+lamp_tube,E,148.6,2.42,사진 WM031: 문 위 형광등
+switch_boxes,E,150.7,1.35,사진 WM031: 벽의 철 상자
+cable_coil,E,150.9,2.75,사진 WM031: 감아 둔 전선
