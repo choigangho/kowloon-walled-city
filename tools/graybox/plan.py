@@ -7,12 +7,12 @@ from shapely.geometry import Polygon,LineString,Point,box
 from shapely.ops import unary_union
 from shapely import affinity
 H=2.7; T=.2; SL,SW,LA,LB=3.0,1.7,.75,.7      # 층 높이, 바닥 두께, 계단실 길이·폭, 층계참
-from zone import buildings
+from zone import buildings,city
 P={b['id']:Polygon(b['poly']).buffer(0) for b in buildings()}
 DOT={k.split(':')[1]:v for k,v in json.load(open('data/stair_dots.json')).items() if k.split(':')[1] in P}
 DOT['B24']=DOT.pop('B22')   # B22는 계단실이 안 들어가서 같은 건물(益興二期)로 보이는 B24에 둔다
 # 자세히 만들지 않은 나머지 성채 건물(data/city.json). 구역 건물과 겹치는 부분은 뺀다
-CITY=json.load(open('data/city.json'))['buildings']; _zone=unary_union(list(P.values())); _near=_zone.buffer(.15,join_style='mitre'); CTX=[]; CI=[]
+CITY=city(); _zone=unary_union(list(P.values())); _near=_zone.buffer(.15,join_style='mitre'); CTX=[]; CI=[]
 for i,b in enumerate(CITY):
     q=Polygon(b['poly'],b['holes']).buffer(0)
     if q.intersection(_zone).area>.5*q.area: continue
@@ -209,8 +209,8 @@ from skimage.graph import route_through_array
 from scipy import ndimage as nd
 g2=.25; nx,ny=int(270/g2),int(230/g2); cx,cy=np.meshgrid(15+(np.arange(nx)+.5)*g2,35+(np.arange(ny)+.5)*g2)
 near=shapely.distance(allb,shapely.points(cx,cy)); hull=shapely.contains(shapely.concave_hull(allb,.12),shapely.points(cx,cy))
-lab,m=nd.label((near>.36)&hull,np.ones((3,3))); size=nd.sum(np.ones_like(lab),lab,range(1,m+1)); big=lab==1+int(np.argmax(size)); print('골목 바닥',round(size.sum()*g2*g2),'m2, 이어진 부분',round(100*size.max()/size.sum(),1),'%')
-ok=(near>.42)&big; lab,m=nd.label(ok,np.ones((3,3))); ok=lab==1+int(np.argmax(nd.sum(ok,lab,range(1,m+1)))); ii=np.argwhere(ok); cs=[ii[0]]; far=np.full(len(ii),1e9)
+lab,m=nd.label((near>.30)&hull,np.ones((3,3))); size=nd.sum(np.ones_like(lab),lab,range(1,m+1)); big=lab==1+int(np.argmax(size)); print('골목 바닥',round(size.sum()*g2*g2),'m2, 이어진 부분',round(100*size.max()/size.sum(),1),'%')
+ok=(near>.30)&big; lab,m=nd.label(ok,np.ones((3,3))); ok=lab==1+int(np.argmax(nd.sum(ok,lab,range(1,m+1)))); ii=np.argwhere(ok); cs=[ii[0]]; far=np.full(len(ii),1e9)
 for _ in range(23): far=np.minimum(far,np.hypot(*(ii-cs[-1]).T)); cs.append(ii[far.argmax()])
 left=cs[1:]; order=[cs[0]]
 while left: j=min(range(len(left)),key=lambda j:np.hypot(*(left[j]-order[-1]))); order.append(left.pop(j))

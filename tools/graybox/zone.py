@@ -1,11 +1,13 @@
-"""구역 건물 윤곽을 읽는다. 측량도에서 처음 뽑은 값은 data/zone.json에 그대로 두고 두 단계로 고친다.
+"""건물 윤곽을 읽는다. 측량도에서 처음 뽑은 값은 data/zone.json과 city.json에 그대로 두고 두 단계로 고친다.
 
-1. data/edge_offsets.csv: 벽을 도면 선의 가운데로 옮긴다(tools/survey/centre.py가 잼).
+1. data/edge_offsets.csv, city_offsets.csv: 벽을 도면 선의 가운데로 옮긴다(tools/survey/centre.py가 잼).
 2. data/corrections.csv: 다른 자료와 비교해 손으로 고친 꼭짓점. 1번보다 먼저다.
 """
 import csv
 import json
 import math
+
+from shapely.geometry import Polygon
 
 
 def _shift(poly, moves):
@@ -31,12 +33,31 @@ def _shift(poly, moves):
     return out
 
 
+def _moves(path):
+    moves = {}
+    for r in csv.DictReader(open(path, encoding="utf-8")):
+        moves.setdefault(r["건물"], {})[int(r["변"])] = float(r["옮길_거리_m"])
+    return moves
+
+
+def city():
+    """구역 밖까지 포함한 성채 전체 건물. 짧은 변이 뒤집히는 등 모양이 망가지면 처음 윤곽을 쓴다."""
+    out = json.load(open("data/city.json"))["buildings"]
+    moves = _moves("data/city_offsets.csv")
+    for b in out:
+        poly = _shift(b["poly"], moves.get(b["id"], {}))
+        shape, first = Polygon(poly), Polygon(b["poly"]).buffer(0)
+        if shape.is_valid and shape.symmetric_difference(first).area < 0.25 * first.length:
+            b["poly"] = poly
+        else:
+            print("처음 윤곽을 그대로 씀", b["id"])
+    return out
+
+
 def buildings():
     zone = json.load(open("data/zone.json"))["buildings"]
     first = {b["id"]: b["poly"] for b in zone}
-    moves = {}
-    for r in csv.DictReader(open("data/edge_offsets.csv", encoding="utf-8")):
-        moves.setdefault(r["건물"], {})[int(r["변"])] = float(r["옮길_거리_m"])
+    moves = _moves("data/edge_offsets.csv")
     shapes = {k: _shift(p, moves.get(k, {})) for k, p in first.items()}
     for r in csv.DictReader(open("data/corrections.csv", encoding="utf-8")):
         old, new = (float(r["원래_x"]), float(r["원래_y"])), [float(r["고친_x"]), float(r["고친_y"])]
