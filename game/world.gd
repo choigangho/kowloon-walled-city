@@ -1,0 +1,83 @@
+extends Node3D
+## 회색 상자 모형을 읽어 화면과 충돌로 만든다. 데이터는 tools/graybox/plan.py 가 만든다.
+
+const COLORS := {
+	"walls": Color(0.62, 0.63, 0.62), "slabs": Color(0.42, 0.43, 0.45),
+	"stairs": Color(0.80, 0.62, 0.30), "bridges": Color(0.72, 0.30, 0.27),
+	"context": Color(0.30, 0.33, 0.37),
+}
+
+
+func _ready() -> void:
+	for group: String in COLORS:
+		var instance := MeshInstance3D.new()
+		instance.name = group
+		instance.mesh = _mesh(load_triangles(group), COLORS[group])
+		add_child(instance)
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var faces := ConcavePolygonShape3D.new()
+	faces.backface_collision = true
+	faces.set_faces(load_triangles("collide"))
+	shape.shape = faces
+	body.add_child(shape)
+	add_child(body)
+	_light()
+
+
+static func load_triangles(group: String) -> PackedVector3Array:
+	var values := FileAccess.get_file_as_bytes("res://data/%s.bin" % group).to_float32_array()
+	var points := PackedVector3Array()
+	points.resize(values.size() / 3)
+	for i in points.size():
+		points[i] = Vector3(values[i * 3], values[i * 3 + 1], values[i * 3 + 2])
+	return points
+
+
+func _mesh(points: PackedVector3Array, color: Color) -> ArrayMesh:
+	# 데이터는 반시계 방향이 바깥쪽이고 Godot은 시계 방향이 앞면이라 두 점을 바꾼다.
+	var vertices := points.duplicate()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	normals.resize(points.size())
+	colors.resize(points.size())
+	for i in range(0, points.size(), 3):
+		vertices[i + 1] = points[i + 2]
+		vertices[i + 2] = points[i + 1]
+		var normal := (points[i + 1] - points[i]).cross(points[i + 2] - points[i]).normalized()
+		# 회색뿐인 모형에서 면이 구분되도록 향한 쪽에 따라 밝기를 조금 바꾼다.
+		var shade := 0.78 + 0.22 * normal.dot(Vector3(0.75, 0.25, 0.6))
+		for j in 3:
+			normals[i + j] = normal
+			colors[i + j] = Color(shade, shade, shade)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.vertex_color_use_as_albedo = true
+	material.roughness = 1.0
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mesh.surface_set_material(0, material)
+	return mesh
+
+
+func _light() -> void:
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-58, 35, 0)
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 120.0
+	add_child(sun)
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color(0.70, 0.76, 0.80)
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.75, 0.80, 0.88)
+	environment.ambient_light_energy = 0.7
+	var node := WorldEnvironment.new()
+	node.environment = environment
+	add_child(node)

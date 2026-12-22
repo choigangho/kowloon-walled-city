@@ -26,6 +26,14 @@ for k,v in L.items():
     bs=sorted({st[i][1] for i in v}); lk.append([k,' '.join(bs),len(v),'추정: 1980년대 골목 지도 전시물의 빨간 선. 범례가 없어 위층 통로로 해석했고 몇 층인지는 모름'])
 wr('links.csv',['id','이어지는_건물','계단_점_수','근거'],lk)
 json.dump({'crs':'EPSG:2326','origin':[837500,821300],'zone':[60,120,120,180],'buildings':[{'id':ids[r[0]],'no':r[1],'floors':[r[5],r[6]],'poly':polys[r[0]][1]} for r in rows]},open(D+'/data/zone.json','w'),ensure_ascii=False,indent=1,default=float)
+# 구역 밖 이웃 건물(배경용)
+ctx=[]
+for k in bl:
+    if k in ids: continue
+    m=nd.binary_fill_holes(full==k); cs,_=cv2.findContours(m.astype(np.uint8),cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE); q=cv2.approxPolyDP(max(cs,key=cv2.contourArea),.3/s,True)[:,0]
+    if len(q)>2: ctx.append([[round(float(v),2) for v in game(*t)] for t in q])
+json.dump(ctx,open(D+'/data/context.json','w'))
+json.dump({ids_i:[round(float(v),2) for v in game(*sd[i])] for i,ids_i in [(i,f'{i}:{b}') for i,(p,b) in enumerate(st)]},open(D+'/data/stair_dots.json','w'),ensure_ascii=False)
 # 지도
 Z=22; ox,oy=54,186; P=lambda x,y:((x-ox)*Z+40,(oy-y)*Z+150); im=Image.new('RGB',(int(72*Z)+80,int(72*Z)+330),'#f6f3ec'); dr=ImageDraw.Draw(im)
 FP='/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc'; F=lambda n:ImageFont.truetype(FP,n)

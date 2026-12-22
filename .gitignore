@@ -5,3 +5,4 @@ __pycache__/
 reference/
 *.tif
 *.zip
+game/override.cfg
