@@ -445,7 +445,7 @@ def home(number, use):
         if abs(float(np.dot(gate - v.a, v.n))) < 0.05 and -0.6 < s < v.length + 0.6:
             v.fill(s, 1.3)
     leaf = Polygon([at(h["door"] + u, v) for u, v in ((-0.62, 0), (0.62, 0), (0.62, 0.95), (-0.62, 0.95))])
-    clear = unary_union([way.buffer(0.29), Point(way.coords[-1]).buffer(0.36), leaf])
+    clear = unary_union([way.buffer(0.32), Point(way.coords[-1]).buffer(0.36), leaf])
     first = len(props)
     if h["nook"] >= 0:
         u = w - 0.5 if h["nook"] else 0.5

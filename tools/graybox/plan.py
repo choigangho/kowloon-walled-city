@@ -436,6 +436,7 @@ def steps(k):
 emit(steps,list(SH))
 WAYS={}
 for lv,_,L in HALL: WAYS.setdefault(lv,[]).append(L.buffer(.5,cap_style='flat')); WAYS[lv].append(L.buffer(.49))
+for h in HOMES: o,d,n=h['origin'],h['d'],h['n']; WAYS.setdefault(h['level'],[]).append(rectangle(o,d,n,h['door']-.42,h['door']+.42,-.62,.1))      # 틈에 바로 난 집 문
 WAYS={lv:unary_union(v) for lv,v in WAYS.items()}     # 다른 복도가 지나는 자리에는 옆벽을 세우지 않는다
 for lv,b,L in seals:      # 맞붙은 두 건물 사이의 틈을 바닥, 옆, 천장까지 막는다
     z,up=FL(lv),FL(lv+1)-T; prism('bridges',b,z-T,z); prism('bridges',b,up,up+T); prism('bridges',b.difference(L.buffer(.5,cap_style='flat')).difference(WAYS[lv]),z,up)
