@@ -20,7 +20,7 @@ from shapely.ops import substring, unary_union
 from shapely.strtree import STRtree
 
 sys.path[:0] = ["tools/yamen", "tools/around"]
-from land import X0, X1, Y0, Y1, g, given  # noqa: E402
+from land import g, given  # noqa: E402
 from parts import *  # noqa: E402,F403
 import shapes  # noqa: E402
 from shapes import IRON, RED, WHITE, lantern, lawn, litter, place, props, quad, rng, save, setup, shrine, solid, tree, tube, turn, world  # noqa: E402
@@ -63,9 +63,7 @@ for shape, kind, step, color in ((paved, "footway", 2.0, WHITE), (play, "asphalt
 lawn(lip.intersection(free), lambda x, y: g(x, y) - 0.012, "footway", 2.0)
 lawn(road.intersection(detail).difference(gone), lambda x, y: g(x, y) - KERB, "asphalt", 2.0)
 lawn(road.difference(detail).difference(gone), lambda x, y: g(x, y) - KERB, "asphalt", 12.0)
-far = box(X0, Y0, X1, Y1).difference(area).difference(gone)  # 아직 만들지 않은 먼 땅
-for shape, kind in ((far.intersection(box(X0, Y0, X1, -20)), "grass"), (far.intersection(box(X0, -20, X1, Y1)), "footway")):
-    lawn(shape, lambda x, y: g(x, y) - 0.02, kind, 30.0, (0.9,) * 3)
+# area 밖의 먼 땅은 tools/around/far.py가 만든다
 
 # 턱: 화강석 줄과 앞면. 몸은 작은 비탈로 오르내린다.
 for line, out in ((south, 1), (north, -1), (east, 1), (LineString([*conf["교통섬"], conf["교통섬"][0]]), None)):
