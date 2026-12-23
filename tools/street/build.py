@@ -149,6 +149,9 @@ TRADE = {
 CLINICS = ("牙科", "鑲牙", "診所", "西醫", "皮膚科", "婦科", "跌打")
 
 
+stores = []
+
+
 def trade_at(x, road_side):
     """東頭村道의 업종. 구간은 docs/street_research.md의 번지(한 칸쯤 어긋날 수 있음)를 따른다."""
     if road_side:
@@ -158,6 +161,9 @@ def trade_at(x, road_side):
                 for k, v in odds.items():
                     roll -= v
                     if roll < 0:
+                        if any(q == k and abs(x - x2) < 12 for q, x2 in stores):  # 같은 업종이 나란히 서지 않게
+                            break
+                        stores.append((k, x))
                         return k
     return CLINICS[int(rng.choice(7, p=[0.32, 0.14, 0.22, 0.14, 0.06, 0.05, 0.07]))]
 boards = []  # 매단 간판의 (안쪽 끝 x, y, 바깥 끝 x, y, 아래 해발, 위 해발). 외벽을 만들 때 비울 자리
@@ -186,8 +192,21 @@ def awning(face, s0, s1, out, z):
     counts["차양"] += 1
 
 
-def fascia(trade):
-    return int(rng.choice([i for i, k in enumerate(RECT["업종"]) if k == trade]))
+hung = {"h": {}, "v": {}}
+
+
+def fresh(key, trades, at):
+    """그 업종의 간판 그림 가운데 같은 그림이 가장 멀리 있는 것"""
+    pool = [i for i, k in enumerate(RECT["업종" if key == "h" else "세로업종"]) if trades is None or k in trades]
+    gap = [min((float(np.hypot(at[0] - q[0], at[1] - q[1])) for q in hung[key].get(i, [])), default=999.0) + rng.random() for i in pool]
+    i = pool[int(np.argmax(gap))]
+    hung[key].setdefault(i, []).append(at[:2])
+    return i
+
+
+def beside(trade):
+    """가게 옆 세로판에 쓸 업종. 의원 옆에는 의원, 먹을거리 옆에는 먹을거리"""
+    return CLINICS if trade in CLINICS else ("士多", "涼茶", "茶室", "五金")
 
 
 def shop(face, s0, s1, deep, busy=1.0):
@@ -206,7 +225,7 @@ def shop(face, s0, s1, deep, busy=1.0):
         panel("render", face, s1 - 0.2, s1, 0.0, deep, low, z + 2.75, paint, True)
         panel("render", face, s0 + 0.2, s1 - 0.2, 0.0, deep, z + 2.2, z + 2.75, paint, True)
         panel("iron", face, s0 + 0.2, s1 - 0.2, 0.02, 0.05, z, z + 2.2, (0.016, 0.017, 0.016), True)
-        picture("v", int(rng.integers(72)), spot(face, s0 + 0.1, deep + 0.012, z + 1.5), face[1], 0.19, 0.76, n)
+        picture("v", fresh("v", CLINICS, spot(face, s0, 0)), spot(face, s0 + 0.1, deep + 0.012, z + 1.5), face[1], 0.19, 0.76, n)
         counts["계단 입구"] += 1
     else:
         gate = fits[int(rng.integers(len(fits)))] if rng.random() < 0.8 else fits[0]
@@ -217,7 +236,7 @@ def shop(face, s0, s1, deep, busy=1.0):
             panel(kind, face, a, b, 0.0, deep, low, z + 2.95, paint, True)
             if rng.random() < 0.6 * busy:
                 h = min(0.3, side * 0.9) if side > 0.2 else 0.2
-                picture("v", int(rng.integers(72)), spot(face, (a + b) / 2, deep + 0.012, z + 1.45), face[1], h, h * 4, n)
+                picture("v", fresh("v", beside(trade), spot(face, (a + b) / 2, 0)), spot(face, (a + b) / 2, deep + 0.012, z + 1.45), face[1], h, h * 4, n)
         panel("render", face, s0 + side, s1 - side, 0.0, deep, z + (2.5 if opened else 2.28), z + 2.95, paint, True)
         if opened:
             panel("render", face, s0 + side, s1 - side, 0.012, 0.03, z, z + 2.5, (0.5, 0.52, 0.5), True)
@@ -248,7 +267,7 @@ def shop(face, s0, s1, deep, busy=1.0):
     if fits and rng.random() < 0.93 * busy:
         h = min(0.78, (w - 0.1) / 2.66)
         panel("render", face, s0 + 0.03, s1 - 0.03, deep, deep + 0.05, z + 2.3, z + 2.3 + h + 0.04, PAINT[int(rng.integers(len(PAINT)))])
-        picture("h", fascia(trade), spot(face, mid, deep + 0.056, z + 2.32 + h / 2), face[1], h * 2.66, h, n)
+        picture("h", fresh("h", (trade,), spot(face, mid, 0)), spot(face, mid, deep + 0.056, z + 2.32 + h / 2), face[1], h * 2.66, h, n)
     if deep > 0.5:
         slope = 0.18
         a, b, c, e = spot(face, s0 - 0.05, 0.0, z + 3.12 + slope), spot(face, s1 + 0.05, 0.0, z + 3.12 + slope), spot(face, s1 + 0.05, deep + 0.35, z + 3.1), spot(face, s0 - 0.05, deep + 0.35, z + 3.1)
@@ -281,7 +300,8 @@ def hanging(face, density, low=3.5, high=9.5, reach=2.7):
             c, e = spot(face, s, o), spot(face, s, o + w)
             boards.append([round(float(q), 2) for q in (c[0], c[1], e[0], e[1], z, z + h)])
         panel("paint", face, s - 0.045, s + 0.045, o, o + w, z, z + h, (0.42, 0.41, 0.38))
-        i = int(rng.integers(72 if upright else 48))
+        allowed = None if z - earth < 4.6 else (*CLINICS, "茶室", "藥房")  # 먹을거리와 잡화 간판은 낮은 곳에만 건다
+        i = fresh("v" if upright else "h", allowed, spot(face, s, 0))
         for e in (-1, 1):
             picture("v" if upright else "h", i, spot(face, s + e * 0.047, o + w / 2, z + h / 2), n * e * -1, w - 0.02, h - 0.02, d * e)
         for h2 in (z - 0.03, z + h + 0.03):

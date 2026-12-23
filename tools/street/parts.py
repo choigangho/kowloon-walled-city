@@ -54,7 +54,7 @@ def picture(key, i, centre, right, w, h, normal):
 
 def ribbon(line, a, b, lift, kind, color, dash=None, step=1.0):
     """길을 따라 바닥에 붙는 띠. a, b는 선에서 왼쪽으로 잰 거리"""
-    kind = "line" if kind == "paint" else kind  # 바닥에 붙은 줄은 그림자를 만들지 않는 재질로
+    kind = "line" if kind == "paint" else kind  # paint 재질은 바닥에 붙이면 햇빛을 못 받아 어둡게 나온다
     t = 0.0
     while t < line.length - 0.05:
         e = min(t + (dash[0] if dash else step), line.length)

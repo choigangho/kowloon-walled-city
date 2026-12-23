@@ -5,10 +5,9 @@ extends Node3D
 const FLOATS := 11
 const KINDS := {
 	"brick": 0, "render": 1, "cement_sheet": 2, "paving": 3, "granite": 4, "tile": 5, "tile_row": 6,
-	"floor_brick": 7, "boards": 8, "soil": 9, "wood": 10, "iron": 10, "bark": 10,
+	"floor_brick": 7, "boards": 8, "soil": 9, "wood": 10, "iron": 10, "line": 10, "bark": 10,
 	"asphalt": 11, "grass": 12, "tilewall": 13, "estate": 14, "footway": 15, "painted": 16, "clay": 17, "hoarding": 18,
 }
-const FLAT := ["line", "asphalt", "grass", "soil", "clay"]  # 바닥에 붙은 면. 그림자를 만들면 차선이 제 그림자에 묻힌다
 
 var data: Dictionary
 
@@ -72,8 +71,6 @@ func _surfaces(place: String) -> void:
 		node.name = part.material
 		node.mesh = tool.commit()
 		node.material_override = _material(part.material)
-		if part.material in FLAT:
-			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
 
 
