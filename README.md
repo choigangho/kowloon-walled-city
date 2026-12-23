@@ -44,6 +44,7 @@ Godot 4.8에서 `game/project.godot`을 열고 F5를 누릅니다. WASD로 걷�
 - 성채 바깥: `tools/street/build.py`. 東頭村道와 동쪽 길, 보도, 1층 치과와 가게 61칸, 매단 간판 189개, 쉼터, 작은 사당, 임시 건물, 운동장. 자리는 `data/street.json`에 있고, 간판 그림은 `python3 tools/street/signs.py`가 그립니다. 가게 이름은 모두 지어낸 것입니다. 바깥에서 찍는 시점은 `zo01`~`zo12`입니다.
 - 東頭村道 북쪽: `tools/around/north.py`. 단지 뒷길과 놀이터, 육교, 깎은 비탈, 산과 공동묘지, 培民村 집 230채, 공장과 학교, 美寶樓, 공사 중인 길. 자리는 `data/around/north.json`에 있고, 시점은 `zn01`~`zn10`(`zn10`은 항공사진 fl_96a7a83c와 같은 자리)입니다. 길이나 턱을 고치면 먼저 `python3 tools/around/north.py --땅`을 실행합니다.
 - 차: `python3 tools/vehicles/models.py`가 1980년대 홍콩 차 12종을 만들고, `python3 tools/vehicles/build.py`가 성채 앞길에 세웁니다. 지금은 모두 서 있습니다. 자리를 더하는 법과 근거는 [docs/vehicles.md](docs/vehicles.md)에 있습니다.
+- 남쪽과 서쪽 동네: `tools/around/south.py`. 賈炳達道 남쪽 상가 거리와 聯合道의 집 약 700칸, 1층 가게, 노점, 공사 터, 공원, 임시 시장, 운동장. 길과 집의 자리는 측량도와 항공사진에서 읽었고(`data/around/south.json`, `data/around/south_buildings.csv`), 외벽의 창과 가게는 추정입니다. 간판 그림은 `python3 tools/street/signs_south.py`가 그리며 상호는 모두 지어냈습니다. 확인과 추정의 구분은 [docs/crosscheck.md](docs/crosscheck.md)에 있습니다
 - 보행 검사: `tools/graybox/walk.sh`. 계단실 130곳, 위층 연결 16곳, 성채 전체를 잇는 골목 길 23개, 실제 모습으로 만든 골목 193구간, 옥상 길 128개, 집과 공장 983곳, 관아 안팎의 길 4개, 天后廟 길 1개를 실제 충돌로 왕복합니다.
 
 ## 자료
@@ -68,6 +69,7 @@ Godot 4.8에서 `game/project.godot`을 열고 F5를 누릅니다. WASD로 걷�
 - `data/promote.json`: 계단실까지 만든 구역 밖 건물과 계단 자리
 - `data/yamen.json`: 옛 관아와 학교의 자리, 바닥과 지붕 높이, 근거
 - `data/temple.json`: 天后廟의 자리, 바닥과 지붕 높이, 근거
+- `data/around/east.json`: 성채 동쪽 동네의 길, 아파트, 공사 터, 운동장 자리와 `차로`, `차_자리`. 만드는 스크립트는 `tools/around/east.py`
 - `data/vehicles.csv`: 차 12종의 크기와 근거
 - `data/props_trees.csv`: 주변 동네에 되풀이해 놓는 나무 3종과 산울타리의 크기(모양은 추정)
 - `data/props_north.csv`: 북쪽 산의 나무 3종과 덤불, 무덤 4종의 크기(모양은 추정)

@@ -26,6 +26,7 @@ street = json.load(open("data/street.json"))
 setup({"원점": [0, 0], "동쪽_방향": [1, 0]})
 many = {}
 GREY = (0.72, 0.70, 0.65)
+CLAY = (0.64, 0.375, 0.21)  # 드러난 주황색 흙(fl_96a7a83c). 동쪽 공사 터와 같은 색
 lit = lambda c, k=1.4: tuple(min(q * k, 1.7) for q in c)  # 바랜 석회 칠은 무늬 그림보다 밝다(WM017, fl_96a7a83c)
 CREAM, FIN = lit(CREAM, 1.3), lit(FIN, 1.3)
 
@@ -58,8 +59,9 @@ NORTH = 460.0
 block = poly(west_n[::-1] + kerb[1:] + [(kerb[-1][0], NORTH), (-137.5, NORTH)]).intersection(box(-200, 0, 400, NORTH))
 road_w = poly(west_n + [(-153, NORTH)] + west_w[::-1] + west_s)
 road_n = poly([*conf["북쪽_큰길"]["서쪽_턱"], *east_kerb[::-1]]).intersection(box(100, SEAM, 400, NORTH))
-road_w = road_w.intersection(box(-400, 183, 2, NORTH).union(box(-164, 150, 1, 200)).union(box(-184, 183, -150, 200)))
-far_w = poly([(-215, 200), (-180, 200), *[p for p in west_w if p[1] > 201], (-153, NORTH), (-215, NORTH)])
+south = unary_union([poly(q) for q in json.load(open("data/around/south.json"))["땅"]])  # 남쪽 턱과 교차로 남쪽은 남쪽 동네가 만든다
+road_w = unary_union([road_w.intersection(box(-400, 165, 2, NORTH)), box(-186, 175, -160, 200.5)]).difference(unary_union([south, block]))
+far_w = poly([(-215, 200), (-180, 200), *[p for p in west_w if p[1] > 201], (-153, NORTH), (-215, NORTH)]).difference(south)
 site = poly(conf["공사장"])
 yard = poly([*[p for p in east_kerb if p[1] >= SEAM], (430, NORTH), (430, SEAM), (207.9, SEAM)])
 estate_road = poly(conf["단지_길"]["남"] + conf["단지_길"]["북"][::-1])
@@ -239,8 +241,7 @@ for r in (road_w, road_n):
     cover(r, "asphalt", lift=-KERB, step=3.0)
 curb(LineString(west_n), 1)
 curb(LineString([p for p in kerb if p[1] < SEAM] + [(187.2, SEAM)]), 1)
-curb(LineString([p for p in west_s if p[1] > 160]), 1)
-curb(LineString([p for p in west_w if p[1] >= 200]), -1)
+curb(LineString([p for p in west_w if p[1] >= 212]), -1)
 n_west, n_east = (LineString(conf["북쪽_큰길"][k]).intersection(box(100, SEAM, 400, NORTH)) for k in ("서쪽_턱", "동쪽_턱"))
 curb(n_west, -1)
 curb(n_east, 1)
@@ -287,7 +288,7 @@ cover(play, "footway", (1.05, 1.0, 0.92))
 cover(village, "soil", (1.7, 1.75, 1.8))
 cover(lane_area, "paving", step=2.0)
 cover(yard_new, "asphalt", (0.62, 0.62, 0.64))
-cover(dig.difference(unary_union([slope, yard_new, play])), "soil", (6.0, 3.3, 1.6))
+cover(dig.difference(unary_union([slope, yard_new, play])), "clay", CLAY)
 cover(wild, "grass", (0.62, 0.66, 0.55), step=3.0, tilt=True)
 cover(slope.difference(yard_new), "render", (1.0, 1.0, 1.0), step=1.0, tilt=True)
 
@@ -420,12 +421,12 @@ def grid_front(a, b, base, top, floors, bay, deep, sill, frame, panel, wash=0.0)
     quad("estate", [(*(a - o * deep), base), (*(b - o * deep), base), (*(b - o * deep), top), (*(a - o * deep), top)], [(0, base - top), (n * 3.2, base - top), (n * 3.2, 0), (0, 0)], CREAM, normal=(*o, 0))
     for i in range(floors + 1):
         z = top - i * STOREY
-        slab("render", (*(a - o * deep), z - 0.18), (*(d * long), 0), (*(o * deep), 0), UP * 0.18, frame)
+        slab("painted", (*(a - o * deep), z - 0.18), (*(d * long), 0), (*(o * deep), 0), UP * 0.18, frame)
         if i:
-            slab("render", (*(a - o * 0.09), z), (*(d * long), 0), (*(o * 0.09), 0), UP * sill, panel)
+            slab("painted", (*(a - o * 0.09), z), (*(d * long), 0), (*(o * 0.09), 0), UP * sill, panel)
     for k in range(n + 1):
         p = a + d * min(max(w * k - 0.11, 0), long - 0.22)
-        slab("render", (*(p - o * deep), base), (*(d * 0.22), 0), (*(o * (deep + 0.05)), 0), UP * (top - base), frame)
+        slab("painted", (*(p - o * deep), base), (*(d * 0.22), 0), (*(o * (deep + 0.05)), 0), UP * (top - base), frame)
     for i in range(1, floors + 1):
         for k in range(n):
             if rng.random() < wash:
@@ -433,7 +434,7 @@ def grid_front(a, b, base, top, floors, bay, deep, sill, frame, panel, wash=0.0)
                 h, z = rng.uniform(0.5, 0.9), top - i * STOREY + sill + 0.05
                 quad("canvas", [(*p, z - h), (*(p + d * c), z - h), (*(p + d * c), z), (*p, z)], [(0, 0), (c, 0), (c, h), (0, h)], WASH[int(rng.integers(6))], normal=(*o, 0))
     solid.extend(v for p in ((*a, base), (*b, base), (*b, top), (*a, base), (*b, top), (*a, top)) for v in shapes.world(p))
-    wall("render", a, b, base, top - floors * STOREY + 0.05, frame)  # 1층 바닥 아래의 축대
+    wall("painted", a, b, base, top - floors * STOREY + 0.05, frame)  # 1층 바닥 아래의 축대
 
 
 # 美東樓 뒷면: 거리 스크립트가 세운 벽 앞에 층 바닥과 세로 벽을 덧대 깊은 창 자리를 만든다(fl_96a7a83c)
@@ -479,7 +480,7 @@ for a, b in ring(q):
         grid_front(a, b, low, top, conf["美寶樓"]["층수"], 3.3, 1.2, 1.0, FIN, MINT if o[0] < 0 else FIN, 0.16)
         wall("render", a - o * 1.2, b - o * 1.2, top, top + 0.9, FIN)
     else:
-        wall("paint", a, b, low, top + 0.9, (0.74, 0.72, 0.66))  # 1983년에 지은 깨끗한 벽
+        wall("painted", a, b, low, top + 0.9, (0.92, 0.90, 0.83))  # 1983년에 지은 깨끗한 벽
         for i in range(conf["美寶樓"]["층수"] + 1):
             wall("paint", a + o * 0.01, b + o * 0.01, top - i * STOREY - 0.04, top - i * STOREY + 0.02, (0.55, 0.53, 0.48), False)
 lid(q, top, "footway", (0.62, 0.61, 0.58))
@@ -524,7 +525,7 @@ def boarding(points, high=2.3, color=hoard, gap=()):
             continue
         tone = rng.uniform(0.8, 1.15)
         for e in (0, 1):
-            wall("rust_sheet", *((a, b) if e else (b, a)), (g(*(a if e else b)) - 0.15, g(*(b if e else a)) - 0.15), (g(*(a if e else b)) + high, g(*(b if e else a)) + high), [c * tone for c in color], bool(e))
+            wall("hoarding", *((a, b) if e else (b, a)), (g(*(a if e else b)) - 0.15, g(*(b if e else a)) - 0.15), (g(*(a if e else b)) + high, g(*(b if e else a)) + high), [c * tone for c in color], bool(e))
         pole((*a, g(*a) - 0.2), (*a, g(*a) + high + 0.05), 0.07, (0.25, 0.18, 0.12), "boards")
 
 
@@ -539,7 +540,7 @@ for _ in range(26):  # 파낸 흙더미
         ang = np.linspace(0, math.tau, 9)
         for u, v in zip(ang, ang[1:]):
             c = [(x + r * math.cos(k), y + r * math.sin(k)) for k in (u, v)]
-            shapes.tri("soil", [(*c[0], g(*c[0]) - 0.1), (*c[1], g(*c[1]) - 0.1), (x, y, g(x, y) + h)], [c[0], c[1], (x, y)], (4.6, 2.4, 1.2), True, (math.cos((u + v) / 2), math.sin((u + v) / 2), 1.2))
+            shapes.tri("clay", [(*c[0], g(*c[0]) - 0.1), (*c[1], g(*c[1]) - 0.1), (x, y, g(x, y) + h)], [c[0], c[1], (x, y)], CLAY, True, (math.cos((u + v) / 2), math.sin((u + v) / 2), 1.2))
 
 # --- 培民村과 서쪽 마을 ----------------------------------------------------------------
 LIME = [(0.86, 0.84, 0.77), (0.74, 0.73, 0.68), (0.80, 0.76, 0.64), (0.66, 0.70, 0.66), (0.60, 0.58, 0.54), (0.82, 0.72, 0.62)]
@@ -846,7 +847,7 @@ print("나무", len(spots))
 # --- 교차로 동쪽: 빈 흙 터와 초록 가림막 동 --------------------------------------------------
 cover(far_w, "soil", (1.8, 1.7, 1.6), step=4.0)
 cover(yard.difference(site), "footway", step=4.0)
-cover(site, "soil", (6.4, 4.0, 2.1), step=4.0)
+cover(site, "clay", CLAY, step=4.0)
 boarding([(222, 340), (237, 372), (244, 398), (250, 420)], 2.4, (0.40, 0.13, 0.10))
 boarding([(335, 301), (335, 420), (250, 420)], 2.4, (0.40, 0.42, 0.40))
 q = conf["초록_가림막"]
@@ -907,6 +908,6 @@ walks = [
     line3([(38, 234), (42, 240), (45.5, 246.5), stair_foot, stair_head, (45.5, 256.5), (62, 255.4), (74, 262), (90, 281), (104, 293)]),  # 놀이터
 ]
 route = json.load(open("game/data/route.json"))
-route["routes"] = [r for r in route["routes"] if not r["id"].startswith("N0")] + [{"id": f"N{i + 1:02d}", "kind": "around", "pts": p} for i, p in enumerate(walks)]
+route["routes"] = [r for r in route["routes"] if not (r["kind"] == "around" and r["id"].startswith("N"))] + [{"id": f"N{i + 1:02d}", "kind": "around", "pts": p} for i, p in enumerate(walks)]
 json.dump(route, open("game/data/route.json", "w"), ensure_ascii=False)
 print("북쪽", save("around_north", many=many), "충돌", len(solid) // 9, "되풀이 물건", sum(map(len, many.values())))
