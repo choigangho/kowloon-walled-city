@@ -427,6 +427,8 @@ for r in sorted(own, key=lambda r: r["소품"] == "빈자리"):
     if r["소품"] == "빈자리":  # 폭만큼 아무것도 두지 않는다
         low = g1(spot(face, s))
         kept.append((face, s - float(r["폭"]) / 2, s + float(r["폭"]) / 2, low - 1, low + 2.4))
+        if r["띄움"]:  # 다른 도구가 만드는 것(사당)이 벽에서 이만큼 나와 있다. 걷는 길이 비켜 간다
+            solids.append(("빈자리", y, front(face, s, float(r["폭"]), float(r["띄움"]))))
         continue
     width, depth, hard = size[r["소품"]]
     assert width / 2 - 0.05 <= s <= face["length"] - width / 2 + 0.05, ("벽보다 넓거나 끝을 벗어남", r, round(s, 2), round(face["length"], 2))
