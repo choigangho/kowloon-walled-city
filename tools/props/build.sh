@@ -13,6 +13,7 @@ python3 tools/props/indoor.py
 python3 tools/props/rooms.py
 python3 tools/props/facade.py
 python3 tools/props/south.py
+python3 tools/props/roof.py
 python3 tools/props/trees.py
 python3 tools/props/north.py
 python3 tools/props/doors.py
