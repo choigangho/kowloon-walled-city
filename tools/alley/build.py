@@ -501,7 +501,7 @@ for f in faces:
         elif prop in ("window_steel", "switch_boxes") and rng.random() < 0.35:
             put("cable_coil", f, at, foot + min(2.7, ceiling(x, y) - 0.65))
         floor_wait -= 1
-        if floor_wait <= 0 and prop.startswith(("pipe", "window", "meter", "sign", "fan")):
+        if floor_wait <= 0 and prop.startswith(("pipe", "win", "meter", "sign", "fan", "switchboard", "cable_riser", "umbrella")):
             thing = str(rng.choice(mine.get("바닥", FLOOR)))
             w, depth, _ = size[thing]
             reach = max(at, w / 2 + 0.1)
