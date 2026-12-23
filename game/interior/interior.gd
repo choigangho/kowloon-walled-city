@@ -204,7 +204,7 @@ func _prop(parent: Node3D, _made: Variant, item: Dictionary) -> void:
 		lamp.distance_fade_length = 4.0
 	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 		mesh.visibility_range_end = SIGHT
-		if item.prop in ["lamp_bulb", "lamp_shade", "lamp_ring", "lamp_milk", "lamp_factory"]:  # 소켓과 갓이 천장에 둥근 그림자를 크게 만들지 않게
+		if item.prop.begins_with("lamp_") and PropKit.LAMPS[item.prop][0].z == 0:  # 천장 등: 소켓과 갓이 천장에 둥근 그림자를 크게 만들지 않게
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
@@ -252,6 +252,10 @@ func _level(height: float) -> int:
 	return best
 
 
+## 오래 쓴 형광등의 흰빛. 상표와 나이에 따라 푸르거나 누렇거나 푸르스름하다(추정).
+const TUBES: Array[Color] = [Color(0.88, 0.96, 0.94), Color(0.82, 0.93, 1.0), Color(1.0, 0.95, 0.84), Color(0.90, 1.0, 0.88)]
+
+
 ## 집 안의 등은 같은 층의 집과 복도만 비춘다. 한 면에 닿는 등은 8개까지만 그려지기 때문이다.
 func _belong(node: Node3D, layer: int) -> void:
 	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
@@ -262,7 +266,7 @@ func _belong(node: Node3D, layer: int) -> void:
 			lamp.position += Vector3(0, -0.12, 0.38)
 			lamp.light_energy = 1.15
 			lamp.omni_attenuation = 0.9
-			lamp.light_color = Color(0.88, 0.96, 0.94)
+			lamp.light_color = TUBES[int(absf(node.position.x * 7.0 + node.position.z * 13.0)) % TUBES.size()]
 
 
 ## 집 안쪽 벽의 뿌연 창. 밖이 골목이나 옆 건물이라 희미하게만 밝다.

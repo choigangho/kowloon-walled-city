@@ -129,7 +129,6 @@ FACTORY = ["사탕", "만두", "어묵", "국수", "플라스틱", "고무", "�
 # 이 넓이(㎡)는 되어야 들어간다
 NEEDS = {"사탕": 9, "만두": 9, "어묵": 9, "국수": 9, "플라스틱": 9, "고무": 9, "치과": 8, "마작": 9, "가게": 8, "이발소": 6, "식당": 9, "진료소": 9, "학교": 10, "부동산": 6, "한약방": 7, "돼지구이": 11, "소시지": 8, "빵": 11, "판금": 9, "방적": 9, "봉제": 10, "목공": 9, "화장지": 10, "장난감": 8}
 TOILETS = ["toilet_squat", "toilet_squat", "toilet_step", "toilet_seat", "toilet_tank"]
-LAMPS = ["lamp_bulb", "lamp_bulb", "lamp_shade", "lamp_ring", "lamp_milk"]  # 집의 천장 등. 공장과 가게는 lamp_factory와 lamp_bulb
 ONCE = {"blackboard", "신단", "altar_floor", "altar_paper", "그림", "menu_strips", "sign_rates", "map_world", "teacher_desk", "organ_reed", "board_flats", "safe_iron"}  # 넓은 방에도 한 번만
 
 # 창, 문, 하수관, 벽의 등. 창은 방 안에서 보는 것이라 바깥으로 크게 튀어나온 것(철창, 에어컨, 발코니)은 뺐다
@@ -137,11 +136,20 @@ KIND |= {
     "창": ["window_steel", "window_steel", "win_slide", "win_slide_four", "win_timber", "win_sunburst", "win_wavebars", "win_squares", "win_lattice", "win_louvre", "win_ochre", "win_floral", "win_screen", "win_arched",
           "win_newspaper", "win_plastic", "win_planks", "win_board", "win_glassblock"],
     "일터 창": ["window_steel", "win_factory", "win_exhaust", "win_tophung", "win_slide_four", "win_glassblock", "win_breeze", "win_newspaper", "win_plastic", "win_planks", "win_louvre", "win_board"],
-    "벽등": ["lamp_tube", "lamp_tube", "lamp_tube_short", "lamp_tube_shade"],
-    "일터 벽등": ["lamp_tube", "lamp_tube_guard", "lamp_tube_shade", "lamp_tube_short"],
-    "복도 벽등": ["lamp_tube", "lamp_tube", "lamp_tube_short", "lamp_tube_guard", "lamp_tube_shade", "lamp_bulkhead", "lamp_enamel"],
+    # 등. 빛의 색과 세기는 game/props/kit.gd의 LAMPS에 있다
+    "집 등": ["lamp_bulb", "lamp_shade", "lamp_ring", "lamp_milk", "lamp_lantern", "lamp_drum", "lamp_arms", "lamp_square", "lamp_dome", "lamp_lotus", "lamp_straw", "lamp_tin", "lamp_paper", "lamp_tap", "lamp_beads"],
+    "벽등": ["lamp_tube", "lamp_tube_short", "lamp_tube_shade", "lamp_twin", "lamp_tulip", "lamp_moon", "lamp_halo", "lamp_porcelain", "lamp_pelmet"],
+    "일터 등": ["lamp_factory", "lamp_trough", "lamp_batten", "lamp_wellglass", "lamp_pulley", "lamp_string", "lamp_bulb", "lamp_tin"],
+    "가게 등": ["lamp_market", "lamp_market", "lamp_string", "lamp_batten", "lamp_shade", "lamp_trough", "lamp_tap"],
+    "사무실 등": ["lamp_louvre", "lamp_square", "lamp_batten", "lamp_ring", "lamp_dome", "lamp_milk"],
+    "일터 벽등": ["lamp_tube", "lamp_tube_guard", "lamp_tube_shade", "lamp_tube_short", "lamp_twin", "lamp_scissor", "lamp_clamp"],
+    "사무실 벽등": ["lamp_tube", "lamp_tube_shade", "lamp_pelmet", "lamp_halo", "lamp_moon"],
+    "복도 등": ["lamp_bulb", "lamp_bulb", "lamp_wellglass", "lamp_tin", "lamp_factory", "lamp_shade", "lamp_tap", "lamp_milk"],
+    "복도 벽등": ["lamp_tube", "lamp_tube_short", "lamp_tube_guard", "lamp_tube_shade", "lamp_bulkhead", "lamp_enamel", "lamp_jar", "lamp_porcelain", "lamp_twin"],
 }
 DOORS = ["wood", "wood", "iron", "iron", "paper", "perf", "teal", "bars", "planks", "louvre", "mesh", "diamond", "glass", "patched"]  # home_door_와 home_open_ 뒤에 붙는다
 # 계단실의 하수관. 굵은 관은 가운데가 같은 자리라 층마다 다른 것으로 이어진다. 관이 둘인 것은 끊기지 않게 맨 위까지 같은 것을 쓴다
 SOIL = ["pipe_soil", "pipe_soil", "pipe_soil_offset", "pipe_soil_pvc", "pipe_soil_clamped", "pipe_soil_boxed", "pipe_soil_flanged", "pipe_soil_loop", "pipe_soil_hatch", "pipe_soil_clay", "pipe_soil_encased", "pipe_soil_flex"]
 PAIRED = ["pipe_soil_vent", "pipe_soil_twin"]
+OFFICE = {"치과", "진료소", "한약방", "부동산", "학교", "이발소"}  # 사무실 등을 다는 곳
+FRESH = {"가게", "식당", "어묵", "돼지구이", "만두", "국수", "마작"}  # 가게 등을 다는 곳

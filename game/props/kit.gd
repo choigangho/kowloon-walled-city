@@ -69,6 +69,55 @@ const SOLID := ["pipe_soil", "pipe_soil_branch", "pipe_bundle", "cage_balcony", 
 	"market_rack"]
 
 
+## 등의 빛: 자리, 색, 세기, 닿는 거리. 등 하나에 빛은 하나이고, 전구가 여럿이어도 늘리지 않는다(그림자가 가장 느리다).
+## 천장 등의 빛은 갓 바로 밑에 두고 z를 0으로 적는다.
+const COOL := Color(0.80, 0.94, 1.0)
+const LAMPS := {
+	"lamp_tube": [Vector3(0, -0.05, 0.22), COOL, 1.5, 6.5],
+	"lamp_tube_short": [Vector3(0, -0.05, 0.2), COOL, 1.1, 5.0],
+	"lamp_tube_guard": [Vector3(0, -0.12, 0.24), COOL, 1.4, 6.0],
+	"lamp_tube_shade": [Vector3(0, -0.12, 0.24), COOL, 1.4, 6.0],
+	"lamp_tube_up": [Vector3(0, 0.3, 0.22), COOL, 1.4, 6.0],
+	"lamp_enamel": [Vector3(0, -0.16, 0.36), Color(1.0, 0.78, 0.48), 1.2, 5.0],
+	"lamp_bulkhead": [Vector3(0, 0, 0.26), Color(1.0, 0.82, 0.56), 1.1, 5.0],
+	"lamp_bulb_arm": [Vector3(0, -0.26, 0.24), Color(1.0, 0.70, 0.38), 1.1, 5.0],
+	"lamp_bulb": [Vector3(0, -0.48, 0), Color(1.0, 0.70, 0.38), 0.8, 4.0],
+	"lamp_shade": [Vector3(0, -0.6, 0), Color(1.0, 0.76, 0.48), 0.9, 4.5],
+	"lamp_milk": [Vector3(0, -0.6, 0), Color(1.0, 0.76, 0.48), 0.9, 4.5],
+	"lamp_factory": [Vector3(0, -0.6, 0), Color(1.0, 0.76, 0.48), 0.9, 4.5],
+	"lamp_ring": [Vector3(0, -0.46, 0), Color(0.86, 0.96, 1.0), 1.0, 4.5],
+	"front_barber": [Vector3(-0.33, 1.95, 0.5), Color(0.88, 0.96, 1.0), 0.8, 4.0],
+	# 실내 등 넷째 묶음(tools/props/lights_more.py)
+	"lamp_lantern": [Vector3(0, -0.66, 0), Color(1.0, 0.80, 0.55), 0.85, 4.5],
+	"lamp_drum": [Vector3(0, -0.56, 0), Color(1.0, 0.68, 0.40), 0.85, 4.5],
+	"lamp_arms": [Vector3(0, -0.42, 0), Color(1.0, 0.82, 0.58), 1.05, 4.5],
+	"lamp_square": [Vector3(0, -0.3, 0), Color(0.96, 0.97, 0.90), 1.1, 4.5],
+	"lamp_dome": [Vector3(0, -0.32, 0), Color(1.0, 0.88, 0.70), 1.0, 4.5],
+	"lamp_lotus": [Vector3(0, -0.54, 0), Color(1.0, 0.66, 0.56), 0.85, 4.5],
+	"lamp_straw": [Vector3(0, -0.6, 0), Color(1.0, 0.72, 0.40), 0.85, 4.5],
+	"lamp_tin": [Vector3(0, -0.6, 0), Color(1.0, 0.74, 0.44), 0.8, 4.0],
+	"lamp_paper": [Vector3(0, -0.58, 0), Color(1.0, 0.70, 0.36), 0.75, 4.0],
+	"lamp_tap": [Vector3(0, -0.66, 0), Color(1.0, 0.72, 0.42), 0.85, 4.0],
+	"lamp_beads": [Vector3(0, -0.58, 0), Color(1.0, 0.84, 0.62), 0.95, 4.5],
+	"lamp_market": [Vector3(0, -0.66, 0), Color(1.0, 0.56, 0.38), 1.05, 4.5],
+	"lamp_string": [Vector3(0, -0.4, 0), Color(1.0, 0.74, 0.44), 1.15, 5.0],
+	"lamp_trough": [Vector3(0, -0.5, 0), Color(0.88, 0.97, 0.97), 1.2, 5.0],
+	"lamp_batten": [Vector3(0, -0.3, 0), Color(0.84, 0.95, 1.0), 1.2, 5.0],
+	"lamp_wellglass": [Vector3(0, -0.58, 0), Color(1.0, 0.84, 0.58), 0.9, 4.5],
+	"lamp_pulley": [Vector3(0, -0.66, 0), Color(1.0, 0.78, 0.50), 0.95, 4.5],
+	"lamp_louvre": [Vector3(0, -0.3, 0), Color(0.90, 0.98, 0.98), 1.2, 5.0],
+	"lamp_tulip": [Vector3(0, 0.1, 0.42), Color(1.0, 0.80, 0.56), 0.95, 4.5],
+	"lamp_moon": [Vector3(0, 0.05, 0.42), Color(1.0, 0.86, 0.66), 1.0, 4.5],
+	"lamp_scissor": [Vector3(0, -0.32, 0.5), Color(1.0, 0.78, 0.50), 0.95, 4.5],
+	"lamp_clamp": [Vector3(0, -0.14, 0.42), Color(1.0, 0.80, 0.52), 1.0, 4.5],
+	"lamp_twin": [Vector3(0, -0.05, 0.22), Color(0.84, 0.95, 0.96), 1.2, 5.0],
+	"lamp_halo": [Vector3(0, 0.0, 0.42), Color(1.0, 0.93, 0.80), 1.05, 4.5],
+	"lamp_porcelain": [Vector3(0, -0.04, 0.4), Color(1.0, 0.70, 0.38), 0.9, 4.5],
+	"lamp_jar": [Vector3(0, -0.04, 0.4), Color(1.0, 0.80, 0.52), 0.95, 4.5],
+	"lamp_pelmet": [Vector3(0, -0.2, 0.36), Color(1.0, 0.92, 0.78), 1.15, 5.0],
+}
+
+
 ## 벽에 붙는 소품은 원점이 벽면이고 +Z가 골목 쪽이다. yaw는 도 단위.
 static func place(parent: Node3D, prop: String, at: Vector3, yaw := 0.0) -> Node3D:
 	var node: Node3D = (load(FOLDER + prop + ".gltf") as PackedScene).instantiate()
@@ -78,28 +127,8 @@ static func place(parent: Node3D, prop: String, at: Vector3, yaw := 0.0) -> Node
 	Marks.wear(node, prop)
 	if prop in SOLID:
 		_block(node)
-	if prop == "lamp_tube":
-		_lamp(node, Vector3(0, -0.05, 0.22), Color(0.80, 0.94, 1.0), 1.5, 6.5)
-	elif prop == "lamp_tube_short":
-		_lamp(node, Vector3(0, -0.05, 0.2), Color(0.80, 0.94, 1.0), 1.1, 5.0)
-	elif prop == "lamp_tube_guard" or prop == "lamp_tube_shade":
-		_lamp(node, Vector3(0, -0.12, 0.24), Color(0.80, 0.94, 1.0), 1.4, 6.0)
-	elif prop == "lamp_tube_up":
-		_lamp(node, Vector3(0, 0.3, 0.22), Color(0.80, 0.94, 1.0), 1.4, 6.0)
-	elif prop == "lamp_enamel":
-		_lamp(node, Vector3(0, -0.16, 0.36), Color(1.0, 0.78, 0.48), 1.2, 5.0)
-	elif prop == "lamp_bulkhead":
-		_lamp(node, Vector3(0, 0, 0.26), Color(1.0, 0.82, 0.56), 1.1, 5.0)
-	elif prop == "lamp_bulb_arm":
-		_lamp(node, Vector3(0, -0.26, 0.24), Color(1.0, 0.70, 0.38), 1.1, 5.0)
-	elif prop == "lamp_bulb":
-		_lamp(node, Vector3(0, -0.48, 0), Color(1.0, 0.70, 0.38), 0.8, 4.0)
-	elif prop in ["lamp_shade", "lamp_milk", "lamp_factory"]:
-		_lamp(node, Vector3(0, -0.6, 0), Color(1.0, 0.76, 0.48), 0.9, 4.5)
-	elif prop == "lamp_ring":
-		_lamp(node, Vector3(0, -0.46, 0), Color(0.86, 0.96, 1.0), 1.0, 4.5)
-	elif prop == "front_barber":
-		_lamp(node, Vector3(-0.33, 1.95, 0.5), Color(0.88, 0.96, 1.0), 0.8, 4.0)
+	if prop in LAMPS:
+		_lamp.callv([node] + LAMPS[prop])
 	return node
 
 
