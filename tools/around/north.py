@@ -399,17 +399,17 @@ for x, y in ((37, 241.2), (41, 243), (46, 244), (50.5, 245), (55, 246), (62.5, 2
 
 
 # --- 아파트 -----------------------------------------------------------------------
-def parapet(shape, z, high=0.9, color=FIN):
+def parapet(shape, z, high=0.9, color=FIN, kind="painted"):
     for a, b in ring(shape):
         d, o = side(a, b)
-        slab("render", (*(a - o * 0.15), z), (*(b - a), 0), (*(o * 0.15), 0), UP * high, color)
+        slab(kind, (*(a - o * 0.15), z), (*(b - a), 0), (*(o * 0.15), 0), UP * high, color)
 
 
-def plain_block(shape, base, top, color, kind="render", roof=("footway", (0.8, 0.78, 0.72))):
+def plain_block(shape, base, top, color, kind="painted", roof=("footway", (0.8, 0.78, 0.72))):
     for a, b in ring(shape):
         wall(kind, a, b, base, top, color)
     lid(shape, top, *roof)
-    parapet(shape, top, 0.8, color)
+    parapet(shape, top, 0.8, color, kind)
 
 
 def grid_front(a, b, base, top, floors, bay, deep, sill, frame, panel, wash=0.0):
@@ -465,7 +465,7 @@ for a, b in ring(podium_w):
     if np.linalg.norm(b - a) > 12:
         grid_front(a, b, low, z, 2, 3.4, 1.3 if o[1] < 0 else 0.5, 0.9, CREAM, CREAM, 0.1)
     else:
-        wall("render", a, b, low, z, CREAM)
+        wall("painted", a, b, low, z, CREAM)
 lid(podium_w, z)
 parapet(podium_w, z)
 
@@ -478,7 +478,7 @@ for a, b in ring(q):
     d, o = side(a, b)
     if np.linalg.norm(b - a) > 25:
         grid_front(a, b, low, top, conf["美寶樓"]["층수"], 3.3, 1.2, 1.0, FIN, MINT if o[0] < 0 else FIN, 0.16)
-        wall("render", a - o * 1.2, b - o * 1.2, top, top + 0.9, FIN)
+        wall("painted", a - o * 1.2, b - o * 1.2, top, top + 0.9, FIN)
     else:
         wall("painted", a, b, low, top + 0.9, (0.92, 0.90, 0.83))  # 1983년에 지은 깨끗한 벽
         for i in range(conf["美寶樓"]["층수"] + 1):
@@ -487,7 +487,7 @@ lid(q, top, "footway", (0.62, 0.61, 0.58))
 long = max(ring(q), key=lambda e: np.linalg.norm(e[1] - e[0]))
 d, o = side(*long)
 for s in (2.5, 11.0):  # 지붕 위의 긴 두 줄
-    slab("render", (*(long[0] - o * (s + 4.5) + d * 3), top), (*(d * 34), 0), (*(o * 4.0), 0), UP * 0.6, (0.6, 0.59, 0.56), True)
+    slab("painted", (*(long[0] - o * (s + 4.5) + d * 3), top), (*(d * 34), 0), (*(o * 4.0), 0), UP * 0.6, (0.6, 0.59, 0.56), True)
 plain_block(po["별채"], min(g(*a) for a, _ in ring(po["별채"])) - 0.6, max(g(*a) for a, _ in ring(po["별채"])) + conf["美寶樓"]["별채_층수"] * 3.3, (1.4, 1.32, 1.15))
 c = po["별채"].centroid
 t = max(g(*a) for a, _ in ring(po["별채"])) + conf["美寶樓"]["별채_층수"] * 3.3
@@ -499,7 +499,7 @@ for a, b in ring(q):
     if np.linalg.norm(b - a) > 15 and side(a, b)[1][1] < 0:
         grid_front(a, b, low, z, 2, 4.0, 1.5, 0.9, CREAM, CREAM)
     else:
-        wall("render", a, b, low, z, CREAM)
+        wall("painted", a, b, low, z, CREAM)
 lid(q, z)
 parapet(q, z)
 
@@ -665,7 +665,7 @@ def works(r):
             pole((*(tip - t), top + rise + 1.25), (*(tip + t), top + rise + 1.25), 0.12, FIN, "render")
     else:
         lid(shape, top)
-        parapet(shape, top, 0.7, tone)
+        parapet(shape, top, 0.7, tone, "render")
         m = np.array(shape.centroid.coords[0])
         for _ in range(max(1, int(shape.area / 90))):
             q = m + rng.uniform(-0.25, 0.25, 2) * math.sqrt(shape.area)
