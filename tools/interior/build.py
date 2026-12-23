@@ -529,8 +529,8 @@ KNOWN = {"D4-09": "이발소", "B97": "가게", "C4-02": "만두", "C4-11": "사
 cells = {r["칸"]: r["id"] for r in json.load(open("data/promote.json"))["건물"] if "칸" in r}
 fixed = {}
 for cell, use in KNOWN.items():
-    size = lambda i: homes[i]["room"].area if homes[i].get("free") else homes[i]["w"] * homes[i]["depth"]
-    able = [i for i, h in enumerate(homes) if h["house"] == cells.get(cell, cell) and size(i) >= NEEDS[use]]
+    roomy = lambda i: homes[i]["room"].area if homes[i].get("free") else homes[i]["w"] * homes[i]["depth"]
+    able = [i for i, h in enumerate(homes) if h["house"] == cells.get(cell, cell) and roomy(i) >= NEEDS[use]]
     if able:
         fixed[min(able, key=lambda i: homes[i]["level"])] = use
     else:
