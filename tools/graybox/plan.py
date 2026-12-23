@@ -55,12 +55,11 @@ LD={k:quad(k,-1.12,.05,-wide(k)/2,wide(k)/2).intersection(P[k].buffer(-.12,join_
 # 길 찾기 격자
 G=.25; X0,Y0=14.,58.; n=int(268/G); gx=X0+(np.arange(n)+.5)*G; gy=Y0+(np.arange(n)+.5)*G; XX,YY=np.meshgrid(gx,gy)
 pts=shapely.points(XX,YY); inner=unary_union([p.buffer(-.75) for p in P.values()]); wall=unary_union(list(P.values()))
-inn=shapely.contains(inner,pts); inw=shapely.contains(wall,pts); 
-def dist(gs):     # 가장 가까운 도형까지의 거리
-    gs=[g for q in gs for g in getattr(q,'geoms',[q])]; f=pts.ravel(); (i,_),d=shapely.STRtree(gs).query_nearest(f,all_matches=False,return_distance=True); o=np.zeros(f.size); o[i]=d; return o.reshape(pts.shape)
-clear=dist([allb])
-sh_obs=dist(SR.values())<.5; ctx=dist(CTX)<.6
-GRID=pts
+shapely.prepare(inner); shapely.prepare(wall); inn=shapely.contains(inner,pts); inw=shapely.contains(wall,pts); 
+def near(gs,r):     # 도형에서 r 안쪽인 칸
+    u=unary_union(list(gs)).buffer(r); shapely.prepare(u); return shapely.contains(u,pts)
+clear=~near([allb],.5); sh_obs=near(SR.values(),.5); ctx=near(CTX,.6)
+GRID=pts; NG=n      # 뒤에서 pts와 n을 다른 데 쓴다
 def path(s,goal,ground=False,only=None):
     only is None or shapely.prepare(only)
     cost=np.where(inn,1.,np.where(inw,5.,4.)); bad=sh_obs|ctx if only is None else sh_obs|~shapely.contains(only,GRID)      # only: 이 안으로만 지나간다
@@ -70,7 +69,7 @@ def path(s,goal,ground=False,only=None):
     while hq:
         d,c=heapq.heappop(hq)
         if d>D[c]: continue
-        if (t is None and clear[c]>.5) or c==t:
+        if (t is None and clear[c]) or c==t:
             o=[c]
             while c in pr: c=pr[c]; o.append(c)
             q=[(float(gx[j]),float(gy[i])) for i,j in o[::-1]]; q[0]=tuple(map(float,s))
@@ -79,7 +78,7 @@ def path(s,goal,ground=False,only=None):
         for di in(-1,0,1):
             for dj in(-1,0,1):
                 e=(c[0]+di,c[1]+dj)
-                if e==c or not(0<=e[0]<n and 0<=e[1]<n): continue
+                if e==c or not(0<=e[0]<NG and 0<=e[1]<NG): continue
                 if bad[e] and e!=t and math.dist((gx[e[1]],gy[e[0]]),s)>.4 and not(t and math.dist((gx[e[1]],gy[e[0]]),goal)<.4): continue
                 nd=d+math.hypot(di,dj)*cost[e]
                 if nd<D.get(e,1e9): D[e]=nd; pr[e]=c; heapq.heappush(hq,(nd,e))
@@ -148,7 +147,7 @@ def homes_of(k):
                 if nook: x=(w-1.06,w) if side else (0,1.06); room=room.difference(rectangle(o,d,n,*x,dp-1.13,dp-1.05)); xs=(w-1.06,w-.98) if side else (.98,1.06); room=room.difference(rectangle(o,d,n,*xs,dp-1.13,dp-.65))
                 holes+=[(room,z,top),(door,z,z+2.02)]; found.append({'house':k,'level':l,'z':z,'high':top,'room':room,'origin':o,'d':d,'n':n,'w':w,'depth':dp,'door':t,'nook':side if nook else -1})
         return found,holes
-wallz=unary_union([p.buffer(-.05) for p in P.values()])
+wallz=unary_union([p.buffer(-.05) for p in P.values()]); shapely.prepare(wallz)
 def door(k):           # 계단실에서 골목으로 완전히 나오는 지점까지의 길이
     L=LineString(GP[k]); s=np.arange(0,L.length,.1); i=[j for j,t in enumerate(s) if wallz.contains(L.interpolate(t))]; return L,min(L.length,s[max(i)]+.15 if i else .3)
 DR={k:door(k) for k in SH}; DG={k:g1(L.interpolate(e).coords[0]) for k,(L,e) in DR.items()}
@@ -158,6 +157,21 @@ def rise(z0): return max(abs(g-base(z0,g)[1])/max(.3,DR[k][1]-min(.65,DR[k][1]*.
 Z0=1.5     # 처음 구역에서 문 앞 경사가 가장 작았던 눈금. 넓힐 때마다 앞 구역의 층이 움직이지 않게 고정한다
 FL=lambda l:Z0+l*H
 BB={k:base(Z0,DG[k] if k in DG else g1(P[k].centroid.coords[0])) for k in P}; B0={k:v[0] for k,v in BB.items()}
+def eave(k):          # 문까지 가는 길이 계단이나 층계참 밑을 벗어나는 지점
+    L,e=DR[k]; o=unary_union([LD[k],SR[k]]); s=np.arange(0,e,.05); i=[t for t in s if o.distance(L.interpolate(t))<.36]; return max(i,default=0)
+FLAT={k:min(.65,DR[k][1]*.4) for k in SH}      # 층계참에서 평평하게 나가는 길이
+for k in SH:           # 새 건물은 머리 위 1.8m와 완만한 문앞 경사가 함께 되는 첫 층을 고른다
+    if k not in AUTO: continue
+    L,e=DR[k]; g=DG[k]; u=eave(k); best=None
+    for m in(base(Z0,g)[0]+1,base(Z0,g)[0]+2):
+        for t in np.arange(2.2,3.71,.1):
+            zf=Z0+m*H-t; r=g-zf
+            for s0 in sorted({min(.65,e*.4),min(max(.4,u),e-.3)}):
+                if s0<=0: continue
+                hd=t-.08-max(0,r*min(1,max(0,(u-s0)/(e-s0)))); sl=abs(r)/(e-s0); c=(max(0,1.85-hd)*20+max(0,sl-.9)*20+sl+max(0,t-3.2)*3+(m-base(Z0,g)[0]-1)*.3,m-1,zf,s0,hd,sl)
+                if best is None or c<best: best=c
+    BB[k]=(best[1],best[2]); B0[k]=best[1]; FLAT[k]=best[3]
+    if best[4]<1.75 or best[5]>1.15: print('입구가 불편한 곳',k,'머리',round(best[4],2),'경사',round(best[5],2),'길',round(e,2))
 BZ=lambda k,l:BB[k][1] if l==B0[k] else FL(l)      # 건물 k 의 l층 바닥 해발
 # 옥상: 고도 제한 아래로. 위층으로 이어진 묶음은 옥상도 같은 높이로 둔다
 TI={k:int((CAP-Z0)/H)-mix(int(k[1:])) for k in P}
@@ -170,10 +184,11 @@ for g,off in(('B08 B12 B11 B15 B18 B19 B14',1),('B27 B28 B35 B32 B36 B34 B29 B23
     for k in g.split(): TI[k]=int((CAP-Z0)/H)-off
 N={k:TI[k]-B0[k] for k in P}; LV={}
 for nm,_,bs in LINK: LV[nm]=max(B0[b] for b in bs if b in SH)+{'L3':3,'L6':3,'L8':6}.get(nm,2)
-print('눈금',round(Z0,2),'문앞 경사 최대',round(rise(Z0),2),'층수',min(N.values()),'~',max(N.values()),'연결 해발',{k:round(FL(v),1) for k,v in LV.items()})
+print('눈금',round(Z0,2),'문앞 경사 최대',round(max(abs(DG[k]-BB[k][1])/max(.3,DR[k][1]-FLAT[k]) for k in SH),2),'층수',min(N.values()),'~',max(N.values()),'연결 해발',{k:round(FL(v),1) for k,v in LV.items()})
 void={k:[] for k in P}; head=[]; HALL=[]; ENTER={}; bridges=[]; route=[]; ramps=[]     # void: (평면, 아래, 위)
+INS=unary_union([p.buffer(-.2) for p in P.values()])
 def body_door(L):
-    ins=unary_union([p.buffer(-.2) for p in P.values()]); out=L.difference(ins); body=L.buffer(.55,cap_style='square',join_style='mitre').intersection(ins)
+    ins=INS.intersection(L.buffer(1.2).envelope); out=L.difference(ins); body=L.buffer(.55,cap_style='square',join_style='mitre').intersection(ins)
     d=unary_union([g.buffer(.5,cap_style='flat').union(Point(g.coords[0]).buffer(.4)).union(Point(g.coords[-1]).buffer(.4)) for g in getattr(out,'geoms',[out]) if g.length>.01]) if not out.is_empty else Polygon()
     return body.union(d)
 def polys(g): return [p for p in getattr(g,'geoms',[g]) if p.geom_type=='Polygon' and p.area>=1e-5]
@@ -183,7 +198,7 @@ def cut(poly,z0,z1):
         if v.area>.01: void[k].append((v,z0,z1))
 from shapely.ops import substring
 for k in SH:           # 땅에서 계단실까지
-    w4=wide(k)/4; L,e=DR[k]; zf=BB[k][1]; r=DG[k]-zf; s0=min(.65,e*.4); ns=max(1,int(np.ceil((e-s0)/.3))); area=body_door(L)
+    w4=wide(k)/4; L,e=DR[k]; zf=BB[k][1]; r=DG[k]-zf; s0=FLAT[k]; ns=max(1,int(np.ceil((e-s0)/.3))); area=body_door(L)
     zat=lambda t:zf+r*min(1,max(0,(t-s0)/(e-s0)))
     over=unary_union([LD[k],SR[k]]).buffer(.13,join_style='mitre')     # 바로 위층의 층계참과 계단 밑. 문 높이로 뚫으면 위층 바닥까지 뚫린다
     cut(area.intersection(substring(L,0,s0).buffer(.56,cap_style='square',join_style='mitre')),zf,FL(B0[k]+1)-T); prof=[(0,zf)]
