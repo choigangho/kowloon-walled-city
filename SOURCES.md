@@ -23,6 +23,9 @@
 | 소품: 셔터, 마름모 철문, 가로 간판, 창 철창 | Kowloon Walled City 1991, Wikimedia Commons(드라이브 WM019, 같은 사진 fl_2680fdaa) | CC BY 2.0. 모양만 참고함 |
 | 소품: 세로·가로 간판, 오수관 / 난간, 창, 화분, 안테나 | Flickr 사진(드라이브 openverse/1_pre1994의 fl_7fd654cb / fl_a3224d4c. 작가는 openverse.csv) | CC BY 2.0. 모양만 참고함 |
 | 소품: 전선 다발, 철판 문, 파란 통 / 발코니 철창, 빨래 | Gwulo의 1989년 골목·발코니 사진(드라이브 GW17592 / GW17593) | 공개 라이선스 없음. 모양만 참고하고 옮겨 그리지 않음 |
+| 겉면 소품: 하트·아치 창살 발코니, 청록 창, 빨래, 셔터 | 미국 의회도서관 폴 루돌프 슬라이드 [pmru06590](https://www.loc.gov/item/2023677261/), [pmru06591](https://www.loc.gov/item/2023677262/), [pmru06592](https://www.loc.gov/item/2023677263/) | 공개가 제한될 수 있음. 모양만 참고하고 옮겨 그리지 않음 |
+| 겉면 소품: 널로 막은 창, 흰 격자창, 흰 철창 | Paul Rudolph, [Kowloon Walled City, Kowloon, China (Cropped)](https://commons.wikimedia.org/wiki/File:Kowloon_Walled_City,_Kowloon,_China_(Cropped).tif)(드라이브 WM020) | 퍼블릭 도메인. 모양만 참고함 |
+| 겉면 소품: 흰 골 철문, 접은 철문, 차양, 에어컨, 바람벽돌 | WM019(위와 같음) | CC BY 2.0. 모양만 참고함 |
 | 소품: 물 깡통, 머리 위 수도관, 전기 공급 | [City of Darkness, The City](https://cityofdarkness.co.uk/category/the_city), [Philip Steadman](https://www.philipsteadman.com/blog/city-of-darkness/) | 글만 참고함 |
 | 소품: 에어컨 크기 | [Toshiba 3/4마력 창문형](https://www.toshiba-lifestyle.com/hk-en/air-conditioner/residential/window-type/toshiba-3-4-hp-r32-inverter-window-type-air-conditioner-dehumidifying-and-cooling-only-series-rac-07g3cvg-hk) 높이 350, 폭 450mm | 현재 제품이라 1987년 크기는 추정 |
 | 실내 소품: 만두 작업장, 사탕 작업장 | 準建築人手札網站 Forgemind ArchiMedia, Flickr [點心工場](https://www.flickr.com/photos/44343967@N00/7243376884) / [食物製造工場](https://www.flickr.com/photos/44343967@N00/7243375954) | CC BY 2.0. 모양만 참고함 |

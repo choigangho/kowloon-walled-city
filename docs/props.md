@@ -1,6 +1,6 @@
 # 소품
 
-골목 소품은 아래에, 실내와 옥상 소품은 [맨 아래](#실내와-옥상-소품)에 있습니다.
+골목 소품은 아래에, 실내와 옥상 소품은 [여기](#실내와-옥상-소품), 사진대로 새로 만든 창·철창·발코니·문은 [맨 아래](#건물-겉면-소품)에 있습니다.
 
 3단계 대표 골목에서 쓸 소품 41종입니다. 모두 코드로 만든 모델이며 사진을 무늬로 쓰지 않았습니다.
 
@@ -48,3 +48,39 @@ PropKit.hose(self, PackedVector3Array([Vector3(0, 3.2, 0), Vector3(0, 3.1, -2), 
 - 폭 1.1m 복도에는 깊이 0.3m 이내인 `shoe_rack`, `slippers`, `cartons_folded`, `dustpan_mop`, `umbrella_hooks`, `laundry_across`가 맞습니다. `bicycle`, `rubbish_heap`은 1층 입구나 옥상에 어울립니다.
 - 근거는 사진 13종, 도면 33종, 기록 1종, 추정 6종입니다. **도면**은 『大図解 九龍城』 단면도에 그 물건이 있었다는 것만 확인하고 모양은 새로 만들었다는 뜻입니다. 그림을 옮겨 그리지 않았습니다.
 - 치수는 모두 추정입니다. 상표와 달력 글자는 지어냈습니다.
+
+## 건물 겉면 소품
+
+창, 철창, 발코니, 에어컨, 배관, 문이 한두 종씩 수천 번 되풀이되어 보여서, 철거 전 사진에 찍힌 서로 다른 물건을 53종 새로 만들었습니다. 색만 바꾼 것은 없습니다. 목록과 치수, 물건마다 본 사진은 [data/props_facade.csv](../data/props_facade.csv), 모델은 `tools/props/facade.py`가 만듭니다.
+
+![견본 벽](props_facade_wall.jpg)
+
+견본 벽(`game/props/sample/facade.tscn`)은 소품을 확인하려고 지어낸 배치입니다. 찍을 때는 `shots.gd -- 폴더 facade`를 씁니다.
+
+![겉면 소품 목록](props_facade.jpg)
+
+아래 소품은 기존 소품과 기준점이 같아 이름만 바꿔 놓을 수 있습니다. 크기가 조금씩 다르니 좁은 자리는 CSV의 폭과 깊이를 먼저 봅니다.
+
+| 기존 소품 | 바꿔 놓을 수 있는 새 소품 |
+| --- | --- |
+| `window_steel` | `win_cream`, `win_teal_open`, `win_board`, `win_rust`, `win_floral`, `win_lattice`, `win_louvre`, `win_ochre`, `win_ac` |
+| 새 자리 | `win_wide_teal`, `win_wide_board`, `vent_blocks`, `antenna_wall`, `box_red` |
+| `cage_window` | `cage_heart`, `cage_mesh`, `cage_lattice`, `cage_arch`, `cage_blue`, `cage_white`, `cage_shut`, `rack_plants` |
+| `ac_window` | `ac_slots`, `ac_brown`, `ac_cross` |
+| `pipe_soil` | `pipe_soil_wires`, `pipe_pair_slim`, `pipe_cross`, `pipe_soil_mended`, `cable_riser` |
+| `home_door_*` | `home_door_perf`, `home_door_teal`, `home_door_bars`, `home_door_planks` |
+| `home_open_*` | `home_open_perf`, `home_open_teal`, `home_open_bars`, `home_open_planks` |
+| `gate_slat` | `gate_white` |
+| `gate_scissor` | `gate_folded` |
+| `shutter` | `shutter_brown` |
+| `door_sheet` | `gate_leaf_dark` |
+| `cage_balcony` | `balcony_heart`, `balcony_arch`, `balcony_tarp`, `balcony_room` |
+| `railing` | `balcony_slab` |
+| `laundry_poles` | `rack_shirts`, `rack_bare` |
+| `awning_zinc` | `awning_stripe`, `awning_canvas`, `awning_long` |
+| `lamp_tube` | `lamp_tube_short` |
+
+- 배관 다섯 종은 한 층 높이(2.7m)라 위아래로 이어집니다. `pipe_cross`는 폭이 1.04m라 문과 창 옆에는 놓지 않습니다.
+- 바깥으로 연 창(`win_teal_open`, `win_ac`, `win_wide_*`)은 0.45~0.53m 튀어나옵니다. 사람이 지나는 골목에서는 머리 위에만 답니다.
+- 근거가 추정인 것은 고친 오수관과 집 문 네 가지(여닫은 모습까지 8종)입니다. 집 문은 사진에 찍힌 철문·창살·널을 집 문 크기에 맞춘 것입니다. 나머지 44종은 사진에서 모양을 확인했고, 치수는 모두 추정입니다.
+- LOC_pmru06590~06592와 WM020은 폴 루돌프의 슬라이드로, 찍은 해가 1960~1980년으로만 적혀 있고 어느 면인지도 모릅니다. 1987년의 특정 건물 모습이라는 뜻은 아닙니다.
