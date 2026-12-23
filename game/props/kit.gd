@@ -1,7 +1,7 @@
 class_name PropKit
 extends RefCounted
 ## 골목 소품을 놓고, 두 점 사이에 전선 다발과 호스를 늘어뜨린다.
-## 소품 목록과 치수는 data/props.csv, props_indoor.csv, props_facade.csv, props_rooms.csv, 모델은 tools/props 의 props.py, indoor.py, facade.py, rooms.py 가 만든다.
+## 소품 목록과 치수는 data/props.csv, props_indoor.csv, props_facade.csv, props_rooms.csv, props_south.csv, 모델은 tools/props 의 props.py, indoor.py, facade.py, rooms.py, south.py 가 만든다.
 
 const FOLDER := "res://props/"
 ## 몸이 부딪히는 소품. 벽에 얇게 붙은 것은 벽 충돌로 충분해 뺐다.
@@ -26,7 +26,9 @@ const SOLID := ["pipe_soil", "pipe_soil_branch", "pipe_bundle", "cage_balcony", 
 	"counter_wood", "drinks_cooler", "herb_jars", "bird_stand", "office_desk", "school_desk", "bench_wrap",
 	"sacks_plastic", "bench_candy_long", "roast_oven", "pig_rail", "sausage_rack", "sausage_stuffer", "steamer_stack",
 	"oven_brick", "dough_mixer", "press_wheel", "bench_metal", "spinning_frame", "yarn_shelf", "paper_winder",
-	"paper_stack", "bench_toys", "grinder_plastic"]
+	"paper_stack", "bench_toys", "grinder_plastic",
+	# 社公街와 大井街의 가게와 공장(data/props_south.csv)
+	"front_barber", "standpipe", "bench_rulers", "timber_lean", "bench_fish", "tank_hose", "candy_tins"]
 
 
 ## 벽에 붙는 소품은 원점이 벽면이고 +Z가 골목 쪽이다. yaw는 도 단위.
@@ -43,6 +45,8 @@ static func place(parent: Node3D, prop: String, at: Vector3, yaw := 0.0) -> Node
 		_lamp(node, Vector3(0, -0.05, 0.2), Color(0.80, 0.94, 1.0), 1.1, 5.0)
 	elif prop == "lamp_bulb":
 		_lamp(node, Vector3(0, -0.48, 0), Color(1.0, 0.70, 0.38), 0.8, 4.0)
+	elif prop == "front_barber":
+		_lamp(node, Vector3(-0.33, 1.95, 0.5), Color(0.88, 0.96, 1.0), 0.8, 4.0)
 	return node
 
 
