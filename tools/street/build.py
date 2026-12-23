@@ -735,24 +735,6 @@ for a, c, n in sides(shelf):
     upright("render", a, c, base, base + 4.4, n, CREAM)
 lid(shelf, base + 4.4)
 
-# 뒤의 깎은 비탈: 회색 시멘트를 뿌린 면에 가로 단과 물길(GW17591, GW22837). 자리와 높이는 추정
-crest = [(-70, 214), (0, 232), (50, 246), (84, 262), (104, 288)]
-back = LineString(crest)
-for k in range(4) if ours(50, 250) else ():
-    inner, outer = back.offset_curve(k * 8.5), back.offset_curve(k * 8.5 + 6.6)
-    level = lambda s, up: 22.0 + up * 7.6 * min(1.0, (1 - s) * 3.2)
-    rows = np.linspace(0, 1, 45)
-    for s, e in zip(rows, rows[1:]):
-        lo = [inner.interpolate(v, normalized=True).coords[0] for v in (s, e)]
-        hi = [outer.interpolate(v, normalized=True).coords[0] for v in (s, e)]
-        ledge = [back.offset_curve((k + 1) * 8.5).interpolate(v, normalized=True).coords[0] for v in (s, e)]
-        for (p, h0, q, h1, tone) in ((lo, k, hi, k + 1, 0.82), (hi, k + 1, ledge, k + 1, 1.0)):
-            pts = [(*p[0], level(s, h0)), (*p[1], level(e, h0)), (*q[1], level(e, h1)), (*q[0], level(s, h1))]
-            L = back.length
-            m = np.cross(np.array(pts[1]) - pts[0], np.array(pts[3]) - pts[0])
-            m = m if m[2] > 0 else -m
-            quad("render", pts, [(s * L, h0 * 9), (e * L, h0 * 9), (e * L, h0 * 9 + 9), (s * L, h0 * 9 + 9)], tuple(c * tone for c in (0.72, 0.70, 0.64)), normal=tuple(m / max(np.linalg.norm(m), 1e-6)))
-
 # --- 걷는 길 --------------------------------------------------------------------
 line3 = lambda q, low=0.0: [[round(x, 3), round(y, 3), round(g(x, y) - low, 3)] for x, y in q.segmentize(1.0).coords]
 walk = [line3(kerb_way.simplify(0.02))]
