@@ -14,6 +14,7 @@ W, H = 3.2, 2.6
 PLASTER, METAL, GLASS, CLOTH, LEAF, ZINC, DARK = range(7)
 FIX, WALL, PAINT, CLOTHES = range(4)  # 색 자리: 고정, 벽 색, 철물 색, 자리마다 다른 옷 색
 THIN = 0.03  # 이보다 가는 막대는 멀리서 물결무늬가 생기지 않게 따로 그린다(facade_bars.gdshader)
+BEHIND = 0.006  # 창의 뒤판은 벽면(z=0)보다 이만큼 앞에 둔다. 벽 뒤가 바로 방이라 안쪽으로 들어가면 방 안에서 보인다
 OUT = 0.92  # 발코니가 나온 길이(추정. 사진에서 층 높이의 1/3쯤)
 GREY, DIRTY, BLACK, RUST = (0.36, 0.35, 0.31), (0.20, 0.19, 0.17), (0.02, 0.022, 0.025), (0.22, 0.10, 0.05)
 WHITE = (1.0, 1.0, 1.0)
@@ -92,7 +93,8 @@ def casement(m, x0, x1, y0, y1, z, panes, grille=False):
     """강철 여닫이창. 몇 짝은 밖으로 열려 있다(WM019)"""
     r, t = m.rng, 0.022
     w = (x1 - x0) / panes
-    m.face([(x0, y0, z - 0.3), (x1, y0, z - 0.3), (x1, y1, z - 0.3), (x0, y1, z - 0.3)], [(x0, -y0), (x1, -y0), (x1, -y1), (x0, -y1)], DARK, FIX, BLACK)
+    dark, cloth, e = max(BEHIND, z - 0.3), max(2 * BEHIND, z - 0.06), 0.05  # 뒤판은 옆에서 들여다봐도 틈이 없게 조금 넓다
+    m.face([(x0 - e, y0 - e, dark), (x1 + e, y0 - e, dark), (x1 + e, y1 + e, dark), (x0 - e, y1 + e, dark)], [(x0, -y0), (x1, -y0), (x1, -y1), (x0, -y1)], DARK, FIX, BLACK)
     for a in (x0, x1):
         m.box(a - t, a + t, y0, y1, z - 0.02, z + 0.02, METAL, PAINT, skip="ktb")
     for a in (y0, y1, y0 + (y1 - y0) * 0.72):
@@ -102,7 +104,7 @@ def casement(m, x0, x1, y0, y1, z, panes, grille=False):
     for k in range(panes):
         a, b = x0 + w * k, x0 + w * (k + 1)
         if shown or r.random() < 0.25:  # 커튼
-            m.face([(a, y0, z - 0.06), (b, y0, z - 0.06), (b, y1, z - 0.06), (a, y1, z - 0.06)], [(a, 0), (b, 0), (b, 2), (a, 2)], CLOTH, FIX, tone)
+            m.face([(a, y0, cloth), (b, y0, cloth), (b, y1, cloth), (a, y1, cloth)], [(a, 0), (b, 0), (b, 2), (a, 2)], CLOTH, FIX, tone)
         opened = r.random() < 0.28 and not grille
         turn = r.uniform(0.7, 1.45) if opened else 0.0
         left = k % 2 == 0
@@ -176,6 +178,8 @@ def plant(m, x, y, z, size=0.3):
         o = np.array([x, y + 0.14, z]) + m.rng.uniform(-0.05, 0.05, 3)
         tip = o + d * l
         mid = o + d * l * 0.55
+        tip[2], mid[2] = max(tip[2], BEHIND), max(mid[2], BEHIND)  # 잎이 벽 속으로 들어가지 않게
+        s[2] = 0.0 if mid[2] < 0.06 else s[2]
         m.face([o, mid + s, tip, mid - s], [(0, 0), (1, 0), (1, 1), (0, 1)], LEAF, FIX, (0.07 * green, 0.15 * green, 0.035), (d[0] * 0.3, 0.7, 0.6))
 
 
