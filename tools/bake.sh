@@ -7,9 +7,9 @@ step() { local t=$SECONDS; "$@"; echo "== $* $((SECONDS - t))초"; }
 alleys() {  # 골목 구역은 서로 기다릴 필요가 없어 두 곳씩 함께 굽는다. 15GB 메모리에서 셋 이상은 모자라 멈춘다
   python3 -c 'import json; print(*json.load(open("data/alley.json")), sep="\0", end="\0")' | xargs -0 -P2 -n1 python3 tools/alley/build.py
 }
-for s in graybox/plan facade/build; do step python3 "tools/$s.py"; done
+step python3 tools/graybox/plan.py
 step alleys
-for s in interior/build roof/build yamen/build yamen/temple yamen/shrine yamen/shrine_west street/build; do step python3 "tools/$s.py"; done
+for s in interior/build roof/build yamen/build yamen/temple yamen/shrine yamen/shrine_west facade/build street/build; do step python3 "tools/$s.py"; done
 for s in tools/around/*.py; do  # 주변 동네. land.py는 함께 쓰는 땅 높이라 따로 굽지 않는다
   if [ -e "$s" ] && [ "$s" != tools/around/land.py ]; then step python3 "$s"; fi
 done

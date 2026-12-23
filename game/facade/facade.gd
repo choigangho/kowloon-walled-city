@@ -43,41 +43,52 @@ func _ready() -> void:
 
 
 func _meshes(parts: Array) -> Array[ArrayMesh]:
-	var material := ShaderMaterial.new()
-	material.shader = load("res://facade/facade.gdshader")
-	for key: String in ["plaster", "plaster_n", "zinc", "rust"]:
-		material.set_shader_parameter(key, load("res://props/tex/%s.jpg" % key))
-	material.set_shader_parameter("grime", load("res://alley/grime.png"))
+	var materials: Array[ShaderMaterial] = []
+	for shader: String in ["facade", "facade_bars"]:  # 가는 쇠막대는 두 번째 면에 따로 그린다
+		var material := ShaderMaterial.new()
+		material.shader = load("res://facade/%s.gdshader" % shader)
+		for key: String in ["plaster", "plaster_n", "zinc", "rust"]:
+			material.set_shader_parameter(key, load("res://props/tex/%s.jpg" % key))
+		material.set_shader_parameter("grime", load("res://alley/grime.png"))
+		materials.append(material)
 	var file := FileAccess.open("res://data/facade_mesh.bin", FileAccess.READ)
 	var result: Array[ArrayMesh] = []
 	for part: Dictionary in parts:
-		var arrays := []
-		arrays.resize(Mesh.ARRAY_MAX)
-		var points := PackedVector3Array()
-		var normals := PackedVector3Array()
-		var uvs := PackedVector2Array()
-		var kinds := PackedVector2Array()
-		var colors := PackedColorArray()
-		var bytes := file.get_buffer(int(part.vertices) * FLOATS * 2)
-		for i in int(part.vertices):
-			var f := func(k: int) -> float: return bytes.decode_half((i * FLOATS + k) * 2)
-			points.append(Vector3(f.call(0), f.call(1), f.call(2)))
-			normals.append(Vector3(f.call(3), f.call(4), f.call(5)))
-			uvs.append(Vector2(f.call(6), f.call(7)))
-			colors.append(Color(f.call(8), f.call(9), f.call(10)))
-			kinds.append(Vector2(f.call(11), f.call(12)))
-		var order := PackedInt32Array()
-		bytes = file.get_buffer(int(part.indices) * 2)
-		for i in int(part.indices):
-			order.append(bytes.decode_u16(i * 2))
-		arrays[Mesh.ARRAY_VERTEX] = points
-		arrays[Mesh.ARRAY_NORMAL] = normals
-		arrays[Mesh.ARRAY_TEX_UV] = uvs
-		arrays[Mesh.ARRAY_TEX_UV2] = kinds
-		arrays[Mesh.ARRAY_COLOR] = colors
-		arrays[Mesh.ARRAY_INDEX] = order
 		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		mesh.surface_set_material(0, material)
+		for k in part.surfaces.size():
+			var size: Array = part.surfaces[k]
+			if size[1] == 0:
+				continue
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _arrays(file, int(size[0]), int(size[1])))
+			mesh.surface_set_material(mesh.get_surface_count() - 1, materials[k])
 		result.append(mesh)
 	return result
+
+
+func _arrays(file: FileAccess, vertices: int, indices: int) -> Array:
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var kinds := PackedVector2Array()
+	var colors := PackedColorArray()
+	var bytes := file.get_buffer(vertices * FLOATS * 2)
+	for i in vertices:
+		var f := func(k: int) -> float: return bytes.decode_half((i * FLOATS + k) * 2)
+		points.append(Vector3(f.call(0), f.call(1), f.call(2)))
+		normals.append(Vector3(f.call(3), f.call(4), f.call(5)))
+		uvs.append(Vector2(f.call(6), f.call(7)))
+		colors.append(Color(f.call(8), f.call(9), f.call(10)))
+		kinds.append(Vector2(f.call(11), f.call(12)))
+	var order := PackedInt32Array()
+	bytes = file.get_buffer(indices * 2)
+	for i in indices:
+		order.append(bytes.decode_u16(i * 2))
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_TEX_UV2] = kinds
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = order
+	return arrays

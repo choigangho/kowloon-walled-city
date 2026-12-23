@@ -4,7 +4,7 @@
 생김새의 근거는 docs/facade.md 에 있다. 종류 글자:
 C 철창 발코니, P 아래를 막은 발코니, E 내밀어 막은 방, A 아치 발코니, W 벽의 여닫이창, S 작은 창,
 B 창 없는 벽, V 구멍 벽돌 계단실, T 트인 계단실, M 함석과 판자로 막은 칸, L 옥상 처마
-꼭짓점 색은 바탕색, UV2는 (재질, 칠하는 색 자리)다.
+꼭짓점 색은 바탕색, UV2는 (재질, 칠하는 색 자리)다. 가는 쇠막대는 따로 모으고 색 자리에 굵기의 10배를 더해 둔다.
 """
 import math
 
@@ -13,6 +13,7 @@ import numpy as np
 W, H = 3.2, 2.6
 PLASTER, METAL, GLASS, CLOTH, LEAF, ZINC, DARK = range(7)
 FIX, WALL, PAINT, CLOTHES = range(4)  # 색 자리: 고정, 벽 색, 철물 색, 자리마다 다른 옷 색
+THIN = 0.03  # 이보다 가는 막대는 멀리서 물결무늬가 생기지 않게 따로 그린다(facade_bars.gdshader)
 OUT = 0.92  # 발코니가 나온 길이(추정. 사진에서 층 높이의 1/3쯤)
 GREY, DIRTY, BLACK, RUST = (0.36, 0.35, 0.31), (0.20, 0.19, 0.17), (0.02, 0.022, 0.025), (0.22, 0.10, 0.05)
 WHITE = (1.0, 1.0, 1.0)
@@ -21,6 +22,7 @@ WHITE = (1.0, 1.0, 1.0)
 class Part:
     def __init__(self, seed):
         self.v, self.i, self.rng = [], [], np.random.default_rng(seed)
+        self.bar_v, self.bar_i = [], []
 
     def face(self, points, uv, mat, slot=FIX, color=WHITE, normal=None):
         """points는 바깥에서 볼 때 반시계 방향인 볼록한 면"""
@@ -51,15 +53,17 @@ class Part:
         d = (b - a) / (np.linalg.norm(b - a) or 1)
         s = np.cross(d, (0, 1, 0) if abs(d[1]) < 0.9 else (1, 0, 0))
         s /= np.linalg.norm(s)
-        u, b0 = np.cross(d, s), len(self.v)
+        thin = r <= THIN
+        v, i, slot = (self.bar_v, self.bar_i, slot + r * 10) if thin else (self.v, self.i, slot)
+        u, b0 = np.cross(d, s), len(v)
         for k in range(sides):
             t = 2 * math.pi * k / sides + math.pi / 4
             n = s * math.cos(t) + u * math.sin(t)
             for q in (a, b):
-                self.v.append((*(q + n * r), *n, 0.02 * k, float(q.sum()), *color, mat, slot))
+                v.append((*(q + n * r), *n, 0.02 * k, float(q.sum()), *color, mat, slot))
         for k in range(sides):
             p, q = b0 + 2 * k, b0 + 2 * ((k + 1) % sides)
-            self.i += [p, p + 1, q, q, p + 1, q + 1]
+            i += [p, p + 1, q, q, p + 1, q + 1]
 
     def path(self, points, r=0.006, **k):
         for a, b in zip(points, points[1:]):
@@ -401,7 +405,7 @@ def blank(m, k):
     wall_with_holes(m, [], 0.10)
     sides(m, 0.10)
     m.box(-W / 2, W / 2, -0.03, 0.05, 0, 0.13, PLASTER, WALL, (0.7, 0.68, 0.64), "k")
-    for x in (-0.6, 0.1, 0.5)[: k + 1]:
+    for x in (-0.6, 0.1, 0.5)[:k]:
         m.rod((x, 0, 0.17), (x, H, 0.17), 0.05, METAL, FIX, DIRTY, 6)
 
 
@@ -468,20 +472,20 @@ def lid(m, k):
 
 
 KINDS = {"C": (cage, 16), "P": (parapet, 12), "E": (enclosed, 12), "A": (arches, 3), "W": (windows, 15), "S": (small, 12),
-         "B": (blank, 3), "V": (vents, 1), "T": (stairs, 4), "M": (patch, 5), "L": (lid, 3)}
+         "B": (blank, 4), "V": (vents, 1), "T": (stairs, 4), "M": (patch, 5), "L": (lid, 3)}
 
 
 def build():
-    """(이름, 번호) → 꼭짓점(N,13)과 번호 목록"""
+    """(이름, 번호) → 꼭짓점(N,13)과 번호 목록, 가는 막대의 꼭짓점과 번호 목록"""
     out = {}
     for name, (make, count) in KINDS.items():
         for k in range(count):
             m = Part(ord(name) * 100 + k)
             make(m, k)
-            out[name, k] = (np.array(m.v, "<f4"), np.array(m.i, "<i4"))
+            out[name, k] = (np.array(m.v, "<f4"), np.array(m.i, "<i4"), np.array(m.bar_v, "<f4").reshape(-1, 13), np.array(m.bar_i, "<i4"))
     return out
 
 
 if __name__ == "__main__":
-    for key, (v, i) in build().items():
-        print(key, len(v), len(i) // 3)
+    for key, (v, i, bar_v, bar_i) in build().items():
+        print(key, len(v), len(i) // 3, len(bar_v), len(bar_i) // 3)
