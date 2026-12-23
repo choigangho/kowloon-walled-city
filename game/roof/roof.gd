@@ -4,16 +4,23 @@ extends Node3D
 
 const FLOATS := 11
 
+static var ladders: Array[Dictionary] = []  # 오르내릴 수 있는 사다리: 벽 밑 자리, 높이, 벽에서 나오는 방향
+
 var data: Dictionary
 
 
 func _ready() -> void:
 	data = JSON.parse_string(FileAccess.get_file_as_string("res://data/roof.json"))
+	ladders.clear()
+	for l: Array in data.get("ladders", []):
+		ladders.append({"foot": Vector3(l[0], l[1], l[2]), "high": l[3], "out": Vector3(l[4], 0, l[5])})
 	_surfaces()
 	for item: Dictionary in data.props:
 		var node := PropKit.place(self, item.prop, _v(item.at), item.yaw)
 		if item.has("tall"):
 			node.scale.y = item.tall
+		if item.has("long"):  # 틈의 길이에 맞춘 널
+			node.scale.z = item.long
 	for i in data.cables.size():
 		var c: Array = data.cables[i]
 		PropKit.cables(self, _v(c[0]), _v(c[1]), int(c[2]), c[3], c[4], i + 1)
@@ -65,7 +72,10 @@ func _surfaces() -> void:
 	cloth.roughness = 0.95
 	cloth.backlight_enabled = true
 	cloth.backlight = Color(0.12, 0.12, 0.12)
-	var materials := {"cement": plain("roof"), "sheet": sheet("zinc", false), "wood": sheet("wood", true), "cloth": cloth}
+	var materials := {"cement": plain("roof"), "sheet": sheet("zinc", false), "wood": sheet("wood", true), "cloth": cloth, "tin": sheet("zinc", false)}
+	materials.tin.set_shader_parameter("gain", 8.0)  # 항공사진에서 읽은 지붕 색. 햇빛에 바랜 밝은 함석
+	materials.tin.set_shader_parameter("worn", 0.4)
+	materials.tin.set_shader_parameter("even", 0.65)
 	for part: Dictionary in data.parts:
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)

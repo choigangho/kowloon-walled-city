@@ -4,6 +4,7 @@ extends CharacterBody3D
 const WALK := 2.2
 const RUN := 4.5
 const LEDGE := 0.25  # 걸어서 넘는 턱의 높이
+const CLIMB := 1.6  # 사다리를 오르내리는 빠르기
 const START := Vector3(9.4, 15.06, -9.0)
 
 var camera := Camera3D.new()
@@ -59,6 +60,8 @@ func _physics_process(delta: float) -> void:
 
 
 func step(flat: Vector3, delta: float) -> void:
+	if _on_ladder(flat):
+		return
 	velocity.x = flat.x
 	velocity.z = flat.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - 9.8 * delta
@@ -85,3 +88,24 @@ func _climb(before: Vector3, wish: Vector3) -> void:
 	position = raised
 	move_and_collide(Vector3.UP * minf(0.0, top + 0.01 - raised.y))
 	move_and_collide(wish)
+
+
+## 사다리 앞에서 벽 쪽으로 걸으면 오르고, 반대로 걸으면 내려온다. 멈추면 그 자리에 매달린다.
+func _on_ladder(flat: Vector3) -> bool:
+	for l: Dictionary in Roof.ladders:
+		var from: Vector3 = position - l.foot
+		var out := from.dot(l.out)
+		var side: Vector3 = (l.out as Vector3).cross(Vector3.UP)
+		if absf(from.dot(side)) > 0.4 or out < -0.3 or out > 0.6 or from.y < -0.1 or from.y > l.high + 0.15:
+			continue
+		var push := -flat.dot(l.out)
+		if from.y < 0.1 and push <= flat.length() * 0.5 or out < 0.0 and push == 0.0:
+			return false  # 아래 바닥이나 위 옥상에 서 있다
+		if push > 0.0 and from.y >= l.high + 0.02 or push < 0.0 and out < 0.25:
+			velocity = Vector3(flat.x, 0, flat.z)  # 난간 사이를 지난다
+		else:
+			var hold: Vector3 = l.out * (0.27 - out) * 5.0 - side * from.dot(side) * 5.0
+			velocity = hold + Vector3.UP * CLIMB * signf(push)
+		move_and_slide()
+		return true
+	return false
