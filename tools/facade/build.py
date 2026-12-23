@@ -74,10 +74,21 @@ def seeded(key):
     return np.random.default_rng(sum((i + 3) * ord(c) * 37 for i, c in enumerate(key)))
 
 
+REACH = {k: 0.95 for k in OUT} | {"W": 0.45}  # 칸이 벽에서 나오는 길이
+
+
+def hits(a, u, v, z0, reach):
+    (x, y), (dx, dy) = a
+    q = Polygon([(x + dx * s + dy * o, y + dy * s - dx * o) for s, o in ((u, 0.05), (v, 0.05), (v, reach), (u, reach))])
+    return any(B[names[j]]["top"] > z0 + 0.5 and rooms_in[j].intersection(q).area > 0.01 for j in solid.query(q, "intersects"))
+
+
 def put(kind, color, wall, a, u, v, z0, h, rng, k=None):
     """벽 a→의 u~v 구간, 바닥 해발 z0, 높이 h 에 칸 하나"""
     count = modules.KINDS[kind][1]
     k = int(rng.integers(count)) if k is None else k
+    if REACH.get(kind) and hits(a, u, v, z0, REACH[kind]):  # 모서리에서 옆 건물 방 안으로 들어가는 칸은 민벽으로 바꾼다
+        kind, color, k = "B", wall, 0
     paint = color
     if kind in "WESBVAM":  # 이 칸들의 글자는 벽 색이고 창틀 색은 따로 고른다
         wall, paint = color, str(rng.choice(list("gtkbn"), p=[0.34, 0.22, 0.2, 0.12, 0.12]))
@@ -134,6 +145,8 @@ def invented(k, rng, rows, bay, style):
 
 names = list(B)
 shapes = STRtree([B[k]["poly"] for k in names])
+rooms_in = [B[k]["poly"].buffer(-0.12) for k in names]
+solid = STRtree(rooms_in)
 routes = json.load(open("game/data/route.json"))["routes"]
 lanes = STRtree([LineString([p[:2] for p in r["pts"]]) for r in routes if r["kind"] == "alley"])
 passes = [(a, b) for r in routes if r["kind"] in ("stair", "link", "hall") or r["kind"] == "roof" and r["b"].endswith("사다리") for a, b in zip(r["pts"], r["pts"][1:])]  # 벽을 지나는 문, 다리, 복도와 옥상 사다리
