@@ -23,6 +23,7 @@ func _ready() -> void:
 	camera.position.y = 1.52
 	camera.fov = 78
 	camera.near = 0.04
+	camera.far = 16000.0  # 먼 산과 바다까지
 	add_child(camera)
 	lamp.spot_range = 14.0
 	lamp.spot_angle = 68.0
