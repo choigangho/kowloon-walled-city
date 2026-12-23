@@ -56,6 +56,7 @@ Godot 4.8에서 `game/project.godot`을 열고 F5를 누릅니다. WASD로 걷�
 - `data/facade.csv`: 사진을 보고 옮겨 적은 바깥 외벽 1,015칸의 창, 발코니, 색과 근거. 설명은 [docs/facade.md](docs/facade.md)
 - `data/ground_points.csv`, `data/ground_buildings.csv`: 1961년 표고점과 건물별 땅 높이·층수 상한
 - `data/props.csv`: 골목 소품 44종의 크기와 근거. 설명은 [docs/props.md](docs/props.md)
+- [docs/surfaces.md](docs/surfaces.md): 벽, 바닥, 천장 재질 18종과 본 사진. 그림은 `python3 tools/surface/textures.py`로 다시 그림
 - `data/props_indoor.csv`: 계단실, 집 안, 공장, 가게, 옥상 소품 53종의 크기와 근거
 - `data/props_facade.csv`: 사진대로 새로 만든 창, 철창, 발코니, 에어컨, 배관, 문 53종의 크기와 근거
 - `data/props_rooms.csv`: 집, 가게, 작은 공장 안 소품 둘째 묶음 71종의 크기와 근거
