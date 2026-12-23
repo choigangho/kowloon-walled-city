@@ -18,7 +18,7 @@ from shapely.ops import unary_union
 
 sys.path[:0] = ["tools/around", "tools/yamen"]
 import shapes  # noqa: E402
-from land import HULL, given  # noqa: E402
+from land import given  # noqa: E402
 from land import g as near_ground  # noqa: E402
 
 rng = np.random.default_rng(1987)
@@ -26,7 +26,7 @@ conf = json.load(open("data/around/far.json"))
 dem = dict(np.load("data/around/far_dem.npz"))
 SEA, FLOOR, HALF = 1.3, 2.75, 10000  # 바다 높이, 한 층, 바닥 그림이 덮는 반지름
 HOLE = (-360, -330, 660, 570)  # 이 안은 동네와 맞붙으므로 land.g에 맞춰 따로 만든다
-gone = unary_union([given(), HULL.buffer(22)]).buffer(0)
+gone = unary_union([given(), box(-60, -20, 340, 345)]).buffer(0)  # 네모는 street/build.py가 만드는 성채 둘레(area)
 shapely.prepare(gone)
 rough_gone = gone.simplify(3)  # 거리만 잴 때
 
@@ -164,7 +164,7 @@ def unit(deg):
     return np.array([math.cos(math.radians(deg)), math.sin(math.radians(deg))])
 
 
-COLORS = {"cement": (0.47, 0.45, 0.40), "white": (0.74, 0.73, 0.69), "cream": (0.66, 0.60, 0.48), "pink": (0.66, 0.54, 0.47), "pastel": (0.62, 0.61, 0.53), "grey": (0.45, 0.46, 0.45), "redtop": (0.66, 0.58, 0.48), "office": (0.62, 0.61, 0.58), "glass": (0.40, 0.45, 0.47), "gold": (0.52, 0.42, 0.24)}
+COLORS = {"cement": (0.46, 0.42, 0.35), "white": (0.72, 0.69, 0.62), "cream": (0.62, 0.52, 0.37), "pink": (0.60, 0.51, 0.42), "pastel": (0.62, 0.61, 0.53), "grey": (0.45, 0.46, 0.45), "redtop": (0.66, 0.58, 0.48), "office": (0.62, 0.61, 0.58), "glass": (0.40, 0.45, 0.47), "gold": (0.52, 0.42, 0.24)}
 
 
 def shade(name, by=0.06):
@@ -253,7 +253,7 @@ STYLE = {  # 필지 앞너비, 깊이, 길 폭, 재질
     "tenement": ((9, 24), 15, 12, "far_low"), "flat": ((16, 34), 16, 14, "far_low"), "villa": ((13, 19), 12, 14, "far_low"), "factory": ((28, 62), 34, 15, "far_ribbon"),
     "hut": ((14, 34), 7, 5, "far_plain"), "shanty": ((4, 9), 5, 1.5, "far_plain"), "estate": ((55, 95), 15, 46, "far_slab"), "office": ((28, 48), 30, 16, "far_glass"), "tower": ((22, 32), 24, 30, "far_tower"),
 }
-TINT = [(0.55, 0.52, 0.46), (0.60, 0.58, 0.53), (0.50, 0.50, 0.47), (0.62, 0.55, 0.45), (0.52, 0.55, 0.52), (0.57, 0.48, 0.42), (0.66, 0.64, 0.59), (0.44, 0.43, 0.40)]
+TINT = [(0.44, 0.41, 0.35), (0.50, 0.47, 0.41), (0.39, 0.38, 0.34), (0.52, 0.44, 0.33), (0.41, 0.43, 0.39), (0.47, 0.38, 0.32), (0.58, 0.55, 0.49), (0.33, 0.32, 0.29)]
 RUST = [(0.36, 0.27, 0.21), (0.46, 0.44, 0.41), (0.30, 0.31, 0.31), (0.42, 0.33, 0.25), (0.28, 0.35, 0.33), (0.55, 0.52, 0.47)]
 taken_tree = shapely.STRtree(taken)
 roads = unary_union([LineString(line).buffer(width / 2 + 4) for width, line in conf["큰길"]])
@@ -295,6 +295,8 @@ for area in conf["구역"]:
             if hi - lo > (7 if kind == "shanty" else 12):
                 continue
             floors = int(rng.integers(area["층"][0], area["층"][1] + 1))
+            if kind in ("tenement", "flat") and floors >= 7 and rng.random() < 0.07:  # 드문드문 솟은 새 건물
+                floors += int(rng.integers(4, 12))
             storey = {"factory": 3.9, "office": 3.5, "hut": 3.2, "shanty": 2.6}.get(kind, 2.9)
             color = np.array(RUST[rng.integers(len(RUST))] if kind in ("shanty", "hut") else TINT[rng.integers(len(TINT))]) * rng.uniform(0.88, 1.12)
             top = hi + floors * storey
@@ -347,9 +349,17 @@ terrain(*near[:4], 30, HOLE, edge_fit)
 wide = dem["wide_box"]
 terrain(*wide[:4], 90, near[:4], lambda X, Y: np.maximum(grid("wide", X, Y), 3.6))
 shapes.setup({"원점": [0, 0], "동쪽_방향": [1, 0]})
-shapes.lawn(box(*HOLE).difference(gone.buffer(-0.3)), height, "far_land", 15.0)
+shapes.lawn(box(HOLE[0] - 6, HOLE[1] - 6, HOLE[2] + 6, HOLE[3] + 6).difference(gone.buffer(-0.3)), lambda x, y: height(x, y) - 0.03, "far_land", 15.0)
 seam = np.array(shapes.parts.pop("far_land"))
 bag["far_land"].append(seam)
+hem = [np.array(q.coords) for q in (lambda b: getattr(b, "geoms", [b]))(gone.buffer(0.1).intersection(box(*HOLE)).boundary.segmentize(7.5))]
+hem.append(np.array(box(*HOLE).exterior.segmentize(7.5).coords))
+for line in hem:  # 이음매마다 아래로 4m 내린 치마. 높이가 조금 달라도 바다가 비치지 않는다
+    tall = np.array([height(*q) for q in line]) - 0.02
+    a, b = np.c_[line, tall], np.c_[line, tall - 4]
+    t = np.concatenate([np.stack([a[:-1], b[:-1], b[1:]], 1), np.stack([a[:-1], b[1:], a[1:]], 1)])
+    t = np.concatenate([t, t[:, ::-1]])
+    add("far_land", t, t[..., :2], (1, 1, 1), np.broadcast_to(np.array([0, 0, 1.0]), t.shape))
 r = HALF * 1.6
 add("far_sea", [[(-r, -r, SEA), (r, -r, SEA), (r, r, SEA)], [(-r, -r, SEA), (r, r, SEA), (-r, r, SEA)]], np.zeros((2, 3, 2)), (1, 1, 1))
 
@@ -357,12 +367,12 @@ add("far_sea", [[(-r, -r, SEA), (r, -r, SEA), (r, r, SEA)], [(-r, -r, SEA), (r, 
 trees = []
 for p in conf["숲"]:
     wood = Polygon(p).buffer(0)
-    n = int(min(wood.area / 70, 2600))
+    n = int(min(wood.area / 55, 3600))
     x0, y0, x1, y1 = wood.bounds
     trees += [q for q in np.c_[rng.uniform(x0, x1, n), rng.uniform(y0, y1, n)] if wood.contains(Point(q))]
 for p in conf["풀밭"][:4]:  # 운동장과 공원 가장자리의 나무
     ring = Polygon(p).exterior
-    trees += [np.array(ring.interpolate(s).coords[0]) + rng.normal(0, 2.5, 2) for s in np.arange(0, ring.length, 7)]
+    trees += [np.array(ring.interpolate(s).coords[0]) + rng.normal(0, 5, 2) for s in np.arange(0, ring.length, 3.2)]
 for area in conf["구역"]:
     if area["모양"] in ("villa", "estate", "flat") and np.linalg.norm(np.mean(area["둘레"], 0)) < 1900 or area["모양"] == "shanty":
         wood = Polygon(area["둘레"]).buffer(0)
@@ -373,7 +383,7 @@ planted = []
 for q in trees:
     if gone.contains(Point(q)) or len(taken_tree.query(Point(q), "intersects")):
         continue
-    s = rng.uniform(3.2, 6.5)
+    s = 2.4 + 5.2 * rng.random() ** 1.8
     planted.append((*world(np.array([*q, height(*q) + s * 0.6])), s, s * rng.uniform(0.7, 1.0), rng.uniform(0, 360), rng.uniform(0.75, 1.3)))
 print("나무", len(planted))
 

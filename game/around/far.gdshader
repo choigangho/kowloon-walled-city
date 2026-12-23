@@ -7,7 +7,7 @@ uniform int kind = 0;  // 0 칠한 면, 1 지붕, 2 판상 아파트, 3 탑상 �
 uniform sampler2D land_map : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec3 haze_color : source_color = vec3(0.735, 0.765, 0.775);
 uniform float haze_near = 0.0009;  // 가까운 동네의 안개(alley.gd)와 이어지는 값
-uniform float haze_reach = 480.0;
+uniform float haze_reach = 380.0;
 uniform float haze_far = 0.000055;
 
 varying vec3 spot;
@@ -47,7 +47,7 @@ void fragment() {
 	float fade;
 	if (kind >= 2 && kind <= 6) {
 		float up = UV.y, lit = 0.0, glass = 0.0;
-		vec3 dark = vec3(0.10, 0.11, 0.115);
+		vec3 dark = vec3(0.055, 0.055, 0.055);
 		if (kind == 2) {  // 층마다 긴 복도나 발코니, 칸막이
 			cell = floor(vec2(UV.x / 3.4, up / 2.75));
 			fade = clamp(1.4 - max(w.x / 3.4, w.y / 2.75) * 1.5, 0.0, 1.0);
@@ -103,10 +103,10 @@ void fragment() {
 		vec2 at = spot.xz;
 		float wave = cloud(at * 0.012) * 0.6 + cloud(at * 0.10) * 0.4 * clamp(1.2 - fwidth(at.x) * 0.05, 0.0, 1.0);
 		float look = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
-		color = mix(vec3(0.055, 0.095, 0.095), vec3(0.42, 0.47, 0.48), pow(1.0 - look, 3.5)) * (0.86 + 0.28 * wave);
+		color = mix(vec3(0.055, 0.095, 0.095), vec3(0.34, 0.39, 0.40), pow(1.0 - look, 3.5)) * (0.86 + 0.28 * wave);
 		rough = 0.65;
 	} else if (kind == 9) {
-		color = vec3(0.105, 0.145, 0.055) * COLOR.r * 1.3 * (0.6 + 0.8 * cloud(spot.xz * 0.6 + spot.y * 0.4));
+		color = vec3(0.060, 0.086, 0.034) * COLOR.r * 1.3 * (0.6 + 0.8 * cloud(spot.xz * 0.6 + spot.y * 0.4));
 	}
 	ALBEDO = color;
 	ROUGHNESS = rough;
