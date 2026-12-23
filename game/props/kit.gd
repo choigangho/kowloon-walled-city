@@ -1,7 +1,7 @@
 class_name PropKit
 extends RefCounted
 ## 골목 소품을 놓고, 두 점 사이에 전선 다발과 호스를 늘어뜨린다.
-## 소품 목록과 치수는 data/props.csv, props_indoor.csv, props_facade.csv, props_rooms.csv, props_south.csv, props_roof.csv, 모델은 tools/props 의 props.py, indoor.py, facade.py, rooms.py, south.py, roof.py 가 만든다.
+## 소품 목록과 치수는 data/props.csv, props_indoor.csv, props_facade.csv, props_rooms.csv, props_south.csv, props_roof.csv, props_variety.csv, 모델은 tools/props 의 props.py, indoor.py, facade.py, rooms.py, south.py, roof.py, variety.py 가 만든다.
 
 const FOLDER := "res://props/"
 ## 몸이 부딪히는 소품. 벽에 얇게 붙은 것은 벽 충돌로 충분해 뺐다.
@@ -31,7 +31,15 @@ const SOLID := ["pipe_soil", "pipe_soil_branch", "pipe_bundle", "cage_balcony", 
 	"front_barber", "standpipe", "bench_rulers", "timber_lean", "bench_fish", "tank_hose", "candy_tins",
 	# 옥상(data/props_roof.csv)
 	"antenna_mast", "tank_brick", "tank_stand", "tank_drums", "poles_laundry", "poles_pile", "planter_long",
-	"junk_furniture", "junk_bags", "junk_rubble"]
+	"junk_furniture", "junk_bags", "junk_rubble",
+	# 종류를 늘린 셋째 묶음(data/props_variety.csv)
+	"pipe_soil_offset", "pipe_soil_vent", "pipe_soil_twin", "pipe_soil_trap", "pipe_soil_pvc", "pipe_soil_boxed",
+	"pipe_soil_clamped", "pipe_rain", "pipe_water_maze", "pipe_lagged", "gate_grille", "gate_glazed", "gate_tin",
+	"gate_accordion", "door_half", "door_riveted", "door_curtained", "shutter_mesh", "shutter_boards",
+	"home_door_louvre", "home_door_mesh", "home_door_diamond", "home_door_glass", "home_door_patched", "stools_stacked",
+	"pails_stacked", "crates_bottles", "tins_oil", "gas_pair", "stove_coal", "sink_lane", "sink_stone", "foam_planters",
+	"planter_drum", "trolley_sack", "drum_cable", "lumber_lean", "pipes_lean", "bench_plank", "chair_mended",
+	"basket_coal", "trays_bread", "mop_bucket", "bags_market", "tray_fish", "signboard_a", "fan_broken"]
 
 
 ## 벽에 붙는 소품은 원점이 벽면이고 +Z가 골목 쪽이다. yaw는 도 단위.
@@ -46,6 +54,16 @@ static func place(parent: Node3D, prop: String, at: Vector3, yaw := 0.0) -> Node
 		_lamp(node, Vector3(0, -0.05, 0.22), Color(0.80, 0.94, 1.0), 1.5, 6.5)
 	elif prop == "lamp_tube_short":
 		_lamp(node, Vector3(0, -0.05, 0.2), Color(0.80, 0.94, 1.0), 1.1, 5.0)
+	elif prop == "lamp_tube_guard" or prop == "lamp_tube_shade":
+		_lamp(node, Vector3(0, -0.12, 0.24), Color(0.80, 0.94, 1.0), 1.4, 6.0)
+	elif prop == "lamp_tube_up":
+		_lamp(node, Vector3(0, 0.3, 0.22), Color(0.80, 0.94, 1.0), 1.4, 6.0)
+	elif prop == "lamp_enamel":
+		_lamp(node, Vector3(0, -0.16, 0.36), Color(1.0, 0.78, 0.48), 1.2, 5.0)
+	elif prop == "lamp_bulkhead":
+		_lamp(node, Vector3(0, 0, 0.26), Color(1.0, 0.82, 0.56), 1.1, 5.0)
+	elif prop == "lamp_bulb_arm":
+		_lamp(node, Vector3(0, -0.26, 0.24), Color(1.0, 0.70, 0.38), 1.1, 5.0)
 	elif prop == "lamp_bulb":
 		_lamp(node, Vector3(0, -0.48, 0), Color(1.0, 0.70, 0.38), 0.8, 4.0)
 	elif prop == "front_barber":

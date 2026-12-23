@@ -19,6 +19,7 @@ python3 tools/props/trees.py
 python3 tools/props/north.py
 python3 tools/props/doors.py
 python3 tools/props/fronts.py
+python3 tools/props/variety.py
 python3 tools/props/signs_alley.py
 python3 tools/props/roadside.py
 rm -f game/.godot/imported/*.gltf-*  # .bin만 바뀌면 Godot이 알아채지 못해 예전 모양이 남는다

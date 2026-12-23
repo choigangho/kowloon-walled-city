@@ -295,7 +295,7 @@ centred = set()  # 원점이 바닥 가운데인 소품. 나머지는 원점이 
 size = {r["이름"]: (float(r["폭_m"]), float(r["깊이_m"]), r["부딪힘"] == "예") for r in csv.DictReader(open("data/props.csv", encoding="utf-8-sig"))}
 size |= {"crate": (0.85, 0.52, True), "planks": (1.1, 0.42, True)}
 tall = {"crate": 1.3, "planks": 1.0}
-for sheet in ("data/props.csv", "data/props_indoor.csv", "data/props_facade.csv", "data/props_rooms.csv", "data/props_south.csv", "data/props_signs.csv", "data/props_doors.csv"):
+for sheet in ("data/props.csv", "data/props_indoor.csv", "data/props_facade.csv", "data/props_rooms.csv", "data/props_south.csv", "data/props_signs.csv", "data/props_doors.csv", "data/props_variety.csv"):
     for r in csv.DictReader(open(sheet, encoding="utf-8-sig")):
         size.setdefault(r["이름"], (float(r["폭_m"]), float(r["깊이_m"]), r["부딪힘"] == "예"))
         tall[r["이름"]] = float(r["높이_m"])
@@ -380,26 +380,55 @@ new_lanes = unary_union([v for k, v in lanes.items() if not (MAIN and k == "큰 
 WAY = unary_union(list(lanes.values())).buffer(0.3)  # 사람이 지나갈 자리
 
 
-KIN = {  # 서로 바꿔 놓을 수 있는 것. 사진마다 다르게 생긴 문과 창이 가까이서 되풀이되지 않게 고른다
-    "gate_slat": ["gate_slat", "gate_slat_top", "gate_pleated", "gate_timber", "gate_white"],
-    "gate_scissor": ["gate_scissor", "gate_scissor_rust", "gate_folded"],
-    "shutter": ["shutter", "shutter_ajar", "shutter_brown"],
-    "door_sheet": ["door_sheet", "door_batten", "door_grille", "door_patched", "gate_leaf_dark"],
-    "home_door": ["home_door_iron", "home_door_planks", "home_door_bars", "home_door_teal", "home_door_perf", "home_door_wood", "home_door_paper", "door_grille", "door_patched"],
-    "window_steel": ["window_steel", "win_bricked", "win_wired", "win_slot", "win_rust", "win_lattice", "win_louvre", "win_ochre", "win_board"],
-    "meter_board": ["meter_board", "meter_column", "meter_cage", "meter_scatter"],
-    "위층창": ["window_steel", "win_cream", "win_teal_open", "win_board", "win_rust", "win_floral", "win_lattice", "win_louvre", "win_ochre", "win_wired", "win_ac"],
-    "cage_window": ["cage_window", "cage_heart", "cage_mesh", "cage_lattice", "cage_arch", "cage_blue", "cage_white", "cage_shut", "rack_plants"],
+# 1층에도 쓰는 창은 벽에서 0.3m 안쪽으로만 나온 것이다. 부딪힘이 없어 더 나오면 몸이 뚫고 지나간다
+WIN = ["window_steel", "win_board", "win_rust", "win_lattice", "win_louvre", "win_ochre", "win_wired", "win_slide", "win_slide_four", "win_shutters", "win_timber", "win_arched", "win_glassblock", "win_breeze", "win_sunburst", "win_wavebars", "win_squares", "win_boxgrille", "win_plastic", "win_exhaust", "win_newspaper", "win_blind", "win_ragcurtain", "win_twins", "win_toilet", "win_screen", "win_planks", "win_halfwall"]
+KIN = {  # 서로 바꿔 놓을 수 있는 것. 생김새가 다른 것끼리 묶어, 가까이서 같은 것이 되풀이되지 않게 고른다(data/props_doors.csv, props_facade.csv, props_variety.csv)
+    "gate_slat": ["gate_slat", "gate_slat_top", "gate_pleated", "gate_timber", "gate_white", "gate_glazed", "gate_tin", "gate_accordion"],
+    "gate_scissor": ["gate_scissor", "gate_scissor_rust", "gate_folded", "gate_grille"],
+    "shutter": ["shutter", "shutter_ajar", "shutter_brown", "shutter_mesh", "shutter_boards"],
+    "door_sheet": ["door_sheet", "door_batten", "door_grille", "door_patched", "gate_leaf_dark", "door_half", "door_riveted", "door_curtained"],
+    "home_door": ["home_door_iron", "home_door_planks", "home_door_bars", "home_door_teal", "home_door_perf", "home_door_wood", "home_door_paper", "home_door_louvre", "home_door_mesh", "home_door_diamond", "home_door_glass", "home_door_patched"],
+    "window_steel": [*WIN, "win_bricked", "win_slot"],
+    "meter_board": ["meter_board", "meter_column", "meter_cage", "meter_scatter", "meter_row", "meter_locker"],
+    "switch_boxes": ["switch_boxes", "switch_knives", "switch_iron", "switch_junction"],
+    "mailboxes": ["mailboxes", "mail_tins", "mail_steel"],
+    "fan_exhaust": ["fan_exhaust", "fan_louvre", "fan_duct"],
+    "umbrella_hooks": ["umbrella_hooks", "hooks_tools", "board_notices", "shelf_shrine", "vent_blocks"],
+    "cable_coil": ["cable_coil", "coil_hose", "coil_dead"],
+    "awning_zinc": ["awning_zinc", "awning_bent", "awning_stripe", "awning_canvas", "awning_long", "awning_nylon", "awning_plastic", "awning_rolled", "awning_mat", "awning_boards", "awning_concrete", "awning_gutter"],
+    "lamp_tube": ["lamp_tube", "lamp_tube_short", "lamp_tube_guard", "lamp_tube_shade", "lamp_tube_up", "lamp_enamel", "lamp_bulkhead", "lamp_bulb_arm"],
+    "위층창": [*WIN, "win_cream", "win_teal_open", "win_floral", "win_ac", "win_tophung", "win_tinflue", "win_ledge", "win_acbox", "win_factory", "win_eyebrow"],
+    "cage_window": ["cage_window", "cage_heart", "cage_mesh", "cage_lattice", "cage_arch", "cage_blue", "cage_white", "cage_shut", "rack_plants", "cage_sun", "cage_belly", "cage_basket", "cage_glazed", "cage_timber", "cage_birds", "cage_storage", "cage_kitchen", "cage_mended", "cage_canvas", "cage_shelves", "cage_narrow", "cage_expanded"],
+    "ac_window": ["ac_window", "ac_caged", "ac_slots", "ac_brown", "ac_cross", "ac_rounded", "ac_woodbox", "ac_stacked", "ac_long", "ac_bucket", "ac_wrapped", "ac_hung", "ac_ledge", "ac_ducted"],
+    "laundry_poles": ["laundry_poles", "rack_shirts", "rack_bare", "rack_sheets", "rack_outward", "rack_fold", "rack_rings", "rack_quilt", "rack_pulley", "rack_shoes", "rack_food"],
+    # 굵은 하수관은 가운데가 같은 자리라 층마다 다른 것으로 이어진다. 가는 관과 전선은 한 줄이 끝까지 같은 것이다
+    "pipe_soil": ["pipe_soil", "pipe_soil_branch", "pipe_soil_wires", "pipe_soil_mended", "pipe_cross", "pipe_soil_offset", "pipe_soil_vent", "pipe_soil_twin", "pipe_soil_trap", "pipe_soil_pvc", "pipe_soil_boxed", "pipe_soil_clamped"],
+    "pipe_pair_slim": ["pipe_pair_slim", "pipe_bundle", "cable_riser", "pipe_rain", "pipe_conduit", "pipe_water_maze", "pipe_lagged", "pipe_cable_ladder"],
+    "pipe_elbow": ["pipe_elbow", "pipe_elbow_hopper", "pipe_elbow_swept"],
+    # 바닥 물건은 쓰임새가 비슷한 것끼리
+    "화분": ["plant_pot", "foam_planters", "planter_drum"],
+    "물통": ["water_cans", "tub_blue", "barrel_red", "pails_stacked", "sink_stone", "sink_lane", "tins_oil"],
+    "짐": ["crate", "carton_stack", "cartons_folded", "basket_pile", "sacks_plastic", "sack_stack", "crates_bottles", "trolley_sack", "basket_coal", "bags_market", "tray_fish", "trays_bread"],
+    "불": ["gas_cylinder", "gas_pair", "stove_coal"],
+    "청소": ["bin_broom", "dustpan_mop", "mop_bucket", "fan_broken"],
+    "앉는것": ["chair_folding", "stools_stacked", "drum_cable", "bench_plank", "chair_mended", "slippers", "tricycle_child"],
+    "기댄것": ["ladder_wood", "planks", "lumber_lean", "pipes_lean", "signboard_a"],
 }
 
 
-def apart(prop, face, s, z=0.0):
-    """가까이에 같은 것이 있으면 같은 무리에서 가까이에 없는 것으로 바꾼다. 모두 가까이에 있으면 가장 먼 것."""
+def apart(prop, face, s, z=0.0, group=None, room=99.0):
+    """가까이에 같은 것이 있으면 같은 무리에서 가까이에 없는 것으로 바꾼다. 모두 가까이에 있으면 가장 먼 것.
+
+    room은 바닥에서 천장까지의 높이다. 그보다 높이 솟는 것은 고르지 않는다.
+    """
     here = (*spot(face, s), z)
-    far = lambda k: min((math.dist(here, p) for q, p in seen if q == k), default=99)
-    group = KIN.get(prop) or next((g for g in KIN.values() if prop in g), None)
-    if group and (prop in KIN or far(prop) < 9):
-        prop = max(group, key=lambda k: min(far(k), 14) + rng.uniform(0, 2))
+    near = {}
+    for q, p in seen:
+        near[q] = min(near.get(q, 99), math.dist(here, p))
+    group = KIN.get(group or prop) or next((g for g in KIN.values() if prop in g), None)
+    if group and (prop in KIN or near.get(prop, 99) < 9):
+        fit = [k for k in group if usual.get(k, 0) + tall[k] < room] or [prop if prop in size else group[0]]
+        prop = max(fit, key=lambda k: min(near.get(k, 99), 14) + rng.uniform(0, 2))
     return prop
 
 
@@ -528,7 +557,7 @@ for f in faces:
         if prop is None:
             s += rng.uniform(0.4, 1.0)
             continue
-        kind, prop = prop, apart(prop, f, s, g1(spot(f, s)))
+        kind, prop = prop, apart(prop, f, s, g1(spot(f, s)), room=ceiling(*spot(f, s)) + 0.05)
         width = size[prop][0]
         door = next((u for u in f["doors"] if s < u[1] + 0.12 and s + width > u[0] - 0.12), None)
         if door:
@@ -551,26 +580,28 @@ for f in faces:
             continue
         x, y = spot(f, at)
         foot = g1((x + f["n"][0] * 0.3, y + f["n"][1] * 0.3))
-        put(prop, f, at, foot + RAISE.get(prop, RAISE.get(kind, usual.get(prop, 0))))
+        put(prop, f, at, foot + RAISE.get(prop, usual.get(prop, RAISE.get(kind, 0))))
         if turn % 3 == 1:  # 방금 놓은 것이 문이다
             over, roll = foot + 2.45, rng.random()
             clear, roof = f["eave"] - foot, ceiling(x, y)
             if roof < 3.4:
                 roll = 1.0  # 덮인 통로에는 간판과 차양을 달 높이가 없다
             if tall[prop] < 2.5 and roll < mine.get("차양", 0.4):
-                put(pick(options(mine, "차양종류", None)) if "차양종류" in mine else "awning_zinc" if roll < 0.625 * mine.get("차양", 0.4) else "awning_bent", f, at, over, solid=False)
+                put(apart(pick(options(mine, "차양종류", None)) if "차양종류" in mine else "awning_zinc", f, at, over), f, at, over, solid=False)
             elif tall[prop] < 2.5 and roll < mine.get("차양", 0.4) + mine.get("간판", 0.35) and clear > 3.3:
                 put(fresh(mine.get("가로간판", SIGN_H), f, at, over), f, at, over)
             if all(math.dist((x, y), q) > 4.6 for q in lit):
-                put("lamp_tube", f, max(0.66, min(f["length"] - 0.66, at + width / 2 + 0.1)), foot + min(2.38, roof - 0.5), 0.02)
+                along = max(0.66, min(f["length"] - 0.66, at + width / 2 + 0.1))
+                lamp = apart("lamp_tube", f, along, foot)
+                put(lamp, f, along, foot + min(usual.get(lamp, 2.35) + 0.03, roof - 0.5), 0.02)
                 lit.append((x, y))
             elif roof > 4.2 and rng.random() < 0.5 and s + width + 0.2 < f["length"]:
                 put(fresh(mine.get("세로간판", SIGN_V), f, s + width + 0.12, foot + 2.15), f, s + width + 0.12, foot + 2.15)
         elif kind in ("window_steel", "switch_boxes") and rng.random() < 0.35:
-            put("cable_coil", f, at, foot + min(2.7, ceiling(x, y) - 0.65))
+            put(apart("cable_coil", f, at, foot), f, at, foot + min(2.7, ceiling(x, y) - 0.65))
         floor_wait -= 1
         if floor_wait <= 0 and prop.startswith(("pipe", "win", "meter", "sign", "fan", "switchboard", "cable_riser", "umbrella")):
-            thing = str(rng.choice(mine.get("바닥", FLOOR)))
+            thing = apart(str(rng.choice(mine.get("바닥", FLOOR))), f, at, foot, room=ceiling(x, y))
             w, depth, _ = size[thing]
             reach = max(at, w / 2 + 0.1)
             back = size[prop][1] if prop.startswith("pipe") else 0.0
@@ -599,11 +630,11 @@ for f in faces:
             if roll < 0.36:
                 put(apart(one("위층철창", "cage_window"), f, y, z), f, y, z + 0.75, out)
             elif roll < 0.86:
-                put(apart(one("위층창", "위층창"), f, y, z), f, y, z + 0.95, out)
+                put(apart(one("위층창", "위층창"), f, y, z, "위층창"), f, y, z + 0.95, out)
             if roll > (1.0 if k in risers else 0.35) and i < 5:  # 배관이 지나는 틈에는 에어컨을 달지 않는다
-                put(one("위층에어컨", "ac_window") if roll < 0.9 else "ac_caged", f, y + 0.98, z + 0.9, out)
+                put(apart(one("위층에어컨", "ac_window"), f, y + 0.98, z), f, y + 0.98, z + 0.9, out)
             if roll > 0.92 and i > 1:
-                put(one("위층빨래", "laundry_poles"), f, y, z + 1.6, out)
+                put(apart(one("위층빨래", "laundry_poles"), f, y, z), f, y, z + 1.6, out)
     for y in slots[1::2] - 1.03:  # 위층 배관. 땅까지 이어 내리고, 막히면 벽 속으로 꺾는다
         above = False
         ground = g1((spot(f, y)[0] + f["n"][0] * 0.3, spot(f, y)[1] + f["n"][1] * 0.3))
@@ -611,7 +642,10 @@ for f in faces:
             if covered(f, y, z + 1.0):
                 above = False
                 continue
-            pipe = one("위층배관", "pipe_soil")
+            if not above:  # 새로 시작하는 줄
+                pipe = apart(one("위층배관", "pipe_soil"), f, y, z)
+            elif pipe not in KIN["pipe_pair_slim"]:
+                pipe = apart(pipe, f, y, z)
             if not put(pipe, f, y, z, out, False):  # 간판이나 문에 막힌 층은 건너뛰고 그 위에서 다시 시작한다
                 above = False
                 continue
@@ -627,8 +661,8 @@ for f in faces:
             while not blocked and low > ground - 0.1:
                 low -= STOREY
                 down.append(low)
-            if blocked or any(covered(f, y, q + 1.0) for q in down) or not all([put(pipe, f, y, q) for q in down]):
-                put("pipe_elbow", f, y, z, out)
+            if blocked or any(covered(f, y, q + 1.0) for q in down) or not all([put(pipe if pipe in KIN["pipe_pair_slim"] else apart(pipe, f, y, q), f, y, q) for q in down]):
+                put("pipe_tail" if pipe in KIN["pipe_pair_slim"] else apart("pipe_elbow", f, y, z), f, y, z, out)
 # --- 바닥 -----------------------------------------------------------------
 W, H = [int(v * PX) // 2 * 2 for v in (RX1 - RX, RY1 - RY)]
 gx, gy = np.meshgrid((RX + (np.arange(W) + 0.5) / PX).astype(np.float32), (RY1 - (np.arange(H) + 0.5) / PX).astype(np.float32))
@@ -858,4 +892,4 @@ for f in faces:
 
 np.array([v for b in buffer for v in b], "<f4").tofile(f"game/data/alley{FILE}.bin")
 json.dump({"parts": parts, "props": placed, "cables": cables, "hoses": hoses, "sheets": sheets, "bars": bars, "hides": hides, "lanes": [[[round(x - 90, 2), round(150 - y, 2)] for x, y in v.coords] for v in lanes.values()]}, open(f"game/data/alley{FILE}.json", "w"))
-print("벽면", len(faces), "소품", len(placed), "조명", sum(p["prop"] == "lamp_tube" for p in placed), "조각", len(parts), "삼각형", sum(len(b) for b in buffer) // 3)
+print("벽면", len(faces), "소품", len(placed), "조명", sum(p["prop"].startswith("lamp") for p in placed), "조각", len(parts), "삼각형", sum(len(b) for b in buffer) // 3)

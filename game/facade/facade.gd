@@ -2,7 +2,7 @@ class_name Facade
 extends Node3D
 ## 성채 바깥에서 보이는 외벽의 2층 이상. 데이터는 tools/facade/build.py 가 만들고, 같은 칸을 쓰는 주변 동네 건물의 자리는 around_*_facade.bin 에서 읽는다. 아직 굽지 않았으면 그림 외벽만 보인다.
 
-const FLOATS := 13  # 꼭짓점: 자리 3, 방향 3, UV 2, 색 3, 재질, 색 자리
+const FLOATS := 14  # 꼭짓점: 자리 3, 방향 3, UV 2, 재질과 색 자리 2, 색 4
 const ITEM := 11  # 칸: 모양 번호, 자리 3, 벽 방향 2, 폭과 높이 배율, 벽 색, 철물 색, 난수
 const CHUNK := 32.0
 
@@ -65,30 +65,23 @@ func _meshes(parts: Array) -> Array[ArrayMesh]:
 	return result
 
 
+## 꼭짓점은 자리, 방향, UV, 재질과 색 자리, 색 순서로 따로 모여 있다. 반정밀도 실수를 그림으로 여겨 한꺼번에 바꾼다. 하나씩 읽으면 종류가 많아 오래 걸린다.
 func _arrays(file: FileAccess, vertices: int, indices: int) -> Array:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
-	var points := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var uvs := PackedVector2Array()
-	var kinds := PackedVector2Array()
-	var colors := PackedColorArray()
-	var bytes := file.get_buffer(vertices * FLOATS * 2)
-	for i in vertices:
-		var f := func(k: int) -> float: return bytes.decode_half((i * FLOATS + k) * 2)
-		points.append(Vector3(f.call(0), f.call(1), f.call(2)))
-		normals.append(Vector3(f.call(3), f.call(4), f.call(5)))
-		uvs.append(Vector2(f.call(6), f.call(7)))
-		colors.append(Color(f.call(8), f.call(9), f.call(10)))
-		kinds.append(Vector2(f.call(11), f.call(12)))
+	var image := Image.create_from_data(FLOATS, vertices, false, Image.FORMAT_RH, file.get_buffer(vertices * FLOATS * 2))
+	image.convert(Image.FORMAT_RF)
+	var bytes := image.get_data()
+	var size := vertices * 4
+	arrays[Mesh.ARRAY_VERTEX] = bytes.slice(0, size * 3).to_vector3_array()
+	arrays[Mesh.ARRAY_NORMAL] = bytes.slice(size * 3, size * 6).to_vector3_array()
+	arrays[Mesh.ARRAY_TEX_UV] = bytes.slice(size * 6, size * 8).to_vector2_array()
+	arrays[Mesh.ARRAY_TEX_UV2] = bytes.slice(size * 8, size * 10).to_vector2_array()
+	arrays[Mesh.ARRAY_COLOR] = bytes.slice(size * 10, size * 14).to_color_array()
 	var order := PackedInt32Array()
 	bytes = file.get_buffer(indices * 2)
+	order.resize(indices)
 	for i in indices:
-		order.append(bytes.decode_u16(i * 2))
-	arrays[Mesh.ARRAY_VERTEX] = points
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_TEX_UV] = uvs
-	arrays[Mesh.ARRAY_TEX_UV2] = kinds
-	arrays[Mesh.ARRAY_COLOR] = colors
+		order[i] = bytes.decode_u16(i * 2)
 	arrays[Mesh.ARRAY_INDEX] = order
 	return arrays
