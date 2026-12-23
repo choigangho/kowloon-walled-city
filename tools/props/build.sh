@@ -7,11 +7,13 @@ if [ "${1:-}" = --textures ]; then
   python3 tools/props/textures_indoor.py
   python3 tools/props/textures_rooms.py
   python3 tools/props/textures_facade.py
+  python3 tools/props/textures_more.py
   python3 tools/props/roadside_art.py
 fi
 python3 tools/props/props.py
 python3 tools/props/indoor.py
 python3 tools/props/rooms.py
+python3 tools/props/more.py
 python3 tools/props/facade.py
 python3 tools/props/south.py
 python3 tools/props/roof.py

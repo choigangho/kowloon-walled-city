@@ -69,6 +69,8 @@ Godot 4.8에서 `game/project.godot`을 열고 F5를 누릅니다. WASD로 걷�
 - `data/roof_marks.csv`, `data/roof_grid.csv`: 항공사진에서 읽은 옥상의 집, 빨래, 풀 270곳과 4m 칸마다의 어수선한 정도. `tools/survey/roofs.py`가 색과 칸을 씀
 - `data/props_facade.csv`: 사진대로 새로 만든 창, 철창, 발코니, 에어컨, 배관, 문 53종의 크기와 근거
 - `data/props_rooms.csv`: 집, 가게, 작은 공장 안 소품 둘째 묶음 77종의 크기와 근거
+- `data/props_more.csv`: 집, 가게, 작은 공장 안 소품 셋째 묶음 188종의 크기와 근거
+- `tools/interior/catalog.py`: 집마다 다른 살림살이와 가게·공장의 차림, 서로 바꿔 쓰는 소품의 목록
 - `data/promote.json`: 계단실까지 만든 구역 밖 건물과 계단 자리, 근거. `자동`이 붙은 것은 `tools/graybox/assign.py`가 씀
 - `data/map_marks.csv`: 1980년대 골목 지도에서 읽은 붉은 점(계단)과 세모(출입구). `tools/survey/map_marks.py`가 씀
 - `data/yamen.json`: 옛 관아와 학교의 자리, 바닥과 지붕 높이, 근거

@@ -36,6 +36,7 @@
 | 실내 소품: 치과 의자와 기구대 | Gwulo 사진(드라이브 GW19655) | 공개 라이선스 없음. 모양만 참고하고 옮겨 그리지 않음 |
 | 실내 소품 둘째 묶음: 긴 의자와 작업대, 선반, 비닐로 싼 자루, 접는 의자 / 사탕 탁자 / 유리 약장 | 위의 點心工場 / 食物製造工場 / Gwulo 사진(드라이브 GW19655) | 위와 같음. 모양만 참고하고 옮겨 그리지 않음 |
 | 실내 소품: 여러 칸 오븐, 국수 작업대, 맷돌, 솥 화덕, 흰 치과 기구대와 의자 / 신당 선반 | Can Pac Swire가 찍은 九龍寨城公園 전시판, Flickr [Illegal Businesses](https://www.flickr.com/photos/18378305@N00/8534921683) / [Police Patrol](https://www.flickr.com/photos/18378305@N00/8536024110) | CC BY-NC 2.0. 전시판 속 옛 사진의 권리자는 따로 있음. 모양만 참고하고 옮겨 그리지 않음 |
+| 실내 소품 셋째 묶음 188종: 어묵·고무·직조·나무 자 공장이 있었다는 것 | 위의 City of Darkness, 你早, Industrial History of Hong Kong | 글만 참고함. 물건의 모양과 치수는 모두 추정이고 본 사진이 없음 |
 | 실내 소품의 크기 비교 | The Henry Ford [머리 말리는 기계](https://www.thehenryford.org/collections-and-research/digital-collections/artifact/545125), 캐나다 하원 [이발 의자](https://ourcommons.ca/heritage/en/collection/17178), Science Museum Group [치과 기구대](https://collection.sciencemuseumgroup.org.uk/objects/co97425/dental-unit-model-d52), [세탁기](https://collection.sciencemuseumgroup.org.uk/objects/co8408485/twin-tub-washing-machine-made-washing-machine), Museum Wales [재봉틀](https://museum.wales/collections/online/object/f7a9be57-ed0a-316d-8b4d-b0297bc635f2), Roots.gov.sg [책상](https://www.roots.gov.sg/Collection-Landing/listing/1076664), [찬장](https://www.roots.gov.sg/Collection-Landing/listing/1073058) | 숫자만 참고함 |
 | 실내·옥상 소품: 물건 종류 | 『大図解 九龍城』(岩波書店, 1997) 단면도 | 저작권 있음. 어떤 물건이 있었는지만 확인하고 옮겨 그리지 않음 |
 | 간판 글씨 | AR PL UKai(Arphic Public License), Noto CJK(OFL) | 글꼴 파일은 넣지 않고 그림만 넣음 |
