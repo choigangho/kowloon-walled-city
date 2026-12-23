@@ -54,6 +54,7 @@ def picture(key, i, centre, right, w, h, normal):
 
 def ribbon(line, a, b, lift, kind, color, dash=None, step=1.0):
     """길을 따라 바닥에 붙는 띠. a, b는 선에서 왼쪽으로 잰 거리"""
+    kind = "line" if kind == "paint" else kind  # 바닥에 붙은 줄은 그림자를 만들지 않는 재질로
     t = 0.0
     while t < line.length - 0.05:
         e = min(t + (dash[0] if dash else step), line.length)
@@ -209,10 +210,10 @@ def sides(shape):
     return [(a, c, ((c[1] - a[1]) / math.dist(a, c), -(c[0] - a[0]) / math.dist(a, c))) for a, c in zip(q, q[1:])]
 
 
-def tower(shape, base, top):
+def tower(shape, base, top, kind="render", color=FIN):
     """계단탑: 창 없는 벽에 층마다 가로로 뚫린 틈"""
     for a, c, n in sides(shape):
-        upright("render", a, c, base, top, n, FIN)
+        upright(kind, a, c, base, top, n, color)
         w, v = math.dist(a, c), (np.array(c) - a) / math.dist(a, c)
         z = base + 1.6
         while w > 3 and z < top - 1.5:
