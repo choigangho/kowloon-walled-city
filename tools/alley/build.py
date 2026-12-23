@@ -399,12 +399,13 @@ KIN = {  # 서로 바꿔 놓을 수 있는 것. 생김새가 다른 것끼리 �
     "lamp_tube": ["lamp_tube", "lamp_tube_short", "lamp_tube_guard", "lamp_tube_shade", "lamp_tube_up", "lamp_enamel", "lamp_bulkhead", "lamp_bulb_arm"],
     "위층창": [*WIN, "win_cream", "win_teal_open", "win_floral", "win_ac", "win_tophung", "win_tinflue", "win_ledge", "win_acbox", "win_factory", "win_eyebrow"],
     "cage_window": ["cage_window", "cage_heart", "cage_mesh", "cage_lattice", "cage_arch", "cage_blue", "cage_white", "cage_shut", "rack_plants", "cage_sun", "cage_belly", "cage_basket", "cage_glazed", "cage_timber", "cage_birds", "cage_storage", "cage_kitchen", "cage_mended", "cage_canvas", "cage_shelves", "cage_narrow", "cage_expanded"],
-    "ac_window": ["ac_window", "ac_caged", "ac_slots", "ac_brown", "ac_cross", "ac_rounded", "ac_woodbox", "ac_stacked", "ac_long", "ac_bucket", "ac_wrapped", "ac_hung", "ac_ledge", "ac_ducted"],
+    "ac_window": ["ac_window", "ac_caged", "ac_slots", "ac_brown", "ac_cross", "ac_rounded", "ac_woodbox", "ac_stacked", "ac_long", "ac_bucket", "ac_wrapped", "ac_hung", "ac_ledge", "ac_ducted", "ac_split", "ac_twin_fans", "ac_upright", "ac_flush", "ac_shell", "ac_roofed", "ac_slab", "ac_cooler", "ac_naked", "ac_scoop"],
     "laundry_poles": ["laundry_poles", "rack_shirts", "rack_bare", "rack_sheets", "rack_outward", "rack_fold", "rack_rings", "rack_quilt", "rack_pulley", "rack_shoes", "rack_food"],
     # 굵은 하수관은 가운데가 같은 자리라 층마다 다른 것으로 이어진다. 가는 관과 전선은 한 줄이 끝까지 같은 것이다
-    "pipe_soil": ["pipe_soil", "pipe_soil_branch", "pipe_soil_wires", "pipe_soil_mended", "pipe_cross", "pipe_soil_offset", "pipe_soil_vent", "pipe_soil_twin", "pipe_soil_trap", "pipe_soil_pvc", "pipe_soil_boxed", "pipe_soil_clamped"],
-    "pipe_pair_slim": ["pipe_pair_slim", "pipe_bundle", "cable_riser", "pipe_rain", "pipe_conduit", "pipe_water_maze", "pipe_lagged", "pipe_cable_ladder"],
-    "pipe_elbow": ["pipe_elbow", "pipe_elbow_hopper", "pipe_elbow_swept"],
+    "pipe_soil": ["pipe_soil", "pipe_soil_branch", "pipe_soil_wires", "pipe_soil_mended", "pipe_cross", "pipe_soil_offset", "pipe_soil_vent", "pipe_soil_twin", "pipe_soil_trap", "pipe_soil_pvc", "pipe_soil_boxed", "pipe_soil_clamped", "pipe_soil_flanged", "pipe_soil_loop", "pipe_soil_comb", "pipe_soil_hatch", "pipe_soil_wye", "pipe_soil_clay", "pipe_soil_spiked", "pipe_soil_encased", "pipe_soil_flex"],
+    "pipe_pair_slim": ["pipe_pair_slim", "pipe_bundle", "cable_riser", "pipe_rain", "pipe_conduit", "pipe_water_maze", "pipe_lagged", "pipe_cable_ladder", "pipe_gas", "pipe_hoses", "pipe_flue", "pipe_trunking", "pipe_phone", "pipe_zigzag"],
+    "pipe_elbow": ["pipe_elbow", "pipe_elbow_hopper", "pipe_elbow_swept", "pipe_elbow_tee", "pipe_elbow_trap", "pipe_elbow_flex", "pipe_elbow_twin"],
+    "pipe_tail": ["pipe_tail", "pipe_tail_box", "pipe_tail_fan", "pipe_tail_coil"],
     # 바닥 물건은 쓰임새가 비슷한 것끼리
     "화분": ["plant_pot", "foam_planters", "planter_drum"],
     "물통": ["water_cans", "tub_blue", "barrel_red", "pails_stacked", "sink_stone", "sink_lane", "tins_oil"],
@@ -662,7 +663,7 @@ for f in faces:
                 low -= STOREY
                 down.append(low)
             if blocked or any(covered(f, y, q + 1.0) for q in down) or not all([put(pipe if pipe in KIN["pipe_pair_slim"] else apart(pipe, f, y, q), f, y, q) for q in down]):
-                put("pipe_tail" if pipe in KIN["pipe_pair_slim"] else apart("pipe_elbow", f, y, z), f, y, z, out)
+                put(apart("pipe_tail" if pipe in KIN["pipe_pair_slim"] else "pipe_elbow", f, y, z), f, y, z, out)
 # --- 바닥 -----------------------------------------------------------------
 W, H = [int(v * PX) // 2 * 2 for v in (RX1 - RX, RY1 - RY)]
 gx, gy = np.meshgrid((RX + (np.arange(W) + 0.5) / PX).astype(np.float32), (RY1 - (np.arange(H) + 0.5) / PX).astype(np.float32))
