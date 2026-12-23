@@ -102,50 +102,60 @@ static func bundle(parent: Node3D, strands: Array, roughness: float) -> void:
 		_finish(parent, cells[key], roughness)
 
 
+## 메시 하나가 될 점과 면. SurfaceTool로 만든 것과 모양이 같고 훨씬 빨리 만들어진다.
+class Strands:
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+
+
 static func _scatter(rng: RandomNumberGenerator, size: float) -> Vector3:
 	return Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)) * size
 
 
-static func _sweep(tool: SurfaceTool, points: PackedVector3Array, radius: float, sides: int, color: Color) -> void:
+## 점들을 따라 둥근 줄을 만들어 mesh에 잇는다. 이웃한 면이 점을 나눠 쓴다.
+static func _sweep(mesh: Strands, points: PackedVector3Array, radius: float, sides: int, color: Color) -> void:
 	var last := points.size() - 1
 	var side := Vector3.ZERO
-	var rings: Array[PackedVector3Array] = []
-	var normals: Array[PackedVector3Array] = []
+	var first := mesh.vertices.size()
 	for i in points.size():
 		var along := (points[mini(i + 1, last)] - points[maxi(i - 1, 0)]).normalized()
 		if i == 0:
 			side = along.cross(Vector3.UP if absf(along.y) < 0.9 else Vector3.RIGHT)
 		side = (side - along * side.dot(along)).normalized()
 		var up := along.cross(side)
-		var ring := PackedVector3Array()
-		var out := PackedVector3Array()
 		for k in sides:
 			var angle := TAU * k / sides
 			var direction := side * cos(angle) + up * sin(angle)
-			ring.append(points[i] + direction * radius)
-			out.append(direction)
-		rings.append(ring)
-		normals.append(out)
+			mesh.vertices.append(points[i] + direction * radius)
+			mesh.normals.append(direction)
+			mesh.colors.append(color)
 	for i in last:
+		var a := first + i * sides
 		for k in sides:
 			var n := (k + 1) % sides
-			for corner: Array in [[i, k], [i + 1, k], [i, n], [i, n], [i + 1, k], [i + 1, n]]:
-				tool.set_color(color)
-				tool.set_normal(normals[corner[0]][corner[1]])
-				tool.add_vertex(rings[corner[0]][corner[1]])
+			for corner: int in [a + k, a + sides + k, a + n, a + n, a + sides + k, a + sides + n]:
+				mesh.indices.append(corner)
 
 
 static func _finish(parent: Node3D, strands: Array, roughness: float) -> MeshInstance3D:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mesh := Strands.new()
 	for strand: Array in strands:
-		_sweep(tool, strand[0], strand[1], strand[2], strand[3])
-	tool.index()
+		_sweep(mesh, strand[0], strand[1], strand[2], strand[3])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = mesh.vertices
+	arrays[Mesh.ARRAY_NORMAL] = mesh.normals
+	arrays[Mesh.ARRAY_COLOR] = mesh.colors
+	arrays[Mesh.ARRAY_INDEX] = mesh.indices
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
 	material.roughness = roughness
 	var node := MeshInstance3D.new()
-	node.mesh = tool.commit()
+	node.mesh = ArrayMesh.new()
+	if mesh.indices:
+		node.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	node.material_override = material
 	parent.add_child(node)
 	return node
