@@ -156,6 +156,7 @@ def cell(kind, color, tone, a, d, s0, s1, z0, h):
 class House:
     def __init__(self, shape, high, block, why, shop=True, style=None, floors=None):
         self.shape = shapely.geometry.polygon.orient(shape, 1)
+        self.rooms = []
         self.high, self.block, self.why, self.shop, self.style, self.floors = high, block, why, shop, style, floors
 
 
@@ -201,19 +202,115 @@ for *p, floors in conf["학교터"]["집"]:
 for *p, floors in conf["약국터"]["집"]:
     houses.append(House(poly(p), 4.0 + (floors - 1) * 3.6, "A", "1987년 측량도", False, "흰 창"))
 taken = shapely.STRtree([h.shape for h in houses])
-counts = {"집": len(houses) - lowly, "뒷마당 낮은 칸": lowly, "버린 칸": lost, "가게": 0, "닫은 가게": 0, "내민 간판": 0}
+counts = {"집": len(houses) - lowly, "뒷마당 낮은 칸": lowly, "버린 칸": lost, "가게": 0, "닫은 가게": 0, "내민 간판": 0, "시장 자리": 0}
 
 
 def blocked(x, y, me):
     return any(houses[k] is not me for k in taken.query(Point(x, y), "within"))
 
 
-GOODS = {
-    "밥": (["noodle_counter", "cabinet_glass"], ["roast_window", "eatery_table", "eatery_table"]), "먹거리": (["shop_shelves", "shop_shelves", "herb_jars"], ["sack_stack", "crates_basins", "basket_pile", "carton_stack", "drinks_cooler"]),
-    "약": (["medicine_drawers", "herb_jars"], ["counter_glass", "counter_glass"]), "물건": (["cabinet_glass", "shop_shelves", "cabinet_glass"], ["counter_glass", "carton_stack", "counter_wood"]),
+GOODS = {  # 업종: (안쪽 벽, 왼쪽 벽, 길 쪽, 벽에 거는 것). 자리가 모자라면 앞의 것부터 놓는다
+    "茶餐廳": (["noodle_counter", "drinks_cooler", "cabinet_glass"], [], ["eatery_table", "eatery_table"], ["pictures_wall", "clock_calendar"]),
+    "酒家": (["cabinet_glass", "altar_floor", "cupboard_mesh"], [], ["table_round", "eatery_table"], ["picture_landscape", "clock_calendar"]),
+    "燒臘": (["noodle_counter", "roast_oven", "altar_floor"], ["sausage_rack"], ["roast_window", "roast_window"], ["clock_calendar"]),
+    "粥麵": (["noodle_counter", "steamer_stack", "altar_floor"], [], ["roast_window", "eatery_table"], ["pictures_wall", "utensil_rail"]),
+    "潮州菜館": (["noodle_counter", "cold_store", "altar_floor"], ["sausage_rack"], ["roast_window", "eatery_table"], ["picture_landscape"]),
+    "海鮮": (["cold_store", "bench_fish", "tank_hose"], ["bench_fish"], ["crates_basins", "tub_blue", "crates_basins"], ["utensil_rail"]),
+    "士多": (["shop_shelves", "shop_shelves", "herb_jars"], ["shop_shelves"], ["candy_tins", "drinks_cooler", "carton_stack"], ["store_hang", "clock_calendar"]),
+    "辦館": (["shop_shelves", "shop_shelves", "cold_store"], ["shop_shelves"], ["counter_glass", "sack_stack"], ["store_hang"]),
+    "米舖": (["sack_stack", "sack_stack", "shop_shelves"], ["sack_stack"], ["sack_stack", "counter_wood"], ["clock_calendar"]),
+    "泰國雜貨": (["shop_shelves", "herb_jars", "shop_shelves"], ["shop_shelves"], ["crates_basins", "basket_pile", "candy_tins"], ["store_hang"]),
+    "參茸": (["medicine_drawers", "herb_jars", "altar_floor"], ["herb_jars"], ["counter_glass", "counter_glass"], ["picture_landscape"]),
+    "藥房": (["medicine_drawers", "shop_shelves", "herb_jars"], ["shop_shelves"], ["counter_glass", "counter_glass"], ["medicine_cabinet"]),
+    "涼茶": (["herb_jars", "cupboard_mesh", "altar_floor"], [], ["counter_wood", "steamer_stack"], ["pictures_wall"]),
+    "五金": (["shop_shelves", "bench_metal", "timber_lean"], ["shop_shelves"], ["counter_wood", "barrel_red"], ["utensil_rail"]),
+    "洋服": (["wardrobe_arch", "sewing_treadle", "closet_steel"], ["cabinet_glass"], ["sewing_treadle", "counter_glass"], ["clothes_rail"]),
+    "鞋公司": (["shop_shelves", "shoe_rack", "shoe_rack", "cabinet_glass"], ["shoe_rack", "shoe_rack"], ["shoe_rack", "shoe_rack", "shoe_rack"], ["pictures_wall"]),
+    "時裝": (["wardrobe", "cabinet_glass", "wardrobe_arch"], ["cabinet_glass"], ["counter_glass", "cartons_folded"], ["clothes_rail", "clothes_rail"]),
+    "理髮": (["barber_station", "barber_station", "basin_mirror"], ["bench_metal"], ["barber_chair", "hair_dryer", "barber_chair_old"], ["pictures_wall"]),
+    "洗衣": (["washer_tub", "washer_tub", "closet_steel"], ["washer_tub"], ["counter_wood", "wash_tub"], ["clothes_rail", "clothes_rail"]),
+    "影相": (["cabinet_glass", "altar_floor", "chest_tall"], ["cabinet_glass"], ["counter_glass", "armchair_wood"], ["pictures_wall", "picture_landscape"]),
+    "鐘錶": (["cabinet_glass", "cabinet_glass", "altar_floor"], ["cabinet_glass"], ["counter_glass", "counter_glass"], ["clock_calendar", "clock_calendar"]),
+    "電器": (["fridge_home", "tv_legs", "washer_tub", "fridge_home"], ["tv_legs", "fan_stand"], ["tv_drawers", "fan_stand", "carton_stack"], ["clock_calendar"]),
+    "傢俬": (["wardrobe_arch", "chest_tall", "closet_steel", "wardrobe"], ["chest_tall"], ["sofa_print", "chair_rattan", "table_tea"], ["picture_landscape"]),
+    "地產": (["office_desk", "closet_steel", "altar_floor"], ["cabinet_glass"], ["office_desk", "chair_folding"], ["pictures_wall", "clock_calendar"]),
+    "大押": (["cabinet_glass", "closet_steel", "altar_floor"], ["chest_tall"], ["counter_wood", "counter_wood"], ["clock_calendar"]),
+    "文具": (["shop_shelves", "shop_shelves", "paper_stack"], ["shop_shelves"], ["counter_glass", "candy_tins"], ["store_hang"]),
+    "餅家": (["shop_shelves", "tray_rack", "tray_rack"], ["tray_rack"], ["counter_glass", "counter_glass"], ["clock_calendar"]),
+    "金行": (["cabinet_glass", "cabinet_glass", "altar_floor"], ["cabinet_glass"], ["counter_glass", "counter_glass"], ["picture_landscape", "clock_calendar"]),
 }
-SORT = {"茶餐廳": "밥", "酒家": "밥", "燒臘": "밥", "粥麵": "밥", "海鮮": "밥", "潮州菜館": "밥", "餅家": "밥", "士多": "먹거리", "辦館": "먹거리", "米舖": "먹거리", "泰國雜貨": "먹거리", "涼茶": "약", "參茸": "약", "藥房": "약"}
-SIZE = {r["이름"]: (float(r["폭_m"]), float(r["깊이_m"])) for f in ("props", "props_indoor", "props_rooms", "props_south") for r in csv.DictReader(open(f"data/{f}.csv", encoding="utf-8-sig"))}
+OUTSIDE = {"士多", "辦館", "米舖", "泰國雜貨", "海鮮", "五金", "文具", "傢俬", "電器"}  # 보도까지 물건을 내놓는 업종(추정)
+HANG = {r["이름"]: float(r["놓는 높이_m"]) for f in ("indoor", "rooms", "south") for r in csv.DictReader(open(f"data/props_{f}.csv", encoding="utf-8-sig")) if r["붙는 곳"] == "벽"}
+DOOR = 0.95  # 가게마다 오른쪽에 비워 두는 드나드는 폭
+outdoors, stairs = [], []  # 보도에 내놓을 물건, 위층 계단 입구의 앞자리
+rooms = []  # 연 가게마다 (문 앞에서 안까지 걸을 점들, 비울 자리, 놓은 물건의 자리)
+BOUND = {}
+
+
+def bound(prop):
+    """모델의 크기: 옆으로 반 폭, 뒤, 앞, 높이"""
+    if prop not in BOUND:
+        data = json.load(open(f"game/props/{prop}.gltf"))
+        a = [data["accessors"][q["attributes"]["POSITION"]] for m in data["meshes"] for q in m["primitives"]]
+        lo, hi = np.min([q["min"] for q in a], 0), np.max([q["max"] for q in a], 0)
+        BOUND[prop] = max(-lo[0], hi[0]), lo[2], hi[2], hi[1]
+    return BOUND[prop]
+
+
+def footprint(prop, p, f):
+    """p에 놓고 앞이 f를 볼 때 바닥에서 차지하는 자리"""
+    w, back, front, _ = bound(prop)
+    r = (-f[1], f[0])
+    return Polygon([(p[0] + r[0] * s + f[0] * o, p[1] + r[1] * s + f[1] * o) for s, o in ((-w, back), (w, back), (w, front), (-w, front))])
+
+
+def barrier(shape, z, h):
+    """몸이 부딪히는 네 벽"""
+    c = list(shape.exterior.coords)
+    for a, b in zip(c, c[1:]):
+        for v in ((*a[:2], z), (*b[:2], z), (*b[:2], z + h), (*a[:2], z), (*b[:2], z + h), (*a[:2], z + h)):
+            solid.extend(world(v))
+
+
+def furnish(trade, at, d, n, left, right, deep, z, head):
+    """가게 안을 채운다. 오른쪽 DOOR 폭은 안쪽 벽 앞까지 비운다. s는 벽을 따라, o는 길 쪽"""
+    back, side, ahead, hung = GOODS[trade]
+    zone = Polygon([at(s, o, 0)[:2] for s, o in ((right - DOOR, -deep + 0.95), (right, -deep + 0.95), (right, 0.9), (right - DOOR, 0.9))])
+    room = Polygon([at(s, o, 0)[:2] for s, o in ((left, -deep), (right, -deep), (right, 0.02), (left, 0.02))]).buffer(0.01)
+    placed = []
+
+    def set_down(prop, p, f):
+        q = footprint(prop, p, f)
+        if not room.contains(q) or q.intersects(zone) or any(q.intersection(o).area > 0.002 for o in placed):
+            return False
+        placed.append(q)
+        put(prop, *p, z + 0.03, f)
+        barrier(q, z, min(bound(prop)[3], 1.6))
+        return True
+
+    def row(names, start, stop, spot, f):
+        s = start
+        for prop in names:
+            w = bound(prop)[0]
+            if s + 2 * w <= stop and set_down(prop, spot(prop, s + w), f):
+                s += 2 * w + 0.05
+
+    turn = int(rng.integers(len(back)))
+    row(back[:1] + back[1:][turn:] + back[1:][:turn], left + 0.03, right, lambda p, s: at(s, -deep + 0.03 - bound(p)[1], 0)[:2], n)
+    row(ahead, left + 0.05, right - DOOR, lambda p, s: at(s, -0.03 - bound(p)[2], 0)[:2], n)
+    row(side, 0.05, deep, lambda p, s: at(left + 0.03 - bound(p)[1], -s, 0)[:2], d)
+    if trade in ("茶餐廳", "酒家", "粥麵", "地產"):
+        put("fan_ceiling", *at((left + right) / 2, -deep / 2, 0)[:2], head - 0.01, n)
+    s = 0.15
+    for prop in hung:  # 오른쪽 벽
+        w = bound(prop)[0]
+        if s + 2 * w < deep:
+            put(prop, *at(right - 0.01, -s - w, 0)[:2], z + HANG[prop], (-d[0], -d[1]))
+            s += 2 * w + 0.1
+    rooms.append(([at(right - DOOR / 2, o, z + 0.02) for o in (0.5, -deep + 1.25)], zone, placed))
+
+
+CANVAS = [(0.09, 0.17, 0.11), (0.45, 0.10, 0.06), (0.10, 0.16, 0.30), (0.42, 0.40, 0.34), (0.50, 0.24, 0.07), (0.16, 0.30, 0.22)]
 SHUTTER = [(0.62, 0.64, 0.62), (0.40, 0.50, 0.47), (0.55, 0.50, 0.40), (0.34, 0.42, 0.52), (0.70, 0.68, 0.60)]
 
 
@@ -234,6 +331,7 @@ def shopfront(me, a, d, n, long, z, low, tone):
         face("iron", 0.25, 1.35, -0.25, z - 0.1, z + 2.3, (0.02, 0.02, 0.02))
         face("render", 0.25, 1.35, 0, z + 2.3, top, tone)
         board("v", int(rng.integers(72)), at(0.12, 0.02, z + 1.6), d, 0.2, 0.8, n)
+        stairs.append(Polygon([at(s, o, 0)[:2] for s, o in ((0.25, 0), (1.35, 0), (1.35, 0.9), (0.25, 0.9))]))
         start = 1.35
     count = max(1, round((long - start) / 4.3))
     for k in range(count):
@@ -246,7 +344,8 @@ def shopfront(me, a, d, n, long, z, low, tone):
         face("render", s0 + e, s1 - e, 0, head, top, tone, False)
         deep = 2.3
         room = Polygon([at(s, o, 0)[:2] for s, o in ((s0 + e, -0.05), (s1 - e, -0.05), (s1 - e, -deep), (s0 + e, -deep))])
-        if w > 2.4 and rng.random() < 0.72 and me.shape.buffer(0.02).contains(room):
+        if w > 2.4 and rng.random() < 0.72 and me.shape.buffer(0.02).contains(room) and not any(room.intersection(q).area > 0.01 for q in me.rooms):
+            me.rooms.append(room)  # 모퉁이 집의 두 앞면에서 낸 방이 겹치지 않게 한다
             inner = (0.62, 0.64, 0.60)
             face("render", s0 + e, s1 - e, -deep, z, head, inner)
             for s, m in ((s0 + e, d), (s1 - e, (-d[0], -d[1]))):
@@ -255,17 +354,16 @@ def shopfront(me, a, d, n, long, z, low, tone):
             uv = [(0, 0), (w, 0), (w, deep), (0, deep)]
             quad("floor_brick", [(*p, z + 0.02) for p in ring], uv, (0.8, 0.76, 0.7), True, (0, 0, 1))
             quad("render", [(*p, head) for p in ring], uv, (0.7, 0.7, 0.66), normal=(0, 0, -1))
-            inside, ahead = GOODS[SORT.get(SIGNS["업종"][trade], "물건")]
-            s = s0 + e + 0.1
-            for ware in [inside[int(q)] for q in rng.permutation(len(inside))]:
-                if s + SIZE[ware][0] < s1 - e:
-                    put(ware, *at(s + SIZE[ware][0] / 2, -deep + 0.05, z + 0.03), n)
-                    s += SIZE[ware][0] + 0.08
-            s = s0 + e + 0.1 + float(rng.uniform(0, 0.4))
-            for ware in [ahead[int(q)] for q in rng.permutation(len(ahead))]:
-                if s + SIZE[ware][0] < s1 - e - 0.9:
-                    put(ware, *at(s + SIZE[ware][0] / 2, -0.15 - SIZE[ware][1] / 2, z + 0.03), n)
-                    s += SIZE[ware][0] + 0.1
+            face("granite", s0 + e, s1 - e, 0.004, low, z + 0.02, (0.75, 0.75, 0.72), False)
+            rise = z + 0.02 - min(g(*at(s, 0.5, 0)[:2]) for s in (s1 - e, s1 - e - DOOR))
+            if rise > 0.04:  # 비탈에서 보도보다 높은 바닥: 디딤돌과 몸이 오르는 작은 비탈
+                p, q = at(s1 - e - DOOR, 0, z + 0.02), at(s1 - e, 0, z + 0.02)
+                c, f = (at(s, 0.75, g(*at(s, 0.75, 0)[:2]) - 0.02) for s in (s1 - e, s1 - e - DOOR))
+                for v in (p, q, c, p, c, f):
+                    solid.extend(world(v))
+                if rise > 0.12:
+                    slab("granite", at(s1 - e - DOOR, 0.0, z + 0.02 - rise - 0.2), (*(np.array(d) * DOOR), 0), (*(np.array(n) * 0.32), 0), UP * (rise * 0.5 + 0.2), (0.75, 0.75, 0.72))
+            furnish(SIGNS["업종"][trade], at, d, n, s0 + e, s1 - e, deep, z, head)
             put("lamp_tube", *at((s0 + s1) / 2, -deep + 0.03, z + 2.45), n)
             counts["가게"] += 1
         else:
@@ -276,9 +374,15 @@ def shopfront(me, a, d, n, long, z, low, tone):
         h = min(0.95, (w - 0.1) / 2.66)
         if rng.random() < 0.94:
             board("h", trade, at((s0 + s1) / 2, 0.05, z + 2.82 + h / 2), d, h * 2.66, h, n)
-        if rng.random() < 0.3:  # 가게 앞에 내놓은 물건
-            ware = ["carton_stack", "crates_basins", "bin_steel", "sack_stack", "plant_pot", "basket_pile", "tub_blue"][int(rng.integers(7))]
-            put(ware, *at(s0 + e + SIZE[ware][0] / 2, 0.08 + SIZE[ware][1] / 2, z), n)
+        s = s0 + e
+        for _ in range(int(rng.integers(1, 4)) if SIGNS["업종"][trade] in OUTSIDE else int(rng.random() < 0.25)):  # 가게 앞에 내놓은 물건. 문 앞은 비운다
+            ware = ["carton_stack", "crates_basins", "bin_steel", "sack_stack", "plant_pot", "basket_pile", "tub_blue", "barrel_red"][int(rng.integers(8))]
+            w = bound(ware)[0]
+            if s + 2 * w > s1 - e - DOOR - 0.05:
+                break
+            p = at(s + w, 0.06 - bound(ware)[1], 0)[:2]
+            outdoors.append((ware, (*p, z), n, footprint(ware, p, n)))
+            s += 2 * w + 0.06
 
 
 def projecting(a, d, n, long, z, out):
@@ -413,6 +517,10 @@ def build(me):
 
 for me in houses:
     build(me)
+clear = shapely.STRtree([zone for _, zone, _ in rooms] + stairs)
+outdoors = [o for o in outdoors if not len(clear.query(o[3], "intersects"))]  # 모퉁이 옆 가게의 문까지 비운다
+for ware, spot, n, _ in outdoors:
+    put(ware, *spot, n)
 
 # 호텔: 붉은 갈색 벽에 어두운 창 띠(fl_96a7a83c의 오른쪽 위). 창의 나눔은 추정
 *p, floors = conf["호텔"]
@@ -444,6 +552,10 @@ for part in pieces(plant)[:1]:
 TIN = {"g": (0.30, 0.50, 0.42), "z": (0.66, 0.67, 0.66), "r": (0.62, 0.20, 0.13), "t": (0.24, 0.42, 0.42), "o": (0.72, 0.40, 0.16)}
 eave = conf["시장"]["처마"]
 SELL = ["crates_basins", "basket_pile", "sack_stack", "carton_stack", "barrel_red", "tub_blue", "counter_wood", "bench_fish", "crates_basins"]
+MARKET = [  # 나물과 과일, 생선, 고기, 마른 식품, 옷과 신, 살림
+    ["crates_basins", "basket_pile", "crates_basins", "sack_stack", "counter_wood"], ["bench_fish", "tub_blue", "crates_basins", "cold_store", "bench_fish"], ["bench_dumpling", "sausage_rack", "roast_window", "counter_wood"],
+    ["herb_jars", "sack_stack", "candy_tins", "shop_shelves", "sacks_plastic"], ["shoe_rack", "wardrobe", "cartons_folded", "sewing_treadle", "carton_stack"], ["shop_shelves", "tub_blue", "barrel_red", "carton_stack", "basket_pile", "plant_pot"],
+]
 for x0, y0, x1, y1, color in conf["시장"]["지붕"]:
     m, tint = (x0 + x1) / 2, TIN[color]
     n = max(2, round((y1 - y0) / 7))
@@ -456,13 +568,23 @@ for x0, y0, x1, y1, color in conf["시장"]["지붕"]:
     for y in ys:
         for x in (x0 + 0.1, x1 - 0.1):
             pole((x, y, g(x, y) - 0.1), (x, y, g(x, y) + eave), 0.08, (0.35, 0.36, 0.34))
-    for y in np.arange(y0 + 1.5, y1 - 1, 2.6):
-        ware = SELL[int(rng.integers(len(SELL)))]
-        if rng.random() < 0.8:
-            put(ware, m, y, g(m, y), [(1, 0), (-1, 0)][int(rng.integers(2))])
+    stock = MARKET[int(rng.integers(len(MARKET)))]  # 한 지붕 아래에는 비슷한 것을 판다(추정)
+    for y in np.arange(y0 + 1.1, y1 - 0.9, 2.05):
+        for x, f in ((x0 + 0.25, (1, 0)), (x1 - 0.25, (-1, 0))):
+            if rng.random() < 0.08 or any(abs(y - way) < 1.7 for way in (42.7, 66.3)):  # 지붕 줄 사이의 가로 통로는 비운다
+                continue
+            ware = stock[int(rng.integers(len(stock)))]
+            p = (x - f[0] * bound(ware)[1], y)
+            put(ware, *p, g(*p), f)
+            barrier(footprint(ware, p, f), g(*p), min(bound(ware)[3], 1.4))
+            counts["시장 자리"] += 1
+            if rng.random() < 0.2:  # 사이에 세운 칸막이 천
+                z, k, tint = g(x, y), y + 1.0, tuple(0.55 * c for c in CANVAS[int(rng.integers(6))])
+                quad("canvas", [(x, k, z + 0.3), (x + f[0] * 0.9, k, z + 0.3), (x + f[0] * 0.9, k, z + 2.0), (x, k, z + 2.0)], [(0, 0), (1, 0), (1, 1), (0, 1)], tint, normal=(0, 1, 0))
+        if int((y - y0) / 2.05) % 2 == 0:
+            put("lamp_bulb", m, y, g(m, y) + eave + 0.72, (0, 1))
 
 # --- 노점: 길가에 줄지은 천막(1982년 정사사진) ----------------------------------------------
-CANVAS = [(0.09, 0.17, 0.11), (0.45, 0.10, 0.06), (0.10, 0.16, 0.30), (0.42, 0.40, 0.34), (0.50, 0.24, 0.07), (0.16, 0.30, 0.22)]
 stalls = 0
 for row in conf["노점"]:
     line = LineString(row["줄"])
@@ -708,6 +830,11 @@ for name in conf["걷기"]["구획"]:  # 보도를 한 바퀴
     walk(ring.coords)
 for line in conf["걷기"]["길"]:
     walk(line)
+for (a, b), zone, placed in rooms[::conf["걷기"]["가게_간격"]]:  # 가게 문으로 들어갔다 나온다
+    walks.append([[round(v, 3) for v in (*a[:2], level(*a[:2]))], [round(v, 3) for v in b]])
+things = shapely.STRtree([o[3] for o in outdoors] + [q for _, _, placed in rooms for q in placed] + [p.buffer(0.12) for p in lamps])
+shut = sum(any(things.geometries[k].intersection(zone).area > 0.001 for k in things.query(zone)) for zone in clear.geometries)
+print("앞이 막힌 가게 문과 계단 입구", shut, "/", len(clear.geometries), "보도에 내놓은 물건", len(outdoors), "가게마다 놓은 물건", round(np.mean([len(p) for *_, p in rooms]), 1))
 route = json.load(open("game/data/route.json"))
 route["routes"] = [r for r in route["routes"] if r["kind"] != "around" or not r["id"].startswith("W")] + [{"id": f"W{i + 1:02d}", "kind": "around", "pts": p} for i, p in enumerate(walks)]
 json.dump(route, open("game/data/route.json", "w"), ensure_ascii=False)
