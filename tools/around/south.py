@@ -55,13 +55,15 @@ park = conf["운동장_공원"]
 field, court, court2 = (poly(park[k]) for k in ("축구장", "농구장", "서쪽_농구장"))
 beds = [poly(p) for p in park["화단"]]
 works = poly(conf["공사터"])
+works_rim = works.boundary
 garden, yard, school = poly(conf["공원"]["둘레"]), poly(conf["화물차_터"]), poly(conf["학교터"]["둘레"])
 MOUNDS = conf["흙더미"]
 
 
 def bare(x, y):
     """파헤친 공사 터: 흙더미와 도랑"""
-    h = g(x, y) + 0.09 * math.sin(x * 0.7 + 1.3 * math.sin(y * 0.4)) * math.sin(y * 0.55)
+    ease = min(1.0, works_rim.distance(Point(x, y)) / 2.0)  # 보도와 만나는 둘레에서는 높이를 맞춘다
+    h = g(x, y) + 0.09 * ease * math.sin(x * 0.7 + 1.3 * math.sin(y * 0.4)) * math.sin(y * 0.55)
     for mx, my, w, d, high in MOUNDS:
         h += high * math.exp(-2.2 * ((x - mx) / w) ** 2 - 2.2 * ((y - my) / d) ** 2)
     return h
@@ -84,6 +86,10 @@ SOIL = (4.3, 2.6, 1.25)  # 주황색 맨흙(fl_96a7a83c)
 hot = unary_union([Point(m[0], m[1]).buffer(1).envelope.buffer(max(m[2], m[3]) * 1.1) for m in MOUNDS]).intersection(works)
 ground(works.intersection(rest).intersection(hot), "soil", 1.5, SOIL, 0, bare)
 ground(works.intersection(rest).difference(hot), "soil", 4.0, SOIL, 0, bare)
+rim = [list(q.segmentize(1.0).coords) for q in getattr(works_rim.intersection(rest), "geoms", [works_rim.intersection(rest)]) if q.geom_type == "LineString"]
+for a, b in (q for line in rim for q in zip(line, line[1:])):  # 바닥 그물의 성김이 달라 생기는 이음매 틈을 세운 띠로 막는다
+    for e in (-1, 1):
+        quad("soil", [(*a, g(*a) - 0.6), (*b, g(*b) - 0.6), (*b, g(*b) + 0.01), (*a, g(*a) + 0.01)], [(0, 0), (1, 0), (1, 0.6), (0, 0.6)], [c * 0.6 for c in SOIL], normal=((b[1] - a[1]) * e, (a[0] - b[0]) * e, 0))
 rest = rest.difference(works)
 for shape, kind, step, color in (
     (court, "asphalt", 6.0, (1.15, 1.2, 1.1)), (court2, "asphalt", 6.0, (1.15, 1.2, 1.1)), (field, "asphalt", 6.0, (1.5, 1.45, 1.35)),
