@@ -13,6 +13,8 @@ python3 tools/props/indoor.py
 python3 tools/props/rooms.py
 python3 tools/props/facade.py
 python3 tools/props/south.py
+python3 tools/props/doors.py
+python3 tools/props/signs_alley.py
 rm -f game/.godot/imported/*.gltf-*  # .bin만 바뀌면 Godot이 알아채지 못해 예전 모양이 남는다
 godot --headless --path game --import >/dev/null 2>&1
 # 입체에 쓰는 그림이라 밉맵과 VRAM 압축을 켠다. 처음 들어온 그림에만 필요하다.

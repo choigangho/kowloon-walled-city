@@ -65,3 +65,6 @@
 | 거리 조사: 북쪽 간판, 남쪽 龍津道, 西城路 입구, 福德古廟 | 吉田一郎 사진, [デイリー新潮](https://www.dailyshincho.jp/article/2024/05261049/?photo=8) (2024) | 권리 있음. 참고만 함 |
 | 거리 조사: 남쪽 벽 전체, 길 건너 아파트 | Richard Wong, Flickr [東頭邨 Tung Tau Tsuen](https://www.flickr.com/photos/richardwonghk/albums/72157623065161577/) | 모든 권리 보유. 참고만 함 |
 | 거리 조사: 美東樓의 준공과 층수 | [香港房屋委員會](https://www.housingauthority.gov.hk/tc/about-us/publications-and-statistics/housing-dimensions/article/20170714/20170714_newmoves4.html), [위키백과](https://en.wikipedia.org/wiki/Mei_Tung_Estate) | 글만 참고함 |
+| 서쪽 골목: 직조 공장, 사당, 우물의 자리 | 1:600 측량도 180-NW-1(1961년 5월, 1974년 4월판), 1:1000 측량도 11-NE-11A(1980년 11월, 1987년 5월판). Lands Department, HKSAR Government, via DATA.GOV.HK | 출처 표기 |
+| 서쪽 골목: 西城路의 장갑 천 공장, 大井街 25번 가게 | [City of Darkness, The People](https://cityofdarkness.co.uk/category/the_people/) | 글만 참고함 |
+| 서쪽 골목: 大井五巷의 福德廟, 西城路의 潮州 과자집 | 你早, [重繪九龍城寨的地圖](https://lichokiu.blogspot.com/2005/09/blog-post_112754459002873396.html) (2005) | 글만 참고함 |

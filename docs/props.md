@@ -123,3 +123,9 @@ PropKit.hose(self, PackedVector3Array([Vector3(0, 3.2, 0), Vector3(0, 3.1, -2), 
 | `bench_rulers`, `timber_lean` | 大井街의 나무 자 공장 |
 | `bench_fish`, `tank_hose` | 龍津路 58번 생선살 공장 |
 | `candy_tins` | 西城路 12번 사탕 공장 |
+
+## 골목 문, 창, 계량기 묶음
+
+문 8종, 창 3종, 계량기 판 3종입니다. 목록과 근거는 [data/props_doors.csv](../data/props_doors.csv), 모델은 `tools/props/doors.py`가 만듭니다. 사진에서 모양을 확인한 것은 3종(WM031, WM019, GW17592)이고 나머지는 추정입니다. 골목 간판 60종은 `tools/props/signs_alley.py`와 [data/props_signs.csv](../data/props_signs.csv)에 있고 상호는 모두 지어냈습니다.
+
+`tools/alley/build.py`의 `KIN`은 서로 바꿔 놓을 수 있는 무리입니다. 9m 안에 같은 모양이 있으면 무리에서 다른 것을 고릅니다. 새 문이나 창을 만들면 여기에 이름을 더합니다.

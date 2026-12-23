@@ -122,17 +122,22 @@ void fragment() {
 		rough = mix(0.28, 0.85, joint);
 		bump = 0.05;
 	} else if (kind == 14) {
-		// UV.y는 옥상에서 0, 아래로 음수. 층마다 복도 난간과 창
+		// 난간 복도 안쪽 벽. UV.y는 옥상에서 0, 아래로 음수. 칸마다 문 하나와 살창 하나, 위에 환기창
 		vec2 cell = vec2(UV.x / 3.2, -UV.y / 2.75);
 		vec2 p = fract(cell);
 		vec2 soft = fwidth(cell) * 0.7 + 0.002;
-		vec3 paint = color * vec3(0.60, 0.59, 0.52) * mix(0.8, 1.08, blot.r) * mix(1.0, 0.55, smoothstep(0.45, 0.9, streak) * 0.7);
-		float open = smoothstep(0.10 - soft.y, 0.10 + soft.y, p.y) * smoothstep(0.60 + soft.y, 0.60 - soft.y, p.y) * smoothstep(0.05 - soft.x, 0.05 + soft.x, p.x) * smoothstep(0.95 + soft.x, 0.95 - soft.x, p.x);
-		vec3 deep = mix(vec3(0.035, 0.04, 0.045), vec3(0.20, 0.21, 0.19), smoothstep(0.1, 0.6, p.y) * 0.8);
-		float door = step(0.55, p.x) * step(p.x, 0.80) * step(0.2, p.y);
-		deep = mix(deep, mix(vec3(0.07, 0.12, 0.10), vec3(0.16, 0.10, 0.07), hash(floor(cell))), door * 0.8);
-		float pane = step(0.14, p.x) * step(p.x, 0.45) * step(0.22, p.y) * step(p.y, 0.5);
-		deep = mix(deep, vec3(0.10, 0.13, 0.14) * mix(0.4, 1.8, hash(floor(cell) + 7.0)), pane);
+		vec2 id = floor(cell);
+		vec3 paint = color * vec3(0.80, 0.78, 0.70) * mix(0.8, 1.08, blot.r) * mix(1.0, 0.6, smoothstep(0.45, 0.9, streak) * 0.7);
+		#define PART(x0, x1, y0, y1) (smoothstep(x0 - soft.x, x0 + soft.x, p.x) * smoothstep(x1 + soft.x, x1 - soft.x, p.x) * smoothstep(y0 - soft.y, y0 + soft.y, p.y) * smoothstep(y1 + soft.y, y1 - soft.y, p.y))
+		float door = PART(0.60, 0.86, 0.24, 1.0);
+		float pane = PART(0.10, 0.50, 0.30, 0.66);
+		float vent = PART(0.60, 0.86, 0.10, 0.21);
+		float bars = smoothstep(0.35, 0.5, abs(fract(p.x * 28.0) - 0.5)) * (1.0 - smoothstep(0.02, 0.08, fwidth(p.x)));
+		vec3 deep = mix(vec3(0.05, 0.06, 0.06), vec3(0.42, 0.38, 0.24), step(0.86, hash(id + 7.0)) * 0.6);
+		vec3 leaf = mix(vec3(0.07, 0.15, 0.12), vec3(0.20, 0.11, 0.07), step(0.5, hash(id)));
+		deep = mix(deep, vec3(0.30, 0.31, 0.29), bars * 0.7);
+		deep = mix(deep, mix(leaf, vec3(0.28, 0.29, 0.27), bars * 0.5), door);
+		float open = max(door, max(pane, vent));
 		color = mix(paint, deep, open);
 		bump = 0.1;
 	} else {

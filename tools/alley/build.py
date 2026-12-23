@@ -14,7 +14,6 @@ import os
 import re
 import subprocess
 import sys
-from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import shapely
@@ -35,12 +34,8 @@ ROOMS = {"S13": 4, "S14": 4, "S15": 3, "S16": 3}  # 덮인 통로 위의 층수(
 PX = 110  # 바닥 그림 1m당 화소
 zones = json.load(open("data/alley.json"))
 if len(sys.argv) != 2:
-    keys = sys.argv[1:] or list(zones)
-    run = lambda key: subprocess.run([sys.executable, __file__, key], check=True)
-    if keys[0] == next(iter(zones)):  # 다른 구역이 첫 구역의 결과를 읽으므로 먼저 만든다
-        run(keys.pop(0))
-    with ThreadPoolExecutor(2) as pool:  # 하나가 메모리를 5GB까지 쓴다
-        list(pool.map(run, keys))
+    for key in sys.argv[1:] or zones:
+        subprocess.run([sys.executable, __file__, key], check=True)
     sys.exit()
 conf = zones[sys.argv[1]]
 MAIN = "큰 골목" in conf["lanes"]  # 소품을 손으로 놓은 첫 구역
@@ -300,7 +295,7 @@ centred = set()  # 원점이 바닥 가운데인 소품. 나머지는 원점이 
 size = {r["이름"]: (float(r["폭_m"]), float(r["깊이_m"]), r["부딪힘"] == "예") for r in csv.DictReader(open("data/props.csv", encoding="utf-8-sig"))}
 size |= {"crate": (0.85, 0.52, True), "planks": (1.1, 0.42, True)}
 tall = {"crate": 1.3, "planks": 1.0}
-for sheet in ("data/props.csv", "data/props_indoor.csv", "data/props_facade.csv", "data/props_rooms.csv", "data/props_south.csv", "data/props_signs.csv"):
+for sheet in ("data/props.csv", "data/props_indoor.csv", "data/props_facade.csv", "data/props_rooms.csv", "data/props_south.csv", "data/props_signs.csv", "data/props_doors.csv"):
     for r in csv.DictReader(open(sheet, encoding="utf-8-sig")):
         size.setdefault(r["이름"], (float(r["폭_m"]), float(r["깊이_m"]), r["부딪힘"] == "예"))
         tall[r["이름"]] = float(r["높이_m"])
@@ -310,9 +305,11 @@ for sheet in ("data/props.csv", "data/props_indoor.csv", "data/props_facade.csv"
             centred.add(r["이름"])
 placed = []
 solids = [("우물", p[0][1], Polygon(p)) for p in json.load(open("data/shrine.json"))["막는_곳"] if Polygon(p).intersects(region)]  # tools/yamen/shrine.py가 만드는 우물. 길이 비켜 간다
+seen = []  # 놓은 것과 그 자리
 used = []  # 벽마다 물건이 차지한 자리: (벽, 시작, 끝, 아래, 위)
 kept = []  # data/places에서 직접 정한 자리: (벽, 시작, 끝, 아래, 위). 규칙으로 놓는 물건은 비켜 간다
 SEAM = rounds.intersection(region.difference(region.buffer(-0.9))).buffer(0.32)  # 이웃 구역과 이어지는 곳의 걷는 길. 여기서는 길을 비킬 수 없어 물건을 두지 않는다
+placing = False
 BY_HAND = MAIN  # 첫 구역에서 손으로 놓는 동안은 길을 막는지 따지지 않는다(자리를 직접 확인했다)
 
 
@@ -337,10 +334,11 @@ def put(prop, face, s, z, out=0.0, solid=None, floor=False):
         return
     if solid and not BY_HAND and (not region.buffer(0.02).contains(body) or min((way.distance(body) for way in stairs), default=9) < 0.28):
         return  # 이웃 구역의 길이나 계단실 입구를 막는 물건은 두지 않는다
-    if solid and not BY_HAND and body.intersects(SEAM):
+    if solid and not (BY_HAND or placing) and body.intersects(SEAM):
         return
     if z - g1(at) < 2.2 and QUIET.intersects(body):
         return
+    seen.append((prop, (*spot(face, s), z)))
     used.append((face["id"], s - w, s + w, z, z + tall[prop]))
     placed.append({"prop": prop, "high": bool(z - g1(at) > 4), "at": [round(v, 3) for v in godot(*at, z)], "yaw": round(math.degrees(math.atan2(n[0], -n[1])), 2)})
     if solid:
@@ -383,6 +381,27 @@ WAY = unary_union(list(lanes.values())).buffer(0.3)  # 사람이 지나갈 자�
 
 
 recent = []
+KIN = {  # 서로 바꿔 놓을 수 있는 것. 사진마다 다르게 생긴 문과 창이 가까이서 되풀이되지 않게 고른다
+    "gate_slat": ["gate_slat", "gate_slat_top", "gate_pleated", "gate_timber", "gate_white"],
+    "gate_scissor": ["gate_scissor", "gate_scissor_rust", "gate_folded"],
+    "shutter": ["shutter", "shutter_ajar", "shutter_brown"],
+    "door_sheet": ["door_sheet", "door_batten", "door_grille", "door_patched", "gate_leaf_dark"],
+    "home_door": ["home_door_iron", "home_door_planks", "home_door_bars", "home_door_teal", "home_door_perf", "home_door_wood", "home_door_paper", "door_grille", "door_patched"],
+    "window_steel": ["window_steel", "win_bricked", "win_wired", "win_slot", "win_rust", "win_lattice", "win_louvre", "win_ochre", "win_board"],
+    "meter_board": ["meter_board", "meter_column", "meter_cage", "meter_scatter"],
+    "위층창": ["window_steel", "win_cream", "win_teal_open", "win_board", "win_rust", "win_floral", "win_lattice", "win_louvre", "win_ochre", "win_wired", "win_ac"],
+    "cage_window": ["cage_window", "cage_heart", "cage_mesh", "cage_lattice", "cage_arch", "cage_blue", "cage_white", "cage_shut", "rack_plants"],
+}
+
+
+def apart(prop, face, s, z=0.0):
+    """가까이에 같은 것이 있으면 같은 무리에서 가까이에 없는 것으로 바꾼다. 모두 가까이에 있으면 가장 먼 것."""
+    here = (*spot(face, s), z)
+    far = lambda k: min((math.dist(here, p) for q, p in seen if q == k), default=99)
+    group = KIN.get(prop) or next((g for g in KIN.values() if prop in g), None)
+    if group and (prop in KIN or far(prop) < 9):
+        prop = max(group, key=lambda k: min(far(k), 14) + rng.uniform(0, 2))
+    return prop
 
 
 def fresh(names):
@@ -424,6 +443,7 @@ own = list(csv.DictReader(open(PLACE + ".csv", encoding="utf-8-sig"))) if os.pat
 traits = json.load(open(PLACE + ".json", encoding="utf-8")) if os.path.exists(PLACE + ".json") else {"성격": {}, "골목": {}}
 assert set(traits["골목"]) <= set(lanes) and set(traits["골목"].values()) <= set(traits["성격"]), "data/places의 골목이나 성격 이름이 틀림"
 lit = []
+placing = True  # 직접 정한 자리는 아래에서 남는 폭을 따로 확인한다
 for r in sorted(own, key=lambda r: r["소품"] == "빈자리"):
     x, y, floor_prop = float(r["x"]), float(r["y"]), r["소품"] in centred
     face = min(faces, key=lambda f: LineString([f["a"], f["b"]]).distance(Point(x, y)))
@@ -432,6 +452,8 @@ for r in sorted(own, key=lambda r: r["소품"] == "빈자리"):
     if r["소품"] == "빈자리":  # 폭만큼 아무것도 두지 않는다
         low = g1(spot(face, s))
         kept.append((face, s - float(r["폭"]) / 2, s + float(r["폭"]) / 2, low - 1, low + 2.4))
+        if r["띄움"]:  # 다른 도구가 만드는 것(사당)이 벽에서 이만큼 나와 있다. 걷는 길이 비켜 간다
+            solids.append(("빈자리", y, front(face, s, float(r["폭"]), float(r["띄움"]))))
         continue
     width, depth, hard = size[r["소품"]]
     assert width / 2 - 0.05 <= s <= face["length"] - width / 2 + 0.05, ("벽보다 넓거나 끝을 벗어남", r, round(s, 2), round(face["length"], 2))
@@ -449,6 +471,7 @@ for r in sorted(own, key=lambda r: r["소품"] == "빈자리"):
     kept.append((face, s - width / 2, s + width / 2, z, z + tall[r["소품"]]))
     if r["소품"].startswith("lamp_tube"):
         lit.append(spot(face, s))
+placing = False
 
 
 def trait(face):
@@ -480,6 +503,7 @@ for f in faces:
         if prop is None:
             s += rng.uniform(0.4, 1.0)
             continue
+        kind, prop = prop, apart(prop, f, s, g1(spot(f, s)))
         width = size[prop][0]
         door = next((u for u in f["doors"] if s < u[1] + 0.12 and s + width > u[0] - 0.12), None)
         if door:
@@ -502,7 +526,7 @@ for f in faces:
             continue
         x, y = spot(f, at)
         foot = g1((x + f["n"][0] * 0.3, y + f["n"][1] * 0.3))
-        put(prop, f, at, foot + RAISE.get(prop, usual.get(prop, 0)))
+        put(prop, f, at, foot + RAISE.get(prop, RAISE.get(kind, usual.get(prop, 0))))
         if turn % 3 == 1:  # 방금 놓은 것이 문이다
             over, roll = foot + 2.45, rng.random()
             clear, roof = f["eave"] - foot, ceiling(x, y)
@@ -517,7 +541,7 @@ for f in faces:
                 lit.append((x, y))
             elif roof > 4.2 and rng.random() < 0.5 and s + width + 0.2 < f["length"]:
                 put(fresh(mine.get("세로간판", SIGN_V)), f, s + width + 0.12, foot + 2.15)
-        elif prop in ("window_steel", "switch_boxes") and rng.random() < 0.35:
+        elif kind in ("window_steel", "switch_boxes") and rng.random() < 0.35:
             put("cable_coil", f, at, foot + min(2.7, ceiling(x, y) - 0.65))
         floor_wait -= 1
         if floor_wait <= 0 and prop.startswith(("pipe", "win", "meter", "sign", "fan", "switchboard", "cable_riser", "umbrella")):
@@ -548,9 +572,9 @@ for f in faces:
             if covered(f, y, z + 0.9):
                 continue
             if roll < 0.36:
-                put(one("위층철창", "cage_window"), f, y, z + 0.75, out)
+                put(apart(one("위층철창", "cage_window"), f, y, z), f, y, z + 0.75, out)
             elif roll < 0.86:
-                put(one("위층창", "window_steel"), f, y, z + 0.95, out)
+                put(apart(one("위층창", "위층창"), f, y, z), f, y, z + 0.95, out)
             if roll > (1.0 if k in risers else 0.35) and i < 5:  # 배관이 지나는 틈에는 에어컨을 달지 않는다
                 put(one("위층에어컨", "ac_window") if roll < 0.9 else "ac_caged", f, y + 0.98, z + 0.9, out)
             if roll > 0.92 and i > 1:
@@ -766,7 +790,7 @@ for i, (name, lane) in enumerate(lanes.items()):
     routes["routes"].append({"id": f"A{i + START:02d}", "kind": "alley", "pts": [[round(x, 3), round(y, 3), round(g1((x, y)), 3)] for x, y in line.coords]})
 assert not blocked_lanes, ("골목이 막혀 돌아감", blocked_lanes)
 indoors = shapely.contains(region.intersection(wkt.loads(json.load(open("tools/graybox/work/street.json"))["edge"])), shapely.points(px, py))  # 구역 밖이나 성채 밖 빈터로 돌아가지 않게 한다
-frame, tight = region.buffer(-0.5, join_style="mitre"), unary_union([p for *_, p in solids]).buffer(0.26)
+frame, tight = region.buffer(-0.5, join_style="mitre"), unary_union([p for *_, p in solids]).buffer(0.46)
 for r in routes["routes"]:  # 성채 전체를 도는 길이 소품에 걸리면 만든 골목 안에서만 비켜 가게 한다
     if r["kind"] != "alley" or r["id"].startswith("A"):
         continue
