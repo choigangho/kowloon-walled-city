@@ -66,7 +66,7 @@ Godot 4.8에서 `game/project.godot`을 열고 F5를 누릅니다. WASD로 걷�
 - [docs/surfaces.md](docs/surfaces.md): 벽, 바닥, 천장 재질 18종과 본 사진. 그림은 `python3 tools/surface/textures.py`로 다시 그림
 - `data/props_indoor.csv`: 계단실, 집 안, 공장, 가게, 옥상 소품 53종의 크기와 근거
 - `data/props_facade.csv`: 사진대로 새로 만든 창, 철창, 발코니, 에어컨, 배관, 문 53종의 크기와 근거
-- `data/props_rooms.csv`: 집, 가게, 작은 공장 안 소품 둘째 묶음 71종의 크기와 근거
+- `data/props_rooms.csv`: 집, 가게, 작은 공장 안 소품 둘째 묶음 77종의 크기와 근거
 - `data/promote.json`: 계단실까지 만든 구역 밖 건물과 계단 자리, 근거. `자동`이 붙은 것은 `tools/graybox/assign.py`가 씀
 - `data/map_marks.csv`: 1980년대 골목 지도에서 읽은 붉은 점(계단)과 세모(출입구). `tools/survey/map_marks.py`가 씀
 - `data/yamen.json`: 옛 관아와 학교의 자리, 바닥과 지붕 높이, 근거
