@@ -16,6 +16,9 @@ func _ready() -> void:
 	for place: String in ["yamen", "temple", "shrine", "shrine_west", "street"]:
 		if FileAccess.file_exists("res://data/%s.json" % place):
 			_build(place)
+	for file: String in DirAccess.get_files_at("res://data"):  # 주변 동네. tools/around 의 스크립트가 만든다
+		if file.begins_with("around_") and file.ends_with(".json"):
+			_build(file.get_basename())
 
 
 func _build(place: String) -> void:
