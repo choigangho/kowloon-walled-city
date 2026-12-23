@@ -16,7 +16,7 @@ from shapely.ops import unary_union
 
 sys.path.insert(0, "tools/graybox")
 from ground import g1  # noqa: E402
-from zone import city, promoted  # noqa: E402
+from zone import city  # noqa: E402
 from shapes import GREEN, IRON, WHITE, WOOD, block, column, door, gable, lawn, leaf, litter, parts, place, props, quad, rng, rod, roof, save, setup, solid, steps, tree, tri, tube, turn, wall, way, window, world  # noqa: E402
 
 conf = json.load(open("data/yamen.json"))
@@ -434,60 +434,7 @@ place("lamp_tube", 0.45, 45.7, f + 2.9, (1, 0))
 place("lamp_tube", 12.95, 46.2, f + 2.9, (-1, 0))
 place("lamp_tube", 6.8, 48.42, f + 2.6, (0, -1))
 
-# --- 마당을 둘러싼 높은 건물의 창살, 빨래, 차양(사진). 자리는 지어낸 것이고 외벽 그림(facade.gdshader)의 칸에 맞춘다 ----
-many = {}
-CAGES = ("cage_heart", "cage_mesh", "cage_lattice", "cage_arch", "cage_blue", "cage_white", "cage_shut", "rack_plants")
-
-
-def habit(name):
-    """건물마다 다른 철창의 비율"""
-    w = np.random.default_rng(sum(map(ord, name)) * 31).random(len(CAGES)) ** 3 + 0.03
-    return w / w.sum()
-
-
-tops = {r["id"]: float(r["옥상_해발"]) for path in ("data/city_heights.csv", "data/graybox_floors.csv") for r in csv.DictReader(open(path, encoding="utf-8-sig"))}
-cells |= {b["id"]: Polygon([back(*p) for p in b["poly"]]).buffer(0) for b in promoted()}  # 계단실까지 만드는 건물
-reach = site.buffer(1.2)
-for k, cell in cells.items():
-    if k in conf["대신하는_칸"] or k not in tops or cell.distance(site) > 1.0:
-        continue
-    ring = list(shapely.geometry.polygon.orient(cell, 1).exterior.coords)
-    for a, b2 in zip(ring, ring[1:]):
-        long = math.dist(a, b2)
-        if long < 1.5:
-            continue
-        d = ((b2[0] - a[0]) / long, (b2[1] - a[1]) / long)
-        n = (d[1], -d[0])
-        p, q, m = world((*a, 0)), world((*b2, 0)), turn((*n, 0))
-        along = (m[2], -m[0])
-        coord = lambda w: w[0] * along[0] + w[2] * along[1] + m[0] * 3.7 + m[2] * 1.9
-        lo, hi = coord(p), coord(q)
-        for i in range(math.floor(min(lo, hi) / 2.3), math.ceil(max(lo, hi) / 2.3)):
-            t = ((i + 0.5) * 2.3 - lo) / (hi - lo) * long
-            if not 0.85 < t < long - 0.85:
-                continue
-            spot = (a[0] + d[0] * t, a[1] + d[1] * t)
-            front = (spot[0] + n[0] * 0.8, spot[1] + n[1] * 0.8)
-            if not reach.contains(Point(front)) or others.contains(Point(front)):
-                continue
-            tall = unary_union([area[h] for h in area]).distance(Point(front)) < 0.6
-            for s in range(40):
-                z = tops[k] - (s + 1) * 2.7
-                if z < earth(*spot) + (8.5 if tall else 2.6):
-                    break
-                pick = rng.random()
-                yaw = round(math.degrees(math.atan2(m[0], m[2])), 2)
-                put = lambda prop, h, side=0.0: many.setdefault(prop, []).append([round(c, 3) for c in world((spot[0] + d[0] * side + n[0] * 0.02, spot[1] + d[1] * side + n[1] * 0.02, z + h))] + [yaw])
-                # 사진 fl_2575b13f: 층마다 이어 단 철창에 골판 차양, 넘칠 듯한 화분과 빨래. 건물마다 많이 쓰는 철창이 다르다(고르는 비율은 추정)
-                if pick < 0.56:
-                    put(str(rng.choice(CAGES, p=habit(k))), 0.9)
-                elif pick < 0.76:
-                    put(str(rng.choice(("win_teal_open", "win_floral", "win_cream", "win_rust"))), 0.95)
-                    put(str(rng.choice(("awning_long", "awning_zinc", "awning_stripe"), p=(0.55, 0.35, 0.1))), 2.2)
-                elif pick < 0.84:
-                    put(str(rng.choice(("ac_slots", "ac_brown", "ac_cross"))), 1.35, 0.3)
-                if rng.random() < 0.3:
-                    put(str(rng.choice(("rack_shirts", "laundry_line"))), 1.75 if pick >= 0.76 else 2.45)
+# 마당을 둘러싼 높은 건물의 철창과 빨래는 tools/facade/build.py 가 만든다
 
 # --- 걷는 길 --------------------------------------------------------------------
 A, M, Y1, Y2, B = FLOOR["앞채"], FLOOR["가운데채"], FLOOR["앞마당"], FLOOR["뒷마당"], FLOOR["뒤채"]
@@ -499,5 +446,5 @@ route = json.load(open("game/data/route.json"))
 route["routes"] = [r for r in route["routes"] if r["kind"] != "yamen"] + [{"id": f"Y{i + 1:02d}", "kind": "yamen", "pts": p} for i, p in enumerate((main, side, north, hall))]
 json.dump(route, open("game/data/route.json", "w"), ensure_ascii=False)
 
-count = save("yamen", many=many, label={"text": "ALMSHOUSE", "size": 0.0036, "color": [0.05, 0.045, 0.04], "at": world((6.95, 1.655, FLOOR["앞채"] + 2.91)), "yaw": round(math.degrees(math.atan2(*[turn((0, -1, 0))[i] for i in (0, 2)])), 2)})
-print("관아", count, "충돌", len(solid) // 9, "소품", len(props), "둘레 외벽", {k: len(v) for k, v in many.items()}, "쓰레기 자리", len(near))
+count = save("yamen", many={}, label={"text": "ALMSHOUSE", "size": 0.0036, "color": [0.05, 0.045, 0.04], "at": world((6.95, 1.655, FLOOR["앞채"] + 2.91)), "yaw": round(math.degrees(math.atan2(*[turn((0, -1, 0))[i] for i in (0, 2)])), 2)})
+print("관아", count, "충돌", len(solid) // 9, "소품", len(props), "쓰레기 자리", len(near))

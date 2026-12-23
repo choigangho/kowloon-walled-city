@@ -651,9 +651,11 @@ for x, y in conf["가로등"]:
     lamp_post(x, y, min(kerbs, key=lambda q: q.distance(Point(x, y))))
     lamps.append(Point(x, y))
 for x, y in conf["소화전"]:
-    z, red = h(x, y), (0.42, 0.03, 0.02)
-    for z0, z1, r0, r1 in ((-0.1, 0.08, 0.17, 0.17), (0.08, 0.62, 0.10, 0.10), (0.62, 0.70, 0.14, 0.14), (0.70, 0.84, 0.12, 0.04)):
-        drum("iron", x, y, z + z0, z + z1, r0, r1, red, True)
+    line = min(kerbs, key=lambda q: q.distance(Point(x, y)))
+    k = line.interpolate(line.project(Point(x, y)))
+    w = math.dist((x, y), (k.x, k.y))
+    put("hydrant", x, y, h(x, y), facing(((k.x - x) / w, (k.y - y) / w) if w > 0.05 else (0, -1)))  # 큰 꼭지가 찻길을 본다
+    block_walls(box(x - 0.13, y - 0.13, x + 0.13, y + 0.13))
     lamps.append(Point(x, y))
 
 
