@@ -193,7 +193,36 @@ def panel(kind, face, s0, s1, o0, o1, z0, z1, color=WHITE, hard=False):
 
 PAINT = [(0.95, 0.93, 0.86), (0.80, 0.86, 0.80), (0.90, 0.82, 0.66), (0.72, 0.80, 0.84), (0.95, 0.95, 0.95), (0.86, 0.72, 0.68)]
 CANVAS = [(0.09, 0.17, 0.11), (0.11, 0.20, 0.13), (0.22, 0.05, 0.04), (0.10, 0.14, 0.22), (0.20, 0.19, 0.16)]
-GATES = {"shutter": (2.32, 2.71), "gate_slat": (2.02, 2.32), "gate_scissor": (1.72, 2.27)}
+GATES = {"shutter": (2.32, 2.71), "shutter_brown": (2.36, 2.71), "gate_white": (2.20, 2.37), "gate_slat": (2.02, 2.32), "gate_slat_top": (2.02, 2.32), "gate_timber": (1.96, 2.27), "gate_pleated": (1.84, 2.27), "gate_scissor": (1.72, 2.27), "gate_folded": (1.72, 2.27)}
+SHEETS = ("data/props.csv", "data/props_indoor.csv", "data/props_rooms.csv", "data/props_south.csv")
+SIZE = {r["이름"]: math.hypot(float(r["폭_m"]), float(r["깊이_m"])) / 2 for f in SHEETS for r in csv.DictReader(open(f, encoding="utf-8-sig"))}
+DEEP = {r["이름"]: float(r["깊이_m"]) for f in SHEETS for r in csv.DictReader(open(f, encoding="utf-8-sig"))}
+WIDE = {r["이름"]: float(r["폭_m"]) for f in SHEETS for r in csv.DictReader(open(f, encoding="utf-8-sig"))}
+# 업종마다 (문을 열 확률, 안쪽 벽에 놓을 것, 앞에 내놓을 것). 앞쪽 물건은 가게 깊이에 들어가는 것만 놓는다
+TRADE = {
+    "飯店": (0.95, ["noodle_counter", "cabinet_glass"], ["roast_window", "roast_window", "chair_folding"]),
+    "冰室": (0.95, ["cabinet_glass", "shop_shelves"], ["drinks_cooler", "counter_glass"]),
+    "茶室": (0.9, ["cabinet_glass", "noodle_counter"], ["roast_window", "counter_glass"]),
+    "超級市場": (0.95, ["shop_shelves", "shop_shelves"], ["candy_tins", "carton_stack", "counter_glass"]),
+    "雜貨": (0.95, ["shop_shelves", "herb_jars"], ["sack_stack", "crates_basins", "basket_pile", "carton_stack"]),
+    "士多": (0.95, ["shop_shelves", "shop_shelves"], ["drinks_cooler", "candy_tins", "counter_glass"]),
+    "藥": (0.55, ["medicine_drawers", "cabinet_glass"], ["counter_glass"]),
+    "牙": (0.42, ["cabinet_glass", "medicine_drawers"], ["denture_case", "counter_glass"]),
+}
+CLINICS = ("牙科", "鑲牙", "診所", "西醫", "皮膚科", "婦科", "跌打")
+
+
+def trade_at(x, road_side):
+    """東頭村道의 업종. 구간은 docs/street_research.md의 번지(한 칸쯤 어긋날 수 있음)를 따른다."""
+    if road_side:
+        for x0, x1, odds in ((-20, 22, {"士多": 0.45, "雜貨": 0.2}), (22, 48, {"雜貨": 0.5, "士多": 0.1}), (48, 74, {"飯店": 0.3, "茶室": 0.1}), (74, 104, {"飯店": 0.12, "茶室": 0.06}), (104, 128, {"冰室": 0.22, "超級市場": 0.2}), (128, 400, {"雜貨": 0.08, "冰室": 0.06})):
+            if x0 <= x < x1:
+                roll = rng.random()
+                for k, v in odds.items():
+                    roll -= v
+                    if roll < 0:
+                        return k
+    return CLINICS[int(rng.choice(7, p=[0.32, 0.14, 0.22, 0.14, 0.06, 0.05, 0.07]))]
 boards = []  # 매단 간판의 (안쪽 끝 x, y, 바깥 끝 x, y, 아래 해발, 위 해발). 외벽을 만들 때 비울 자리
 fronts, counts = [], {"닫은 가게": 0, "연 가게": 0, "계단 입구": 0, "매단 간판": 0, "차양": 0}
 
@@ -220,15 +249,21 @@ def awning(face, s0, s1, out, z):
     counts["차양"] += 1
 
 
+def fascia(trade):
+    return int(rng.choice([i for i, k in enumerate(RECT["업종"]) if k == trade]))
+
+
 def shop(face, s0, s1, deep, busy=1.0):
     """벽 앞에 붙여 낸 단층 가게 한 칸"""
+    trade = trade_at(spot(face, (s0 + s1) / 2, 0)[0], busy == 1.0)
+    chance, inside, ahead = TRADE.get(trade) or TRADE["牙" if trade in ("牙科", "鑲牙") else "藥"]
     n = np.array([*face[2], 0])
     mid, w = (s0 + s1) / 2, s1 - s0
     base = [g(*spot(face, s, o)[:2]) for s in (s0, s1) for o in (0, deep)]
     z, low = max(base) - 0.02, min(base) - 0.3
     paint = PAINT[int(rng.integers(len(PAINT)))]
     fits = [k for k, (a, _) in GATES.items() if a < w - 0.24]
-    opened = deep > 0.85 and w > 2.3 and rng.random() < 0.34
+    opened = deep > 0.85 and w > 2.0 and rng.random() < chance
     if not fits:  # 좁은 칸은 위층으로 오르는 계단 입구
         panel("render", face, s0, s0 + 0.2, 0.0, deep, low, z + 2.75, paint, True)
         panel("render", face, s1 - 0.2, s1, 0.0, deep, low, z + 2.75, paint, True)
@@ -237,7 +272,7 @@ def shop(face, s0, s1, deep, busy=1.0):
         picture("v", int(rng.integers(72)), spot(face, s0 + 0.1, deep + 0.012, z + 1.5), face[1], 0.19, 0.76, n)
         counts["계단 입구"] += 1
     else:
-        gate = fits[int(rng.integers(len(fits)))] if rng.random() < 0.45 else fits[0]
+        gate = fits[int(rng.integers(len(fits)))] if rng.random() < 0.8 else fits[0]
         gw = GATES[gate][0] if not opened else w - 0.5
         side = (w - gw) / 2
         kind = "render" if rng.random() < 0.6 else "tilewall"
@@ -250,13 +285,24 @@ def shop(face, s0, s1, deep, busy=1.0):
         if opened:
             panel("render", face, s0 + side, s1 - side, 0.012, 0.03, z, z + 2.5, (0.5, 0.52, 0.5), True)
             quad("floor_brick", [tuple(spot(face, s, o, z + 0.015)) for s, o in ((s0 + side, 0), (s1 - side, 0), (s1 - side, deep), (s0 + side, deep))], [(0, 0), (w, 0), (w, deep), (0, deep)], (0.8, 0.75, 0.7), True, (0, 0, 1))
-            place("shop_shelves", *spot(face, mid - (0.55 if gw > 2.6 else 0), 0.05, z + 0.02), face[2])
-            if gw > 2.9:
-                place("medicine_drawers" if rng.random() < 0.4 else "shop_shelves", *spot(face, mid + 0.95, 0.05, z + 0.02), face[2])
-            ware = ["counter_glass", "counter_glass", "crates_basins", "denture_case"][int(rng.integers(4))]
-            place(ware, *spot(face, mid + rng.uniform(-0.2, 0.2) * (gw - 1.3), deep - (0.55 if ware == "crates_basins" else 0.28), z + 0.02), face[2])
+            free, at = gw - 0.1, s0 + side + 0.05  # 안쪽 벽을 왼쪽부터 채운다
+            for k in range(3):
+                ware = inside[k % 2]
+                if WIDE[ware] > free or DEEP[ware] > deep - 0.1:
+                    continue
+                place(ware, *spot(face, at + WIDE[ware] / 2, 0.05, z + 0.02), face[2])
+                at, free = at + WIDE[ware] + 0.06, free - WIDE[ware] - 0.06
+            at, left = s0 + side + 0.1, gw - 0.75  # 한쪽은 드나들 자리로 남긴다
+            for ware in [ahead[int(q)] for q in rng.permutation(len(ahead))]:
+                if ware not in WIDE or WIDE[ware] > left or DEEP[ware] > deep - 0.35:
+                    continue
+                place(ware, *spot(face, at + WIDE[ware] / 2, deep - DEEP[ware] / 2 - 0.05, z + 0.02), face[2])
+                at, left = at + WIDE[ware] + 0.08, left - WIDE[ware] - 0.08
+            if trade in ("士多", "雜貨", "超級市場"):
+                place("store_hang", *spot(face, mid, deep - 0.3, z + 1.42), face[2])
             place("lamp_tube", *spot(face, mid, 0.06, z + 2.36), face[2])
             counts["연 가게"] += 1
+            counts[trade] = counts.get(trade, 0) + 1
         else:
             panel("iron", face, s0 + side, s1 - side, 0.0, deep - 0.14, z - 0.1, z + 2.3, (0.03, 0.03, 0.03), True)
             place(gate, *spot(face, mid, deep - 0.13, z), face[2])
@@ -265,14 +311,14 @@ def shop(face, s0, s1, deep, busy=1.0):
     if fits and rng.random() < 0.93 * busy:
         h = min(0.78, (w - 0.1) / 2.66)
         panel("render", face, s0 + 0.03, s1 - 0.03, deep, deep + 0.05, z + 2.3, z + 2.3 + h + 0.04, PAINT[int(rng.integers(len(PAINT)))])
-        picture("h", int(rng.integers(48)), spot(face, mid, deep + 0.056, z + 2.32 + h / 2), face[1], h * 2.66, h, n)
+        picture("h", fascia(trade), spot(face, mid, deep + 0.056, z + 2.32 + h / 2), face[1], h * 2.66, h, n)
     if deep > 0.5:
         slope = 0.18
         a, b, c, e = spot(face, s0 - 0.05, 0.0, z + 3.12 + slope), spot(face, s1 + 0.05, 0.0, z + 3.12 + slope), spot(face, s1 + 0.05, deep + 0.35, z + 3.1), spot(face, s0 - 0.05, deep + 0.35, z + 3.1)
         for lift, e2, k in ((0, 1, 0.9), (-0.02, -1, 0.35)):
             quad("rust_sheet", [tuple(q + UP * lift) for q in (a, b, c, e)], [(0, 0), (w, 0), (w, deep), (0, deep)], (k,) * 3, normal=(*(n[:2] * 0.1 * e2), e2))
         panel("render", face, s0, s1, 0.0, deep, z + 2.95, z + 3.08, (0.5, 0.5, 0.48))
-    if fits and w > 2.4 and rng.random() < 0.3 * busy:
+    if fits and w > 2.4 and rng.random() < (0.75 if trade in ("雜貨", "士多", "飯店") else 0.22) * busy:
         awning(face, s0 + 0.1, s1 - 0.1, deep + 0.06, z + 2.72)
     fronts.append(Polygon([spot(face, s, o)[:2] for s, o in ((s0, -0.05), (s1, -0.05), (s1, deep), (s0, deep))]))
 
@@ -503,7 +549,6 @@ gutter = lambda o: (lambda t: (lambda p, q: (p.x + (q.y - p.y) / max(p.distance(
 goods = ["bin_broom", "rubbish_heap", "carton_stack", "sack_stack", "crates_basins", "bicycle", "plant_pot", "tub_blue", "barrel_red", "basket_pile", "cartons_folded", "bin_steel", "bags_pile"]
 built = unary_union(fronts)
 clear = unary_union([kerb_way.buffer(0.36), keep])
-SIZE = {r["이름"]: math.hypot(float(r["폭_m"]), float(r["깊이_m"])) / 2 for f in ("data/props.csv", "data/props_indoor.csv") for r in csv.DictReader(open(f, encoding="utf-8-sig"))}
 spots = []
 
 
