@@ -158,17 +158,18 @@ def cut(poly,z0,z1):
         if v.area>.01: void[k].append((v,z0,z1))
 from shapely.ops import substring
 for k in SH:           # 땅에서 계단실까지
-    L,e=DR[k]; zf=BB[k][1]; r=DG[k]-zf; s0=min(.65,e*.4); ns=max(1,int(np.ceil((e-s0)/.3))); area=body_door(L)
+    L,e=DR[k]; zf=BB[k][1]; r=DG[k]-zf; s0=min(.65,e*.4,max(.1,e-abs(r)/.72)); ns=max(1,int(np.ceil((e-s0)/.3))); area=body_door(L)
+    if e-min(.65,e*.4)<abs(r)/.72: print('가파른 입구',k,round(e,2),round(r,2),round(s0,2))
     zat=lambda t:zf+r*min(1,max(0,(t-s0)/(e-s0)))
     over=unary_union([LD[k],SR[k]]).buffer(.13,join_style='mitre')     # 바로 위층의 층계참과 계단 밑. 문 높이로 뚫으면 위층 바닥까지 뚫린다
     cut(area.intersection(substring(L,0,s0).buffer(.56,cap_style='square',join_style='mitre')),zf,FL(B0[k]+1)-T); prof=[(0,zf)]
     for i in range(ns):
         t0,t1=s0+(e-s0)*i/ns,s0+(e-s0)*(i+1)/ns; g=substring(L,t0,t1); lo=min(zat(t0),zat(t1)); q=area.intersection(g.buffer(.56,cap_style='square',join_style='mitre')); hang=q.intersection(over); cut(q.difference(over),lo-.3,lo+2.35)
-        if hang.area>.01: cut(hang,lo-.3,min(lo+2.35,FL(B0[k]+1)-.08)); head.append((FL(B0[k]+1)-.08-max(zat(L.project(Point(c))) for h in polys(hang) for c in h.exterior.coords),k))
+        if hang.area>.01: cut(hang,lo-.3,min(lo+2.35,FL(B0[k]+1)-.03)); head.append((FL(B0[k]+1)-.03-max(zat(L.project(Point(c))) for h in polys(hang) for c in h.exterior.coords),k))
         prof.append((t0,zat(t0)))
     prof.append((e,zat(e))); tail=[(t,g1(L.interpolate(t).coords[0])) for t in np.arange(e+.5,L.length,1.)]+[(L.length,g1(L.coords[-1]))] if L.length>e+.3 else []
     for t in np.arange(e,L.length,.5):       # 나머지 골목 구간에서 벽에 걸리는 모서리
-        g=substring(L,t,min(L.length,t+.5)); z=g1(L.interpolate(t).coords[0]); q=area.intersection(g.buffer(.56,cap_style='square',join_style='mitre')); cut(q.difference(over),z-.3,z+2.35); cut(q.intersection(over),z-.3,min(z+2.35,FL(B0[k]+1)-.08))
+        g=substring(L,t,min(L.length,t+.5)); z=g1(L.interpolate(t).coords[0]); q=area.intersection(g.buffer(.56,cap_style='square',join_style='mitre')); cut(q.difference(over),z-.3,z+2.35); cut(q.intersection(over),z-.3,min(z+2.35,FL(B0[k]+1)-.03))
     vt=[(L.project(Point(c)),) for c in L.coords]; ts=sorted({round(t,3) for t,_ in prof+tail}|{round(v[0],3) for v in vt}); pz=np.array(prof+tail)
     ENTER[k]=(area,L,e,pz); end=min(L.length,e+.4); ramps.append((area.intersection(substring(L,0,end).buffer(.58,cap_style='flat',join_style='mitre').union(substring(L,0,.3).buffer(.58,cap_style='square',join_style='mitre'))),L,pz))
     down=[[*L.interpolate(t).coords[0],float(np.interp(t,pz[:,0],pz[:,1]))] for t in ts]; pts=down[::-1]
