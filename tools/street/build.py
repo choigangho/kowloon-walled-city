@@ -590,6 +590,69 @@ place("plant_pot", -1.35, 0.4, Z, (0, -1))
 place("plant_pot", 1.35, 0.5, Z, (0, -1))
 setup({"원점": [0, 0], "동쪽_방향": [1, 0]})
 
+WALLS = [(0.74, 0.73, 0.68), (0.84, 0.68, 0.36), (0.88, 0.86, 0.78), (0.62, 0.66, 0.62), (0.70, 0.62, 0.52), (0.80, 0.80, 0.78)]
+RUST = [(1.25, 1.22, 1.16), (0.95, 1.0, 0.98), (1.05, 0.72, 0.54), (0.80, 0.95, 0.88), (1.5, 1.46, 1.4), (0.85, 0.72, 0.62)]
+PLANK = [(0.62, 0.56, 0.48), (0.50, 0.45, 0.40), (0.42, 0.46, 0.44)]
+
+
+def dice(rng):
+    """빛깔, 이름, 덧댄 함석과 널을 고르는 함수 셋"""
+    tone = lambda pool, a=0.88, b=1.08: tuple(np.array(pool[int(rng.integers(len(pool)))]) * rng.uniform(a, b))
+    pick = lambda *names: names[int(rng.integers(len(names)))]
+    skin = lambda: [("rust_sheet", tone(RUST)), ("hoarding", tone(RUST, 0.45, 0.62)), ("hoarding", tone(RUST, 0.45, 0.62)), ("boards", tone(PLANK))][int(rng.integers(4))]
+    return tone, pick, skin
+
+
+hut_rng = np.random.default_rng(1987)
+tint, choose, cover = dice(hut_rng)
+before = None
+
+
+def hut_front(p, e, out, size, top):
+    """임시 건물의 앞면. 옆 칸과 다른 모양으로: 조각 함석, 널벽, 시멘트 벽, 살창문 창고(모양은 추정)"""
+    global before
+    style = choose(*[k for k in ("조각", "널", "시멘트", "창고") if k != before and (k != "창고" or size > 2.7)])
+    before = style
+    face = (p, e, out, size)
+    ware = {"조각": ("door_patched", "door_sheet"), "널": ("home_door_planks", "door_patched"), "시멘트": ("door_batten", "home_door_planks", "door_sheet"), "창고": ("gate_slat", "gate_timber", "gate_white")}[style]
+    ware = choose(*ware)
+    wide = WIDE.get(ware, 0.92)  # 살림집 널문의 폭은 0.92m
+    if wide > size - 0.4:
+        ware, wide = "home_door_planks", 0.92
+    half, tall = wide / 2 - 0.03, (GATES[ware][1] if ware in GATES else 2.04) - 0.04
+    m = size / 2 if ware in GATES or size < 2.6 else (half + 0.35 if hut_rng.random() < 0.5 else size - half - 0.35)
+    z = max(g(*spot(face, s, 0)[:2]) for s in (m - half, m + half))
+
+    def sheet(s0, s1, low, high, kind, color, lift=0.0):
+        """low와 high가 None이면 땅과 지붕까지"""
+        c = [spot(face, s, lift) for s in (s0, s1)]
+        z0 = [g(*q[:2]) - 0.1 if low is None else low for q in c]
+        z1 = [top(*q[:2]) if high is None else min(high, top(*q[:2])) for q in c]
+        quad(kind, [(*c[0][:2], z0[0]), (*c[1][:2], z0[1]), (*c[1][:2], z1[1]), (*c[0][:2], z1[0])], [(s0, 0), (s1, 0), (s1, z1[1] - z0[1]), (s0, z1[0] - z0[0])], color, lift == 0, (*out, 0))
+
+    one = {"조각": None, "널": ("boards", tint(PLANK)), "시멘트": ("render", tint(WALLS)), "창고": ("rust_sheet", tint(RUST))}[style]
+    for a, b in ((0, m - half), (m + half, size)):
+        n = max(1, round((b - a) / 0.8)) if style == "조각" else 1
+        for i in range(n):
+            s0, s1 = a + (b - a) * i / n, a + (b - a) * (i + 1) / n
+            sheet(s0, s1, None, None, *(one or cover()))
+        if style == "시멘트":  # 밑의 물때와 처마 밑 함석
+            sheet(a, b, None, z + 0.55, "render", (0.42, 0.44, 0.42), 0.012)
+            sheet(a, b, z + 2.05, None, *cover(), 0.012)
+        if b - a > 1.45 and style != "창고":
+            against(face, (a + b) / 2, z + (0.8 if style == "시멘트" else 1.0), choose("win_rust", "win_board", "win_wired"), 0.03)
+        elif b - a > 0.7 and hut_rng.random() < 0.5:  # 덧댄 조각
+            low = z + hut_rng.uniform(0.3, 1.0)
+            sheet(a + 0.05, b - 0.05, low, low + 0.7, *cover(), 0.025)
+    sheet(m - half, m + half, z + tall, None, *(one or cover()))
+    sheet(m - half, m + half, None, z + tall, "iron", (0.05, 0.05, 0.05))
+    against(face, m, z, ware)
+
+
+def against(face, s, z, ware, out=0.02):
+    place(ware, *spot(face, s, out, z), face[2])
+
+
 TIN = [(0.75, 0.74, 0.72), (0.5, 0.62, 0.55), (0.8, 0.55, 0.42), (0.62, 0.66, 0.72)]
 doors = 0
 lanes = unary_union([w.buffer(0.75) for w in walks])
@@ -631,16 +694,10 @@ for name, shape in zip(conf["임시_건물"], sheds):
                     probe = Point((p + r) / 2 + out * 0.5)
                     if body.contains(probe) or town.distance(probe) < 0.45 and town.contains(Point((p + r) / 2 + out * 0.3)):
                         continue
-                    hole = (size / 2 - 0.5, size / 2 + 0.5) if size > 1.9 else None
-                    for s2, s3 in ((0, hole[0]), (hole[1], size)) if hole else ((0, size),):
-                        q0, q1 = p + e * s2, p + e * s3
-                        quad("rust_sheet", [(*q0, g(*q0) - 0.1), (*q1, g(*q1) - 0.1), (*q1, top(*q1)), (*q0, top(*q0))], [(s2, 0), (s3, 0), (s3, h), (s2, h)], [c2 * 0.8 for c2 in color], True, (*out, 0))
-                    if hole:  # 문: 널문이나 어두운 안쪽
-                        q0, q1 = p + e * hole[0], p + e * hole[1]
-                        z = max(g(*q0), g(*q1))
-                        inner = -out * 0.06
-                        quad("boards", [(*(q0 + inner), z - 0.1), (*(q1 + inner), z - 0.1), (*(q1 + inner), z + 2.0), (*(q0 + inner), z + 2.0)], [(0, 0), (1, 0), (1, 2), (0, 2)], (0.6, 0.65, 0.6), True, (*out, 0))
-                        quad("rust_sheet", [(*q0, z + 2.0), (*q1, z + 2.0), (*q1, top(*q1)), (*q0, top(*q0))], [(0, 2), (1, 2), (1, h), (0, h)], [c2 * 0.8 for c2 in color], True, (*out, 0))
+                    if size <= 1.9:
+                        quad("rust_sheet", [(*p, g(*p) - 0.1), (*r, g(*r) - 0.1), (*r, top(*r)), (*p, top(*p))], [(0, 0), (size, 0), (size, h), (0, h)], [c2 * 0.8 for c2 in color], True, (*out, 0))
+                    else:
+                        hut_front(p, e, out, size, top)
                         doors += 1
                         spare = (p + r) / 2 + e * min(1.1, size / 2 - 0.2) + out * 0.45
                         if rng.random() < 0.6 and not Point(spare).buffer(0.5).intersects(unary_union([town, lanes, keep, garden.boundary])):
@@ -739,18 +796,13 @@ for a, c, n in sides(shelf):
     upright("render", a, c, base, base + 4.4, n, CREAM)
 lid(shelf, base + 4.4)
 
-# --- 남쪽과 서쪽의 1층 -------------------------------------------------------------
+# --- 가게가 없던 남쪽, 서쪽, 동쪽의 1층 -------------------------------------------------------------
 # 남쪽 서편은 기둥 줄 뒤로 들어간 가게, 셔터, 흰 천 차양이 이어지고, 서쪽은 함석과 판자 울타리, 달아낸 헛간이 벽 밑을 가린다(fl_d987365f).
-# 사진에 보이는 칸의 차례는 data/street.json의 "남서_1층"에 있고, 나머지 칸은 추정이다. 외벽 2층(tools/facade)은 땅에서 3.2m 위부터 시작한다.
+# 사진에 보이는 칸의 차례는 data/street.json의 "둘레_1층"에 있고, 나머지 칸은 추정이다. 외벽 2층(tools/facade)은 땅에서 3.2m 위부터 시작한다.
 SKY = 3.2
 DARK = (0.16, 0.16, 0.155)
-WALLS = [(0.74, 0.73, 0.68), (0.84, 0.68, 0.36), (0.88, 0.86, 0.78), (0.62, 0.66, 0.62), (0.70, 0.62, 0.52), (0.80, 0.80, 0.78)]
-RUST = [(1.25, 1.22, 1.16), (0.95, 1.0, 0.98), (1.05, 0.72, 0.54), (0.80, 0.95, 0.88), (1.5, 1.46, 1.4), (0.85, 0.72, 0.62)]
-PLANK = [(0.62, 0.56, 0.48), (0.50, 0.45, 0.40), (0.42, 0.46, 0.44)]
-low_plan = conf["남서_1층"]
-tone = lambda pool, a=0.88, b=1.08: tuple(np.array(pool[int(rng.integers(len(pool)))]) * rng.uniform(a, b))
-pick = lambda *names: names[int(rng.integers(len(names)))]
-skin = lambda: [("rust_sheet", tone(RUST)), ("hoarding", tone(RUST, 0.45, 0.62)), ("hoarding", tone(RUST, 0.45, 0.62)), ("boards", tone(PLANK))][int(rng.integers(4))]
+low_plan = conf["둘레_1층"]
+tone, pick, skin = dice(rng)
 
 
 def levels(face, a, b, out):
@@ -758,10 +810,6 @@ def levels(face, a, b, out):
     earth = [g(*spot(face, s, o)[:2]) for s in (a, b) for o in (0.05, out)]
     mid = spot(face, face[3] / 2, 1.0)
     return max(earth), min(earth) - 0.3, max(g(*mid[:2]) + SKY, max(earth) + 2.25)
-
-
-def against(face, s, z, ware, out=0.02):
-    place(ware, *spot(face, s, out, z), face[2])
 
 
 def stand(face, s, out, z, ware):
@@ -976,7 +1024,8 @@ def clothes_line(points):
 KINDS = {"기둥": pillared, "작업장": workshop, "셔터": shutters, "차양": canopy, "집": dwelling, "노란 집": lambda f, a, b: dwelling(f, a, b, WALLS[1]), "울타리": boarded, "헛간": shack, "민벽": plain}
 REACH = {"기둥": 0.95, "작업장": 0.95, "셔터": 0.45, "차양": 1.4, "집": 0.35, "노란 집": 0.35, "울타리": 1.4, "헛간": 2.2, "민벽": 0.25}
 NARROW = {"집", "노란 집", "울타리", "민벽"}  # 2.4m보다 좁아도 되는 칸
-low_counts, held = {}, [q for q in fronts]
+low_counts = {}
+held = [*fronts, *(q.buffer(0.1) for q in sheds), *(LineString(q).buffer(0.45) for q in (garden_path.coords, [(238.6, 240), (239.2, 232.0), (235.05, 235.15)], east_way.coords))]
 for side_name, plan in low_plan["벽"].items():
     line = LineString(plan["선"])
     rows, last = [], []
@@ -1040,7 +1089,7 @@ for x, y, turned in low_plan["함석_부스"]:  # 남서쪽 모서리 앞의 작
         for e in (-1, 1):
             quad("render", [tuple(q) for q in c], [(0, 0), (2.2, 0), (2.2, 2.3), (0, 2.6)], (0.6, 0.6, 0.57), e == 1, (*(d * e), 0))
     lean(booth, -0.2, 3.0, 2.5, z + 2.5, z + 2.18, RUST[0])
-print("남쪽과 서쪽 1층", low_counts)
+print("남쪽, 서쪽, 동쪽 1층", low_counts)
 
 # --- 걷는 길 --------------------------------------------------------------------
 line3 = lambda q, low=0.0: [[round(x, 3), round(y, 3), round(g(x, y) - low, 3)] for x, y in q.segmentize(1.0).coords]
