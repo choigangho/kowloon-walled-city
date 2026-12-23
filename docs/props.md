@@ -22,7 +22,7 @@ PropKit.hose(self, PackedVector3Array([Vector3(0, 3.2, 0), Vector3(0, 3.1, -2), 
 - 놓는 높이, 크기, 삼각형 수는 [data/props.csv](../data/props.csv)에 있습니다.
 - 벽 소품은 높이 1.95m 아래에서 0.35m 넘게 튀어나오지 않습니다. 만들 때 자동으로 확인합니다.
 - 다시 만들기: `tools/props/build.sh`. 재질까지 다시 그리려면 `--textures`를 붙입니다. NumPy, SciPy, Pillow와 글꼴 `fonts-arphic-ukai`, `fonts-noto-cjk-extra`가 필요합니다.
-- 면 수: `Mesh(번호, fine=True)`로 만들면 둥근 관과 통, 5mm 넘게 깎은 모서리를 굵기에 맞춰 잘게 나눕니다. 진짜 원과의 틈이 0.4mm보다 작아지면 더 늘리지 않습니다. 골목과 겉면 소품은 이 방법으로 삼각형이 약 17% 늘었습니다. 멀리 있는 것은 Godot이 들여올 때 만든 간단한 모양으로 그립니다.
+- 면 수: `Mesh(번호, fine=True)`로 만들면 둥근 관과 통, 5mm 넘게 깎은 모서리를 굵기에 맞춰 잘게 나눕니다. 진짜 원과의 틈이 0.4mm보다 작아지면 더 늘리지 않습니다. 골목과 겉면 소품은 이 방법으로 삼각형이 약 16% 늘었습니다. 멀리 있는 것은 Godot이 들여올 때 만든 간단한 모양으로 그립니다.
 - 사진 찍기: `xvfb-run godot --path game --script res://props/sample/shots.gd -- 폴더 alley`(낱개는 `sheet`). GPU가 없어도 `mesa-vulkan-drivers`를 깔면 Mobile 렌더러로 찍힙니다.
 
 ## 확인한 것과 추정한 것
