@@ -176,6 +176,8 @@ PropKit.hose(self, PackedVector3Array([Vector3(0, 3.2, 0), Vector3(0, 3.1, -2), 
 
 ## 주변 동네의 길가 소품
 
-길가에 놓는 35종과 거리 이름판 14종입니다. 목록과 근거는 [data/props_roadside.csv](../data/props_roadside.csv), 모델은 `tools/props/roadside.py`, 글씨와 표지 그림은 `tools/props/roadside_art.py`가 만듭니다. 16종은 철거 전 사진에서 모양을 보았고(건널목의 노란 공 등, 소화전, 배전함, 좌측통행 표지, 드럼통, 흰 쓰레기 봉투 등), 6종은 있었다는 글만 보았으며, 나머지 13종과 이름판의 모양은 추정입니다. **치수는 모두 추정**이고, 노선 번호와 상호는 지어냈습니다.
+길가에 놓는 35종, 거리 이름판 14종, 임시 시장의 자리 사이에 세우는 옷 진열과 천 4종입니다. 목록과 근거는 [data/props_roadside.csv](../data/props_roadside.csv), 모델은 `tools/props/roadside.py`, 글씨와 표지 그림은 `tools/props/roadside_art.py`가 만듭니다. 아래 근거는 시장 4종을 뺀 것입니다. 16종은 철거 전 사진에서 모양을 보았고(건널목의 노란 공 등, 소화전, 배전함, 좌측통행 표지, 드럼통, 흰 쓰레기 봉투 등), 6종은 있었다는 글만 보았으며, 나머지 13종과 이름판의 모양은 추정입니다. **치수는 모두 추정**이고, 노선 번호와 상호는 지어냈습니다.
 
 놓는 일은 `tools/dress/build.py`가 합니다. 자리를 정한 것(건널목 등, 정류장, 신호등, 우체통, 노점)은 `data/around/dress.json`에 적고, 나머지는 거리 성격(상가, 큰길, 단지, 마을)마다의 비율로 고릅니다. 같은 물건은 26m 안에 되풀이하지 않습니다.
+
+시장의 `stall_clothes`, `stall_clothes_small`(걸린 옷), `stall_curtain`(빨강·하양·파랑 줄무늬 천), `stall_curtain_canvas`(풀빛 천)는 `tools/around/south.py`가 놓습니다. 줄무늬 천의 무늬만 사진 fl_2680fdaa에서 보았고 나머지는 추정입니다.
