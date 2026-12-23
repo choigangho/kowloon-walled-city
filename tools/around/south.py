@@ -616,8 +616,9 @@ for x0, y0, x1, y1, color in conf["시장"]["지붕"]:
             barrier(footprint(ware, p, f), g(*p), min(bound(ware)[3], 1.4))
             counts["시장 자리"] += 1
             if rng.random() < 0.2:  # 사이에 세운 칸막이 천
-                z, k, tint = g(x, y), y + 1.0, tuple(0.55 * c for c in CANVAS[int(rng.integers(6))])
-                quad("canvas", [(x, k, z + 0.3), (x + f[0] * 0.9, k, z + 0.3), (x + f[0] * 0.9, k, z + 2.0), (x, k, z + 2.0)], [(0, 0), (1, 0), (1, 1), (0, 1)], tint, normal=(0, 1, 0))
+                k, i = y + 1.0, int(rng.integers(6))  # 옷 파는 줄에는 옷을, 다른 줄에는 천을 건다
+                kinds = ("stall_clothes", "stall_clothes_small") if "sewing_treadle" in stock else ("stall_curtain", "stall_curtain_canvas")
+                put(kinds[i % 2], x + f[0] * 0.47, k, g(x + f[0] * 0.47, k), (0, 1 if i < 3 else -1))
         if int((y - y0) / 2.05) % 2 == 0:
             put("lamp_bulb", m, y, g(m, y) + eave + 0.72, (0, 1))
 
