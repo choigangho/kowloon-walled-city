@@ -7,7 +7,7 @@ import numpy as np
 V = lambda *a: np.array(a, float)
 TEXTURED = {name: name for name in ("paint_cream", "paint_green", "paint_blue", "paint_red", "enamel", "iron", "rust", "zinc", "pvc", "wood", "wicker", "gate", "plaster",
                                      "mosaic", "tile_white", "tile_yellow", "tile_blue", "carton", "sack", "veneer", "formica", "steel", "quilt", "ticking", "roofdeck",
-                                     "brick", "bamboo", "upholstery", "leather", "paint_grey", "wood_paint")}
+                                     "brick", "bamboo", "upholstery", "leather", "paint_grey", "wood_paint", "paint_black")}
 
 
 def linear(rgb):
