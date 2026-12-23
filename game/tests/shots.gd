@@ -13,7 +13,7 @@ func _run() -> void:
 	player.set_physics_process(false)
 	var camera := Camera3D.new()
 	camera.near = 0.04
-	camera.far = 400.0
+	camera.far = 1200.0  # 항공사진 자리(zn10)
 	root.add_child(camera)
 	var views: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/views.json"))
 	var only := OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
