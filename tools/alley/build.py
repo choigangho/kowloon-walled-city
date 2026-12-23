@@ -295,7 +295,7 @@ centred = set()  # 원점이 바닥 가운데인 소품. 나머지는 원점이 
 size = {r["이름"]: (float(r["폭_m"]), float(r["깊이_m"]), r["부딪힘"] == "예") for r in csv.DictReader(open("data/props.csv", encoding="utf-8-sig"))}
 size |= {"crate": (0.85, 0.52, True), "planks": (1.1, 0.42, True)}
 tall = {"crate": 1.3, "planks": 1.0}
-for sheet in ("data/props.csv", "data/props_indoor.csv", "data/props_facade.csv", "data/props_rooms.csv", "data/props_south.csv", "data/props_signs.csv"):
+for sheet in ("data/props.csv", "data/props_indoor.csv", "data/props_facade.csv", "data/props_rooms.csv", "data/props_south.csv", "data/props_signs.csv", "data/props_doors.csv"):
     for r in csv.DictReader(open(sheet, encoding="utf-8-sig")):
         size.setdefault(r["이름"], (float(r["폭_m"]), float(r["깊이_m"]), r["부딪힘"] == "예"))
         tall[r["이름"]] = float(r["높이_m"])
@@ -308,6 +308,7 @@ solids = [("우물", p[0][1], Polygon(p)) for p in json.load(open("data/shrine.j
 used = []  # 벽마다 물건이 차지한 자리: (벽, 시작, 끝, 아래, 위)
 kept = []  # data/places에서 직접 정한 자리: (벽, 시작, 끝, 아래, 위). 규칙으로 놓는 물건은 비켜 간다
 SEAM = rounds.intersection(region.difference(region.buffer(-0.9))).buffer(0.32)  # 이웃 구역과 이어지는 곳의 걷는 길. 여기서는 길을 비킬 수 없어 물건을 두지 않는다
+placing = False
 BY_HAND = MAIN  # 첫 구역에서 손으로 놓는 동안은 길을 막는지 따지지 않는다(자리를 직접 확인했다)
 
 
@@ -332,7 +333,7 @@ def put(prop, face, s, z, out=0.0, solid=None, floor=False):
         return
     if solid and not BY_HAND and (not region.buffer(0.02).contains(body) or min((way.distance(body) for way in stairs), default=9) < 0.28):
         return  # 이웃 구역의 길이나 계단실 입구를 막는 물건은 두지 않는다
-    if solid and not BY_HAND and body.intersects(SEAM):
+    if solid and not (BY_HAND or placing) and body.intersects(SEAM):
         return
     if z - g1(at) < 2.2 and QUIET.intersects(body):
         return
@@ -378,6 +379,28 @@ WAY = unary_union(list(lanes.values())).buffer(0.3)  # 사람이 지나갈 자�
 
 
 recent = []
+KIN = {  # 서로 바꿔 놓을 수 있는 것. 사진마다 다르게 생긴 문과 창이 가까이서 되풀이되지 않게 고른다
+    "gate_slat": ["gate_slat", "gate_slat_top", "gate_pleated", "gate_timber", "gate_white"],
+    "gate_scissor": ["gate_scissor", "gate_scissor_rust", "gate_folded"],
+    "shutter": ["shutter", "shutter_ajar", "shutter_brown"],
+    "door_sheet": ["door_sheet", "door_batten", "door_grille", "door_patched", "gate_leaf_dark"],
+    "window_steel": ["window_steel", "win_bricked", "win_wired", "win_slot", "win_rust", "win_lattice", "win_louvre", "win_ochre", "win_board"],
+    "meter_board": ["meter_board", "meter_column", "meter_cage", "meter_scatter"],
+    "위층창": ["window_steel", "win_cream", "win_teal_open", "win_board", "win_rust", "win_floral", "win_lattice", "win_louvre", "win_ochre", "win_wired", "win_ac"],
+    "cage_window": ["cage_window", "cage_heart", "cage_mesh", "cage_lattice", "cage_arch", "cage_blue", "cage_white", "cage_shut", "rack_plants"],
+}
+seen = []  # 고른 것과 그 자리
+
+
+def apart(prop, face, s, z=0.0):
+    """같은 무리 가운데 가까이에 없는 것을 고른다. 모두 가까이에 있으면 가장 먼 것."""
+    if prop not in KIN:
+        return prop
+    here = (*spot(face, s), z)
+    far = {k: min((math.dist(here, p) for q, p in seen if q == k), default=99) + rng.uniform(0, 3) for k in KIN[prop]}
+    name = max(far, key=lambda k: min(far[k], 12) + rng.uniform(0, 1))
+    seen.append((name, here))
+    return name
 
 
 def fresh(names):
@@ -419,6 +442,7 @@ own = list(csv.DictReader(open(PLACE + ".csv", encoding="utf-8-sig"))) if os.pat
 traits = json.load(open(PLACE + ".json", encoding="utf-8")) if os.path.exists(PLACE + ".json") else {"성격": {}, "골목": {}}
 assert set(traits["골목"]) <= set(lanes) and set(traits["골목"].values()) <= set(traits["성격"]), "data/places의 골목이나 성격 이름이 틀림"
 lit = []
+placing = True  # 직접 정한 자리는 아래에서 남는 폭을 따로 확인한다
 for r in sorted(own, key=lambda r: r["소품"] == "빈자리"):
     x, y, floor_prop = float(r["x"]), float(r["y"]), r["소품"] in centred
     face = min(faces, key=lambda f: LineString([f["a"], f["b"]]).distance(Point(x, y)))
@@ -440,6 +464,7 @@ for r in sorted(own, key=lambda r: r["소품"] == "빈자리"):
     kept.append((face, s - width / 2, s + width / 2, z, z + tall[r["소품"]]))
     if r["소품"].startswith("lamp_tube"):
         lit.append(spot(face, s))
+placing = False
 
 
 def trait(face):
@@ -471,6 +496,7 @@ for f in faces:
         if prop is None:
             s += rng.uniform(0.4, 1.0)
             continue
+        kind, prop = prop, apart(prop, f, s, g1(spot(f, s)))
         width = size[prop][0]
         door = next((u for u in f["doors"] if s < u[1] + 0.12 and s + width > u[0] - 0.12), None)
         if door:
@@ -493,7 +519,7 @@ for f in faces:
             continue
         x, y = spot(f, at)
         foot = g1((x + f["n"][0] * 0.3, y + f["n"][1] * 0.3))
-        put(prop, f, at, foot + RAISE.get(prop, usual.get(prop, 0)))
+        put(prop, f, at, foot + RAISE.get(prop, RAISE.get(kind, usual.get(prop, 0))))
         if turn % 3 == 1:  # 방금 놓은 것이 문이다
             over, roll = foot + 2.45, rng.random()
             clear, roof = f["eave"] - foot, ceiling(x, y)
@@ -508,7 +534,7 @@ for f in faces:
                 lit.append((x, y))
             elif roof > 4.2 and rng.random() < 0.5 and s + width + 0.2 < f["length"]:
                 put(fresh(mine.get("세로간판", SIGN_V)), f, s + width + 0.12, foot + 2.15)
-        elif prop in ("window_steel", "switch_boxes") and rng.random() < 0.35:
+        elif kind in ("window_steel", "switch_boxes") and rng.random() < 0.35:
             put("cable_coil", f, at, foot + min(2.7, ceiling(x, y) - 0.65))
         floor_wait -= 1
         if floor_wait <= 0 and prop.startswith(("pipe", "win", "meter", "sign", "fan", "switchboard", "cable_riser", "umbrella")):
@@ -539,9 +565,9 @@ for f in faces:
             if covered(f, y, z + 0.9):
                 continue
             if roll < 0.36:
-                put(one("위층철창", "cage_window"), f, y, z + 0.75, out)
+                put(apart(one("위층철창", "cage_window"), f, y, z), f, y, z + 0.75, out)
             elif roll < 0.86:
-                put(one("위층창", "window_steel"), f, y, z + 0.95, out)
+                put(apart(one("위층창", "위층창"), f, y, z), f, y, z + 0.95, out)
             if roll > (1.0 if k in risers else 0.35) and i < 5:  # 배관이 지나는 틈에는 에어컨을 달지 않는다
                 put(one("위층에어컨", "ac_window") if roll < 0.9 else "ac_caged", f, y + 0.98, z + 0.9, out)
             if roll > 0.92 and i > 1:
