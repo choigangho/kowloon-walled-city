@@ -15,4 +15,5 @@ for s in tools/around/*.py; do  # 주변 동네. land.py는 함께 쓰는 땅 �
 done
 step python3 tools/vehicles/build.py  # 길바닥을 다 구운 뒤에 차를 놓는다
 step python3 tools/dress/build.py  # 차를 피해 길가 물건을 놓는다
+step python3 tools/surface/place.py  # 벽의 얼룩과 붙임 종이. 골목과 실내를 다 구운 뒤에
 godot --headless --path game --import

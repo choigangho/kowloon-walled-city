@@ -40,6 +40,7 @@ static func place(parent: Node3D, prop: String, at: Vector3, yaw := 0.0) -> Node
 	node.position = at
 	node.rotation_degrees.y = yaw
 	parent.add_child(node)
+	Marks.wear(node, prop)
 	if prop in SOLID:
 		_block(node)
 	if prop == "lamp_tube":

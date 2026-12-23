@@ -27,7 +27,7 @@ func _run() -> void:
 		camera.look_at(Vector3(v[3], v[4], v[5]))
 		camera.current = true
 		player.lamp.global_transform = camera.global_transform
-		for i in 4:
+		for i in 10:  # 처음 몇 프레임은 임시 셰이더로 그려져 소품이 어둡게 나온다
 			await process_frame
 		print("%s 그리기 %d, 삼각형 %d" % [key, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 		root.get_texture().get_image().save_png("%s/%s.png" % [folder, key])
