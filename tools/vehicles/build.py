@@ -3,7 +3,7 @@
 tools/street/build.py 다음에 실행한다(주변 동네를 굽는 단계가 있으면 그 뒤).
 입력: data/street.json 과 data/around/*.json 의 "차_자리"([x, y, 방향, 종류]), "차로"({이름: [[x, y], ...]}), "달리는_차"([차로, 처음부터의 거리, 종류])
 결과: game/data/vehicles.json
-네 바퀴 밑의 길바닥 높이를 충돌 자료(*_collide.bin)에서 찾아 차를 기울인다. 겹치거나 물건에 닿는 차는 놓지 않고 알린다.
+네 바퀴 밑의 길바닥 높이를 충돌 자료(*_collide.bin)에서 찾아 차를 기울인다. 다른 차와 겹치거나 물건에 닿거나 보행 검사가 걷는 길을 막으면 앞뒤로 조금 옮겨 보고, 그래도 안 되면 놓지 않고 알린다.
 """
 import json
 import math
@@ -29,6 +29,8 @@ def ground():
 
 
 T, SHAPES, TREE = ground()
+_routes = json.load(open(DATA / "route.json"))["routes"]
+PATHS = shapely.union_all([LineString([p[:2] for p in r["pts"]]) for r in _routes if r["kind"] in ("street", "around")]).buffer(0.45)  # 보행 검사가 걷는 길은 비운다
 
 
 def floor(x, y):
@@ -94,21 +96,28 @@ cars, taken, lanes, count, skipped = [], [], {}, {}, []
 sources = [ROOT / "data/street.json", *sorted((ROOT / "data/around").glob("*.json"))]
 
 
+STEPS = [e * k / 4 for k in range(11) for e in ((1, -1) if k else (1,))]  # 겹치거나 막으면 앞뒤로 2.5m까지 옮겨 본다
+
+
 def put(where, x, y, turned, kind, extra=None):
     n = count[kind] = count.get(kind, -1) + 1
     kind = ALIAS[kind][n % len(ALIAS[kind])] if kind in ALIAS else kind
     spot = f"{where} {kind} ({x:.1f}, {y:.1f})"
     if kind not in MODELS:
         sys.exit(f"모르는 차 종류: {spot}")
-    pose = stand(kind, x, y, turned)
-    if pose is None:
-        return skipped.append(f"길바닥 없음: {spot}")
-    shape = print_of(kind, pose[0], pose[1], pose[3])
-    if any(shape.intersects(q) for q in taken):
-        return skipped.append(f"다른 차와 겹침: {spot}")
-    if blocked(kind, *pose):
-        return skipped.append(f"물건에 닿음: {spot}")
+    a = math.radians(turned)
+    for step in STEPS:
+        pose = stand(kind, x + math.cos(a) * step, y + math.sin(a) * step, turned)
+        shape = pose and print_of(kind, pose[0], pose[1], pose[3])
+        why = "길바닥 없음" if pose is None else "다른 차와 겹침" if any(shape.intersects(q) for q in taken) else "걷는 길을 막음" if shape.intersects(PATHS) else "물건에 닿음" if blocked(kind, *pose) else None
+        first = why if step == 0 else first
+        if why is None:
+            break
+    else:
+        return skipped.append(f"{first}: {spot}")
     taken.append(shape)
+    if extra:
+        extra["along"] = round(extra["along"] + step, 2)
     o, ahead, up, right = pose
     at = [*(np.array(godot(o)) + (-90, 0, 150)), *godot(right), *godot(up), *godot(-ahead)]  # x축은 오른쪽, z축은 뒤쪽
     i = len(cars)
