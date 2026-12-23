@@ -22,6 +22,9 @@ NARROW, NORMAL = 1.35, 1.7
 # 4.5㎡보다 작은 칸은 방이 들어가지 않아 그대로 둔다
 SKIP = {"H5-03", "H6-16", "F6-03", "E7-07W"}  # 공중변소 두 곳, 한 층짜리 띠, 담
 
+# 땅과 층 높이가 어긋나 문 앞 경사로가 길어야 하는 건물. 계단을 골목에서 더 들여 놓는다
+DEEP = {"B37", "B38", "B46", "G9-16", "H9-02", "E8-01", "G7-09", "A6-01", "H6-11", "G5-14", "H5-04", "C4-08", "D4-03", "D4-05", "F4-08", "F4-15", "G4-06", "A6-06"}
+
 path = "data/promote.json"
 
 
@@ -73,6 +76,8 @@ for k, cell, p in todo:
         small.append((k, row, p, why))
         continue
     row |= {"계단": [round(v, 1) for v in near], "폭": width, "근거": why}
+    if (cell or k) in DEEP:
+        row["깊게"] = True
     if p.area >= 55:
         row["복도"] = True
     if not cell:

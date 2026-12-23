@@ -7,11 +7,12 @@ import shapely
 LENGTH = 3.0  # 계단실 길이. plan.py의 SL
 
 
-def fit(shape, near, width, spare=False):
+def fit(shape, near, width, spare=False, street=None):
     """계단실(길이 3m)과 그 앞 층계참이 들어가는 자리 가운데 near에서 가장 가까운 곳. 없으면 None.
 
     spare가 참이면 near에서 2.5m(없으면 4.5m) 안쪽 차이까지는, 층계참에서 바로 문을 낼 수 있고 남는 방이 넓은 자리를 고른다."""
     inside = shape.buffer(-0.15)
+    # street(골목에 닿은 벽)가 있으면 층계참이 거기서 1.3m 넘게 들어간 자리를 먼저 고른다. 문 앞 경사로를 놓을 길이가 생긴다
     if inside.is_empty:
         return None
     c = list(shape.minimum_rotated_rectangle.exterior.coords)
@@ -38,6 +39,9 @@ def fit(shape, near, width, spare=False):
             best = (float(far[i]), angle, float(xs[i]), float(ys[i]), np.array([sx[i], sy[i]]))
     if found:
         table = np.array(found)
+        if street is not None:
+            deep = np.minimum(shapely.distance(street, shapely.points(table[:, 4], table[:, 5])), 1.3)
+            table = table[deep >= deep.max() - 0.05]
         table = table[table[:, 0] <= table[:, 0].min() + 4.5]
         turn = np.radians(table[:, 1])
         ca, sa = np.cos(turn), np.sin(turn)

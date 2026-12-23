@@ -5,10 +5,21 @@ import glob,json,math,heapq,os,sys,time,zlib
 from multiprocessing import get_context
 import numpy as np, shapely
 from shapely.geometry import Polygon,LineString,Point,box
-from shapely.ops import unary_union
+from shapely.geometry.base import BaseGeometry
 from shapely import affinity
 H=2.7; T=.2; SL,SW,LA,LB=3.0,1.7,.75,.7      # 층 높이, 바닥 두께, 계단실 길이·폭, 층계참
 from zone import buildings,city,dropped,special
+def sturdy(name):      # 거의 겹치는 변이 많아 도형 계산이 드물게 실패한다. 그때만 0.1mm 격자에 맞춰 다시 계산한다
+    plain=getattr(BaseGeometry,name); exact=getattr(shapely,name)
+    def run(a,b,**kw):
+        try: return plain(a,b,**kw)
+        except shapely.errors.GEOSException: return exact(a.buffer(0) if a.area else a,b.buffer(0) if b.area else b,grid_size=1e-4)
+    setattr(BaseGeometry,name,run)
+for name in('difference','intersection'): sturdy(name)
+def unary_union(gs):
+    gs=list(getattr(gs,'geoms',gs))
+    try: return shapely.unary_union(gs)
+    except shapely.errors.GEOSException: return shapely.unary_union([g.buffer(0) if g.area else g for g in gs],grid_size=1e-4)
 from shaft import fit
 P={b['id']:Polygon(b['poly']).buffer(0) for b in buildings()}
 DOT={k.split(':')[1]:v for k,v in json.load(open('data/stair_dots.json')).items() if k.split(':')[1] in P}
@@ -44,8 +55,10 @@ def fork(f,keys):      # 건물끼리는 서로 영향을 주지 않으므로 �
     global WORK; WORK=f
     with get_context('fork').Pool(4) as pool: return pool.map(call,keys,chunksize=4)
 def call(k): return WORK(k)
+DEEP={r['id'] for r in MORE if r.get('깊게')}
+def street(k): return P[k].exterior.difference(unary_union([p for h,p in P.items() if h!=k and p.distance(P[k])<.6]+[q for q in CTX if q.distance(P[k])<.6]).buffer(.5))
 SH={}
-for k,b in zip(DOT,fork(lambda k:fit(P[k],DOT[k],wide(k),k in AUTO),list(DOT))):
+for k,b in zip(DOT,fork(lambda k:fit(P[k],DOT[k],wide(k),k in AUTO,street(k) if k in DEEP else None),list(DOT))):
     if b is None: print('계단실 못 넣음',k); continue
     SH[k]=b
 def loc(k,u,v):   # 계단실 안 좌표(u: 앞→뒤 0..SL, v: 왼쪽 음수)
@@ -84,7 +97,7 @@ def path(s,goal,ground=False,only=None,shy=False):     # shy: 손으로 놓은 �
             while c in pr: c=pr[c]; o.append(c)
             q=[(float(gx[j]),float(gy[i])) for i,j in o[::-1]]; q[0]=tuple(map(float,s))
             if t: q=[q[0],*q[1:-1],tuple(map(float,goal))]      # 시작과 끝이 같은 칸이어도 두 점은 남긴다
-            return list(LineString(q).simplify(.13).coords)
+            return list(LineString(q).simplify(.13 if only is None else .06).coords)
         for di in(-1,0,1):
             for dj in(-1,0,1):
                 e=(c[0]+di,c[1]+dj)
@@ -102,7 +115,7 @@ def flats(found,space,floor,busy,pipes,skin):     # 네모난 방이 안 들어�
     for g in sorted(polys(space),key=lambda g:-g.area):
         for r in polys(g.buffer(-.5,join_style='mitre').buffer(.5,join_style='mitre').intersection(g).simplify(.01)):
             if r.area<4.2 or r.interiors: continue
-            best=None
+            best=None; stand=floor.buffer(.02)      # 문 앞에 설 자리
             for p in polys(floor.buffer(.01,join_style='mitre').buffer(-.01,join_style='mitre').simplify(.02)):
                 c=list(shapely.geometry.polygon.orient(p,1).exterior.coords)
                 for a,b in zip(c,c[1:]):
@@ -112,7 +125,7 @@ def flats(found,space,floor,busy,pipes,skin):     # 네모난 방이 안 들어�
                     if r.distance(LineString([a,b]))>.25: continue
                     for s in np.arange(.45,L-.44,.1):
                         mid=Point(a[0]+d[0]*s,a[1]+d[1]*s); door=rectangle(a,d,n,s-.42,s+.42,-.03,skin)
-                        if not r.contains(rectangle(a,d,n,s-.42,s+.42,skin+.04,.75)) or busy.intersection(rectangle(a,d,n,s-.42,s+.42,.03,.12)).area>1e-3 or any(q.distance(mid)<.7 for q in pipes): continue
+                        if not r.contains(rectangle(a,d,n,s-.42,s+.42,skin+.04,.75)) or busy.intersection(rectangle(a,d,n,s-.42,s+.42,.03,.12)).area>1e-3 or any(q.distance(mid)<.7 for q in pipes) or not stand.contains(rectangle(a,d,n,s-.25,s+.25,-.5,-.03)): continue
                         reach=-abs(s-L/2)
                         if best is None or reach>best[0]: best=(reach,a,d,n,s,None,0,0,r,door)
             if best: found.append(best)
@@ -124,7 +137,7 @@ def homes_of(k):
             core=unary_union([LD[k],quad(k,0,LA,-w2,w2)]) if own else Polygon(); hall=[a.intersection(P[k]) for lv,a,_ in HALL if lv==l] if own else [a for lv,a in GUEST[k] if lv==l]
             busy=unary_union([q for q,a,b in void[k] if a<top+.12 and b>z-.12]); free=body.difference(busy.buffer(.12,join_style='mitre')); key=(round(free.area,2),sum(h.area for h in hall)>.01); loose=k in AUTO and P[k].area<45
             if key not in memo:
-                memo[key]=[]; pipes=[Point(loc(k,.6,v*w2)) for v in(-1,1)] if own else []; floor=unary_union([core,*hall]); space=free
+                memo[key]=[]; pipes=[Point(loc(k,.6,v*w2)) for v in(-1,1)] if own else []; floor=unary_union([core,*hall]); space=free; stand=floor.buffer(.02)
                 for limit,zone in((2,core),(max(5,min(9,int(P[k].area/16))),floor)):
                     while len(memo[key])<limit and not loose:
                         best=None
@@ -138,7 +151,7 @@ def homes_of(k):
                                 d=((b[0]-a[0])/L,(b[1]-a[1])/L); n=(d[1],-d[0])      # n은 벽 속으로
                                 for s in np.arange(.47,L-.46,.15):
                                     door=rectangle(a,d,n,s-.42,s+.42,-.03,.15); mid=Point(a[0]+d[0]*s,a[1]+d[1]*s)
-                                    if busy.intersection(rectangle(a,d,n,s-.42,s+.42,.03,.12)).area>1e-3 or any(q.distance(mid)<.75 for q in pipes) or zone.distance(mid)>.05: continue
+                                    if busy.intersection(rectangle(a,d,n,s-.42,s+.42,.03,.12)).area>1e-3 or any(q.distance(mid)<.75 for q in pipes) or zone.distance(mid)>.05 or k in AUTO and not stand.contains(rectangle(a,d,n,s-.25,s+.25,-.5,-.03)): continue
                                     for w in(3.2,2.8,2.4,2.1):
                                         for dp in(5.2,4.6,4.0,3.4,2.8,2.4):
                                             if best and w*dp<=best[0]+.01: break
@@ -180,14 +193,14 @@ for k in SH:           # 새 건물은 머리 위 1.8m와 완만한 문앞 경�
     if k not in AUTO: continue
     L,e=DR[k]; g=DG[k]; u=eave(k); best=None
     for m in(base(Z0,g)[0]+1,base(Z0,g)[0]+2):
-        for t in np.arange(2.2,3.71,.1):
+        for t in np.arange(2.2,3.31,.1):
             zf=Z0+m*H-t; r=g-zf
-            for s0 in sorted({min(.65,e*.4),min(max(.4,u),e-.3)}):
+            for s0 in sorted({.1,min(.65,e*.4),min(max(.4,u),e-.3)}):
                 if s0<=0: continue
-                hd=t-.08-max(0,r*min(1,max(0,(u-s0)/(e-s0)))); sl=abs(r)/(e-s0); c=(max(0,1.85-hd)*20+max(0,sl-.9)*20+sl+max(0,t-3.2)*3+(m-base(Z0,g)[0]-1)*.3,m-1,zf,s0,hd,sl)
+                hd=t-.08-max(0,r*min(1,max(0,(u-s0)/(e-s0)))); sl=abs(r)/(e-s0); c=(max(0,1.85-hd)*20+max(0,sl-.8)*20+sl+max(0,t-3.2)*3+(m-base(Z0,g)[0]-1)*.3,m-1,zf,s0,hd,sl)
                 if best is None or c<best: best=c
     BB[k]=(best[1],best[2]); B0[k]=best[1]; FLAT[k]=best[3]
-    if best[4]<1.75 or best[5]>1.15: print('입구가 불편한 곳',k,'머리',round(best[4],2),'경사',round(best[5],2),'길',round(e,2))
+    if best[4]<1.75 or best[5]>1.: print('입구가 불편한 곳',k,'머리',round(best[4],2),'경사',round(best[5],2),'길',round(e,2))
 BZ=lambda k,l:BB[k][1] if l==B0[k] else FL(l)      # 건물 k 의 l층 바닥 해발
 # 옥상: 고도 제한 아래로. 위층으로 이어진 묶음은 옥상도 같은 높이로 둔다
 TI={k:int((CAP-Z0)/H)-mix(int(k[1:])) for k in P}
@@ -269,21 +282,25 @@ for k,hosts in SHARE.items():       # 옆 건물 층계참에서 벽을 뚫고 �
     for h in hosts:
         way=[h] if h in SH else VIA.get(h)
         if room is None or way is None: continue
-        s0=SH[way[-1]][4]; only=unary_union([P[v] for v in(k,*way)]).buffer(.2,join_style='mitre').buffer(-.2,join_style='mitre').buffer(-.3); q=None; ring=list(shapely.geometry.polygon.orient(P[k],1).exterior.coords); spots=[]
+        s0=SH[way[-1]][4]; only=unary_union([P[v] for v in(k,*way)]).buffer(.2,join_style='mitre').buffer(-.2,join_style='mitre'); q=None; ring=list(shapely.geometry.polygon.orient(P[k],1).exterior.coords); spots=[]
         for a,b in zip(ring,ring[1:]):       # 벽에 똑바로 닿을 수 있는 자리. 비스듬히 닿으면 문 낼 폭이 안 나온다
             m=math.dist(a,b)
             if m<1.3: continue
             d=((b[0]-a[0])/m,(b[1]-a[1])/m)
             for t in np.arange(.65,m-.64,.3):
                 c=(a[0]+d[0]*t,a[1]+d[1]*t); o,i=((c[0]+d[1]*v,c[1]-d[0]*v) for v in(.6,-.4))
-                if only.contains(Point(o)) and P[way[0]].buffer(.1).contains(Point(o)): spots.append((math.dist(o,s0),o,i))
-        for _,o,i in sorted(spots)[:8]:
-            q=path(s0,o,only=only)
-            if q: q=[*q,i]; break
-        if not q: q=path(s0,shapely.ops.nearest_points(room,Point(s0))[0].coords[0],only=only)
+                if only.buffer(-.3).contains(Point(o)) and P[way[0]].buffer(.1).contains(Point(o)): spots.append((math.dist(o,s0),o,i))
+        spots=sorted(spots)[:8]
+        for inset in(.5,.4,.3):      # 벽에서 되도록 멀리 지난다
+            room_in=only.buffer(-inset)
+            for _,o,i in spots:
+                q=path(s0,o,only=room_in)
+                if q: q=[*q,i]; break
+            if not q: q=path(s0,shapely.ops.nearest_points(room,Point(s0))[0].coords[0],only=room_in)
+            if q: break
         if q and (best is None or LineString(q).length<best[1].length): best=(way,LineString(q))
     if best is None: print('같이 쓸 계단 없음',k,hosts); continue
-    way,L=best; h=way[-1]; VIA[k]=[k,*way]; SHARE[k]=h; area=max(polys(body_door(L).difference(P[k].buffer(-.02))),key=lambda g:g.area); q=L.intersection(area); L=min(getattr(q,'geoms',[q]),key=lambda g:g.distance(Point(L.coords[0])))
+    way,L=best; h=way[-1]; VIA[k]=[k,*way]; SHARE[k]=h; area=max(polys(body_door(L).union(L.buffer(.4).intersection(unary_union([P[v].buffer(-.08) for v in way]))).difference(P[k].buffer(-.02))),key=lambda g:g.area); q=L.intersection(area); L=min(getattr(q,'geoms',[q]),key=lambda g:g.distance(Point(L.coords[0])))
     lo,hi=max(B0[v] for v in(k,*way))+1,min(TI[v] for v in(k,*way)); levels=[l for l in range(lo,hi) if not over_door(l,area)]; GUEST[k]=[(l,area) for l in levels]; both=unary_union([P[v] for v in(k,*way)]); gap=area.difference(both)
     for l in levels:
         corridor(k,l,area,substring(L,0,max(.3,L.length-.4)),f'{h}-{k}',h,k)      # 벽에 몸이 닿기 전에 멈춘다
