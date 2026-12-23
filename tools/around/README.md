@@ -16,3 +16,4 @@
 - 색: 꼭짓점 색은 0~1만 저장된다. 1보다 큰 값은 잘리므로 밝은 흙은 `clay`, 칠한 벽은 `painted`, 공사장 가림막은 `hoarding` 재질을 쓴다.
 - 2층 이상 외벽: `game/data/around_<이름>_facade.bin`에 칸의 자리를 적으면 `game/facade/facade.gd`가 성채 외벽과 같은 창, 철창, 발코니로 그린다. 형식은 `facade.gd`의 `ITEM`과 같고, 쓰는 보기는 `south.py`의 `cell`에 있다.
 - 먼 배경: `far.py`는 다른 동네의 `땅`을 읽어 그 바깥만 채운다. 동네의 `땅`을 바꾸면 `far.py`도 다시 굽는다. 결과 파일은 `around_`로 시작하지 않고(`far.json`, `far.bin`, `far_land.png`) `game/around/backdrop.gd`가 읽는다.
+- 길가 물건: 동네 스크립트에 넣지 않고 `tools/dress/build.py`가 차까지 다 놓은 뒤에 한꺼번에 놓는다. 정한 자리와 성격은 `data/around/dress.json`. 걷는 길 0.5m, 가게 문과 계단 입구(`south.py`가 `doors`로 알려 줌), 차, 다른 물건을 피한다. 결과 `around_dress`는 다른 스크립트가 읽지 않는다.

@@ -87,7 +87,7 @@ PropKit.hose(self, PackedVector3Array([Vector3(0, 3.2, 0), Vector3(0, 3.1, -2), 
 
 ## 집, 가게, 공장 소품 둘째 묶음
 
-같은 가구와 기계가 여러 방에 되풀이되지 않도록 71종을 새로 만들었습니다. 집 안 34종, 가게 18종, 작은 공장 19종이고 색만 바꾼 것은 없습니다. 목록과 치수, 물건마다 근거는 [data/props_rooms.csv](../data/props_rooms.csv), 모델은 `tools/props/rooms.py`가 `homes.py`, `shops.py`, `works.py`를 불러 만듭니다. 한 개만 다시 만들 때는 이름을 붙입니다(`python3 tools/props/rooms.py bed_iron`).
+같은 가구와 기계가 여러 방에 되풀이되지 않도록 77종을 새로 만들었습니다. 집 안 34종, 가게 20종, 작은 공장 23종이고 색만 바꾼 것은 없습니다. 목록과 치수, 물건마다 근거는 [data/props_rooms.csv](../data/props_rooms.csv), 모델은 `tools/props/rooms.py`가 `homes.py`, `shops.py`, `works.py`, `photos.py`를 불러 만듭니다. 한 개만 다시 만들 때는 이름을 붙입니다(`python3 tools/props/rooms.py bed_iron`).
 
 ![견본 방 둘째 묶음](props_sets.jpg)
 
@@ -95,7 +95,7 @@ PropKit.hose(self, PackedVector3Array([Vector3(0, 3.2, 0), Vector3(0, 3.1, -2), 
 
 ![둘째 묶음 목록](props_rooms_b.jpg)
 
-- 근거는 사진 6종, 도면 53종, 추정 12종입니다. 도면은 단면도에 그 물건이 있었다는 것만 확인했고 **모양은 추정**이라는 뜻입니다.
+- 근거는 사진 12종, 도면 53종, 추정 12종입니다. 도면은 단면도에 그 물건이 있었다는 것만 확인했고 **모양은 추정**이라는 뜻입니다.
 - 추정 12종: `closet_steel`, `cupboard_mesh`, `washer_tub`, `fan_stand`, `heater_gas`, `barber_chair_old`, `hair_dryer`, `roast_window`, `drinks_cooler`, `sausage_stuffer`, `dough_mixer`, `grinder_plastic`.
 - 치수는 모두 추정입니다. 그림, 달력, 차림표, 포장의 글은 지어냈고 사진을 무늬로 쓰지 않았습니다.
 - 묶음 소품은 자리를 넓게 씁니다. `table_round`, `eatery_table`은 의자까지 1.6m 사방, `roast_oven`, `press_wheel`, `paper_winder`는 1.5m 안팎이 필요합니다.
@@ -106,10 +106,43 @@ PropKit.hose(self, PackedVector3Array([Vector3(0, 3.2, 0), Vector3(0, 3.1, -2), 
 | 옷장, 서랍장 | `wardrobe`, `tv_drawers` | `wardrobe_arch`, `closet_steel`, `chest_tall`, `cabinet_glass`, `tv_legs` |
 | 부엌 | `kitchen_counter` | `kitchen_slab`, `kitchen_stand`, `cupboard_mesh`, `fridge_home` |
 | 식탁 | `table_meal` | `table_round`, `table_tea`, `eatery_table` |
-| 이발소, 치과 | `barber_chair`, `dentist_chair`, `dentist_unit` | `barber_chair_old`, `barber_station`, `hair_dryer`, `dentist_chair_drill`, `medicine_cabinet` |
+| 이발소, 치과 | `barber_chair`, `dentist_chair`, `dentist_unit` | `barber_chair_old`, `barber_station`, `hair_dryer`, `dentist_chair_drill`, `dentist_unit_round`, `medicine_cabinet` |
 | 가게 | `counter_glass`, `shop_shelves`, `medicine_drawers` | `counter_wood`, `drinks_cooler`, `herb_jars` |
 | 만두, 사탕 작업장 | `bench_dumpling`, `bench_candy`, `sack_stack` | `bench_wrap`, `bench_candy_long`, `sacks_plastic`, `shelf_ply` |
 | 기계 | `press_plastic`, `noodle_machine` | `press_wheel`, `spinning_frame`, `paper_winder`, `dough_mixer`, `grinder_plastic` |
+
+### 공원 전시판의 사진으로 만든 것
+
+九龍寨城公園 전시판에 철거 전 성채 안을 찍은 사진이 실려 있습니다(fl_783c841e, fl_f6e3110a). 여기서 모양을 확인해 6종을 새로 만들고 치과 의자를 고쳤습니다. 모델은 `tools/props/photos.py`에 있습니다. 사진 속 글자와 상표는 옮기지 않았고 치수는 사람과 견주어 어림한 추정입니다.
+
+![사진으로 만든 소품](props_photos.jpg)
+
+| 소품 | 사진에서 확인한 것 | 추정 |
+| --- | --- | --- |
+| `oven_deck` | 갈색 철판 오븐을 네 칸 쌓음, 칸마다 손잡이와 온도 손잡이 둘, 위의 빵 판, 기대 세운 검은 판 | 옆면과 뒷면, 전기식 |
+| `bench_noodle` | 궤짝 같은 두꺼운 나무 작업대, 네모 양철통에 담은 국수 뭉치, 밀가루, 밑의 종이판 | 작업대 뒤쪽 |
+| `mill_wet` | 깔때기, 뒤쪽 틀 위의 바퀴, 받침에 올린 넓은 대야, 붉은 호스 | 쌀을 가는 맷돌이라는 것, 맷돌 집의 모양 |
+| `pots_burner` | 네 다리 화덕의 큰 솥 둘, 주걱, 여러 갈래 호스, 대나무 쟁반, 붉은 통 | 화구, 호스가 가스관이라는 것 |
+| `dentist_unit_round` | 흰 기구대, 둥근 상판, 화면 달린 머리, 물 그릇, 세 다리 걸상 | 사진에서 잘린 등과 아래쪽 |
+| `shelf_office` | 각목 기둥과 널빤지 선반, 붉은 신당 둘, 깡통, 형광등 칸, 붉은 아래쪽 | 신당 그림, 라디오 |
+| `dentist_chair_drill`(고침) | 둥근 검은 등받이, 머리 받침 둘, 흰 틀과 검은 팔걸이 | 드릴 기둥(단면도의 꺾인 팔) |
+
+- 빵집에는 `oven_brick`보다 `oven_deck`이 사진에 가깝습니다. `oven_brick`은 단면도에 불 때는 화덕이 있어 남겨 둡니다.
+- 새 소품은 아직 방에 놓지 않았습니다. 놓을 곳은 빵집(`oven_deck`), 국수 공장(`bench_noodle`, `pots_burner`), 만두와 찐빵 작업장(`mill_wet`, `pots_burner`), 치과(`dentist_unit_round`), 부동산과 가게(`shelf_office`)입니다.
+
+### 박물관 기록과 견준 크기
+
+사진을 찾지 못한 소품은 박물관이 적어 둔 같은 종류 물건의 크기와 견주었습니다. 성채 물건도 홍콩 물건도 아니므로 크기가 그럴듯한지만 본 것이고, 근거 칸은 그대로 둡니다.
+
+| 소품(폭×높이×깊이 m) | 견준 물건(m) | 결과 |
+| --- | --- | --- |
+| `hair_dryer` 0.53×1.59×0.77 | 1960년 무렵 미국 미용실용 0.56×1.32×0.56 | 높아서 1.41로 낮춤 |
+| `barber_chair_old` 0.64×1.31×1.11 | 1940년 무렵 미국제 0.67×1.07×1.06 | 머리 받침 높이만큼 차이. 그대로 둠 |
+| `dentist_chair_drill` 높이 1.97 | 1928년 독일제 기구대 높이 2.0 | 비슷함 |
+| `washer_tub` 몸통 0.72×0.84×0.42 | 1962년 영국제 이조식 0.80, 0.48, 0.795(순서 표시 없음) | 비슷함 |
+| `sewing_treadle` 0.92×1.08×0.83(걸상 포함) | 1900년 무렵 재봉틀 높이 1.02, 상판 0.965×0.48로 보임 | 비슷함 |
+| `school_desk` 높이 0.72(두 명짜리) | 싱가포르 화교 학교 1950년 높이 0.68(한 명짜리) | 비슷함 |
+| `cupboard_mesh` 0.79×1.59×0.47 | 싱가포르 1940~70년대 0.96, 0.52, 0.54(순서 표시 없음) | 기록은 낮은 장. 키 큰 장으로 남기되 추정 |
 
 ## 남쪽 구역의 가게와 공장 소품
 
@@ -133,3 +166,9 @@ PropKit.hose(self, PackedVector3Array([Vector3(0, 3.2, 0), Vector3(0, 3.1, -2), 
 ## 1층 가게 안쪽
 
 東頭村道 가게의 얕은 안쪽을 채우는 9종입니다. 진료소 뒷벽, 접수 칸막이, 기다리는 의자, 치과 의자와 기구대, 빙실의 칸막이 자리, 물 끓이는 곳, 빵 유리장, 쌀통, 슈퍼마켓 진열대입니다. 목록과 근거는 [data/props_fronts.csv](../data/props_fronts.csv), 모델은 `tools/props/fronts.py`에 있습니다. 뒷벽과 치과 의자는 사진 GW19655에서 모양을 확인했고, 나머지는 추정입니다. 업종마다의 차림은 `tools/street/build.py`의 `TRADE`가 정합니다.
+
+## 주변 동네의 길가 소품
+
+길가에 놓는 35종과 거리 이름판 14종입니다. 목록과 근거는 [data/props_roadside.csv](../data/props_roadside.csv), 모델은 `tools/props/roadside.py`, 글씨와 표지 그림은 `tools/props/roadside_art.py`가 만듭니다. 16종은 철거 전 사진에서 모양을 보았고(건널목의 노란 공 등, 소화전, 배전함, 좌측통행 표지, 드럼통, 흰 쓰레기 봉투 등), 6종은 있었다는 글만 보았으며, 나머지 13종과 이름판의 모양은 추정입니다. **치수는 모두 추정**이고, 노선 번호와 상호는 지어냈습니다.
+
+놓는 일은 `tools/dress/build.py`가 합니다. 자리를 정한 것(건널목 등, 정류장, 신호등, 우체통, 노점)은 `data/around/dress.json`에 적고, 나머지는 거리 성격(상가, 큰길, 단지, 마을)마다의 비율로 고릅니다. 같은 물건은 26m 안에 되풀이하지 않습니다.

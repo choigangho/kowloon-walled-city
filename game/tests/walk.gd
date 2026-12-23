@@ -1,6 +1,6 @@
 extends SceneTree
 ## 실제 충돌로 모든 계단실과 위층 연결을 왕복한다.
-## godot --headless --fixed-fps 60 --path game --script res://tests/walk.gd -- 몫 전체몫 [종류]
+## godot --headless --fixed-fps 60 --path game --script res://tests/walk.gd -- 몫 전체몫 [종류나 번호, 쉼표로 여럿]
 
 const SPEED := 3.0
 
@@ -26,7 +26,7 @@ func _run() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/route.json"))
 	var routes: Array = data.routes
 	for i in routes.size():
-		if i % parts != part or args.size() > 2 and routes[i].kind != args[2]:
+		if i % parts != part or args.size() > 2 and not _picked(routes[i], args[2].split(",")):
 			continue
 		var points := _points(routes[i])
 		await _walk(points, "%s 가기" % _label(routes[i]))
@@ -36,10 +36,15 @@ func _run() -> void:
 	quit(mini(failures, 1))
 
 
+func _picked(route: Dictionary, names: PackedStringArray) -> bool:
+	return route.kind in names or route.id in names or route.get("house", "") in names
+
+
 func _label(route: Dictionary) -> String:
 	match route.kind:
 		"link": return "%s %s-%s" % [route.id, route.a, route.b]
 		"stair": return "계단실 %s" % route.id
+		"hall": return "복도 %s" % route.id
 		"home": return "%s %s %s" % [route.use, route.id, route.house]
 		"yamen": return "관아 %s" % route.id
 		"temple": return "天后廟 %s" % route.id
@@ -74,6 +79,11 @@ func _walk(points: Array[Vector3], label: String) -> void:
 				break
 			player.step(gap.normalized() * minf(SPEED, gap.length() * 60.0), 1.0 / 60.0)
 			limit -= 1
+			await physics_frame
+		for wait in 30:  # 가파른 계단을 내려오다 잠깐 떠 있을 수 있어, 높이를 재기 전에 제자리에서 내려앉게 한다
+			if limit <= 0 or absf(player.position.y - target.y) <= 0.35:
+				break
+			player.step(Vector3.ZERO, 1.0 / 60.0)
 			await physics_frame
 		if limit <= 0 or absf(player.position.y - target.y) > 0.35:
 			failures += 1

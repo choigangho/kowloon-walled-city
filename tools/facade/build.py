@@ -1,11 +1,12 @@
-"""성채 바깥으로 보이는 외벽의 2층 이상을 만든다. tools/graybox/plan.py 다음에 실행한다.
+"""성채 바깥으로 보이는 외벽의 2층 이상과 옥상에서 보이는 안쪽 벽을 만든다. tools/alley, tools/yamen 다음에 실행한다.
 
-입력: tools/graybox/work/rooms.json(건물 모양과 높이), data/facade.csv(사진에서 읽은 칸)
+입력: tools/graybox/work/rooms.json(건물 모양과 높이), data/facade.csv(사진에서 읽은 칸), game/data의 route.json과 골목 소품(비켜 갈 자리)
 결과: game/data/facade_mesh.bin, facade.bin, facade.json, data/facade_walls.csv(벽마다 쓴 근거)
 칸 글자는 modules.py, 색 글자는 아래 COLORS. 사진이 없는 벽은 건물마다 성격을 하나 정해 지어낸다(추정).
 x는 동쪽, y는 북쪽(m).
 """
 import csv
+import glob
 import json
 import math
 
@@ -13,11 +14,13 @@ import numpy as np
 from shapely import from_wkt
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
+from shapely.strtree import STRtree
 
 import modules
 
 SHOP = 3.2  # 이 높이 아래는 1층 가게라 비워 둔다
 STOREY = 2.6
+FLOOR = 2.7  # 안쪽 벽의 층 높이. tools/graybox/plan.py 와 같다
 COLORS = "wcykpgtrbun"  # 흰, 크림, 노랑, 회색, 분홍, 진초록, 청록, 빨강, 갈색, 파랑, 검정. game/facade/facade.gdshader 와 순서가 같다
 OUT = set("CPEATM")  # 앞으로 내민 칸
 
@@ -71,10 +74,10 @@ def seeded(key):
     return np.random.default_rng(sum((i + 3) * ord(c) * 37 for i, c in enumerate(key)))
 
 
-def put(kind, color, wall, a, u, v, z0, h, rng):
+def put(kind, color, wall, a, u, v, z0, h, rng, k=None):
     """벽 a→의 u~v 구간, 바닥 해발 z0, 높이 h 에 칸 하나"""
     count = modules.KINDS[kind][1]
-    k = int(rng.integers(count))
+    k = int(rng.integers(count)) if k is None else k
     paint = color
     if kind in "WESBVAM":  # 이 칸들의 글자는 벽 색이고 창틀 색은 따로 고른다
         wall, paint = color, str(rng.choice(list("gtkbn"), p=[0.34, 0.22, 0.2, 0.12, 0.12]))
@@ -129,6 +132,80 @@ def invented(k, rng, rows, bay, style):
     return wall, out
 
 
+names = list(B)
+shapes = STRtree([B[k]["poly"] for k in names])
+routes = json.load(open("game/data/route.json"))["routes"]
+lanes = STRtree([LineString([p[:2] for p in r["pts"]]) for r in routes if r["kind"] == "alley"])
+passes = [(a, b) for r in routes if r["kind"] in ("stair", "link", "hall") for a, b in zip(r["pts"], r["pts"][1:])]  # 벽을 지나는 문, 다리, 복도
+pass_lines = STRtree([LineString([a[:2], b[:2]]) if a[:2] != b[:2] else Point(a[:2]) for a, b in passes])
+yard = json.load(open("data/yamen.json"))
+(ox, oy), (ex_, ey_) = yard["원점"], yard["동쪽_방향"]
+turned = lambda points: Polygon([(ox + ex_ * u - ey_ * v, oy + ey_ * u + ex_ * v) for u, v in points])
+halls = unary_union([turned([(h["u"][i], h["v"][j]) for i, j in ((0, 0), (1, 0), (1, 1), (0, 1))]) for h in yard["건물"].values()])
+court = unary_union([halls, turned(yard["터"])])  # 옛 관아 마당
+hung = []  # 골목에서 벽에 이미 건 창, 철창, 간판
+for f in sorted(glob.glob("game/data/alley*.json")):
+    hung += [p["at"] for p in json.load(open(f))["props"]]
+hung = np.array([(q[0] + 90, 150 - q[2], q[1]) for q in hung])
+hung_at = STRtree([Point(q[:2]) for q in hung])
+INNER = {"W": 0.46, "S": 0.36, "B": 0.10, "C": 0.08}
+COURT = {"W": 0.24, "S": 0.10, "B": 0.03, "C": 0.63}  # 마당 둘레는 층마다 이어 단 철창에 화분과 빨래가 많다(fl_2575b13f). 비율은 추정
+
+
+def inner(k, a, n, along, out, style):
+    """바깥에서 보이지 않고 옥상과 틈에서 보이는 벽. 1989년 항공사진(WM030)처럼 옅은 벽에 창이 줄지어 있다. 자리는 추정이다"""
+    rng = seeded(k + f"{a[0]:.1f}{a[1]:.1f}")
+    top, wall = B[k]["top"], {"흰 창": "w", "크림 창": "c"}.get(style, "c" if B[k]["poly"].area % 2 < 1 else "k")
+    near = [q["wall"] for q in photo if q["mid"].distance(B[k]["poly"]) < 1.2]
+    if near:
+        wall = near[0] if near[0] != "w" else "c"
+    m = max(1, round(n / 3.1))
+    middle = Point(a[0] + along[0] * n / 2 + out[0] * 0.8, a[1] + along[1] * n / 2 + out[1] * 0.8)
+    yamen = court.distance(middle) < 1.2
+    mix = COURT if yamen else INNER
+    line = [str(rng.choice(list(mix), p=list(mix.values()))) for _ in range(m)]
+    for i in range(m):
+        u, v = n * i / m, n * (i + 1) / m
+        at = lambda s, o: (a[0] + along[0] * s + out[0] * o, a[1] + along[1] * s + out[1] * o)
+        front = [Point(at(u + (v - u) * t, o)) for t in (0.1, 0.5, 0.9) for o in (0.3, 1.2)]
+        beside = max([B[names[j]]["top"] for p in front for j in shapes.query(p, "intersects") if names[j] != k], default=-99.0)
+        mid = Point(at((u + v) / 2, 0.3))
+        ground = g1(at((u + v) / 2, 0.3))
+        if yamen and halls.distance(mid) < 1.0:
+            beside = max(beside, ground + 8.4)
+        near_lane = len(lanes.query(mid, "dwithin", 3.4)) > 0
+        low = max(beside + 0.1, ground + (11.0 if near_lane else SHOP))  # 골목 쪽 아래는 tools/alley 가 맡는다
+        rows = int((top - low) / FLOOR + 0.06)
+        if top - low < 0.4 or v - u < 0.35:
+            continue
+        ray = LineString([at((u + v) / 2, 0.2), at((u + v) / 2, 6.0)])
+        gap = min([ray.intersection(B[names[j]]["poly"]).distance(Point(at((u + v) / 2, 0))) for j in shapes.query(ray, "intersects") if names[j] != k and B[names[j]]["top"] > low + 1.5], default=9.0)
+        strip = LineString([at(u, 0), at(v, 0)])
+        crossed = [passes[j] for j in pass_lines.query(strip, "dwithin", 0.25)]
+        busy = hung[hung_at.query(strip.buffer(0.55), "intersects")][:, 2] if len(hung) else []
+        for r in range(rows):
+            z0 = top - FLOOR * (r + 1)
+            if any(z0 - 1.2 < h < z0 + FLOOR - 0.2 for h in busy):
+                continue
+            doors = [LineString([at(0, 0), at(n, 0)]).project(Point(((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)) if p[:2] == q[:2] else LineString([p[:2], q[:2]]).interpolate(LineString([p[:2], q[:2]]).project(Point(at((u + v) / 2, 0))))) for p, q in crossed if min(p[2], q[2]) < z0 + FLOOR and max(p[2], q[2]) + 2.2 > z0]
+            if doors:  # 다리나 문이 지나는 층은 드나들 자리의 양옆만 민벽으로 둔다
+                for s, e in ((u, min(doors) - 0.75), (max(doors) + 0.75, v)):
+                    if e - s > 0.25:
+                        put("B", wall, wall, (a, along), s, e, z0, FLOOR, rng, 0)
+                continue
+            kind = line[i] if rng.random() < 0.75 else str(rng.choice(list(mix), p=list(mix.values())))
+            if kind == "C" and (gap < 3.2 or z0 < beside + FLOOR * 2 or v - u < 2):
+                kind = "W"
+            if kind == "W" and (gap < 2.4 or z0 < beside + FLOOR * 0.8 or v - u < 1.8):  # 옥상 바닥 바로 위에는 내민 것을 두지 않는다
+                kind = "S"
+            if gap < 1.1 or v - u < 1.3:
+                kind = "B" if rng.random() < 0.6 or v - u < 1.3 else "S"
+            put(kind, wall if kind != "C" else str(rng.choice(list("gtbk"))), wall, (a, along), u, v, z0, FLOOR, rng)
+        rest = top - FLOOR * rows - low  # 한 층이 안 되는 나머지는 민벽
+        if rest > 0.25 and not crossed and not any(low - 1.2 < h < low + rest - 0.2 for h in busy):
+            put("B", wall, wall, (a, along), u, v, low, rest, rng, 0)
+
+
 ex = outer if outer.geom_type == "Polygon" else max(outer.geoms, key=lambda g: g.area)
 hull = whole if whole.geom_type == "Polygon" else max(whole.geoms, key=lambda g: g.area)
 for k in B:
@@ -136,8 +213,6 @@ for k in B:
     style = ROW.get(k) or str(rng.choice(list(STYLE), p=[0.27, 0.23, 0.2, 0.15, 0.15]))
     ring = ex if k in tall else hull
     near = B[k]["poly"].distance(ring.exterior)
-    if near > 18:
-        continue
     top = B[k]["top"]
     for a, b, n, along in edges(k):
         out = (along[1], -along[0])
@@ -187,32 +262,15 @@ for k in B:
                 bays = [(u, v, [("W" if v - u > 1.1 and c[0] in "WE" else "B") + (c[1] if c[1] in "wcykp" else w) for c in codes], w) for u, v, codes, w in bays]
             for u, v, codes, wall in bays:
                 column(codes, wall, at, u, v, z0, top, rng)
-        elif k in tall:  # 옆 건물보다 높이 솟은 벽: 작은 창이 드문드문 난 민벽(fl_d987365f의 옆면)
-            beside = -99.0
-            for t in (0.2, 0.5, 0.8):
-                for s in (0.4, 1.5, 2.8):
-                    p = Point(a[0] + along[0] * n * t + out[0] * s, a[1] + along[1] * n * t + out[1] * s)
-                    beside = max([beside] + [B[o]["top"] for o in B if o != k and B[o]["poly"].distance(p) < 0.05])
-            if beside < 0:
-                continue  # 골목 쪽은 tools/alley 와 그림 외벽이 맡는다
-            rows = int((top - beside - 0.6) / STOREY)
-            if rows < 1 or n < 1.0:
-                continue
-            wall = {"흰 창": "w", "크림 창": "c"}.get(style, "c" if rng.random() < 0.5 else "k")
-            for q in photo:
-                if q["mid"].distance(B[k]["poly"]) < 1.2:
-                    wall = q["wall"] if q["wall"] != "w" else "c"
-            m = max(1, round(n / 3.2))
-            for i in range(m):
-                codes = [str(rng.choice(["S", "S", "B"])) + wall] * rows
-                column(codes, wall, at, n * i / m, n * (i + 1) / m, top - rows * STOREY, top, rng)
+        else:
+            inner(k, a, n, along, out, style)
 
 meshes = modules.build()
 index, blob, start = [], [], 0
-for (kind, k), (v, i) in meshes.items():
-    index.append({"kind": kind, "k": k, "vertices": len(v), "indices": len(i)})
-    assert len(v) < 65536
-    blob += [v.astype("<f2").tobytes(), i.astype("<u2").tobytes()]
+for (kind, k), (v, i, bar_v, bar_i) in meshes.items():
+    index.append({"kind": kind, "k": k, "surfaces": [[len(v), len(i)], [len(bar_v), len(bar_i)]]})
+    assert max(len(v), len(bar_v)) < 65536
+    blob += [v.astype("<f2").tobytes(), i.astype("<u2").tobytes(), bar_v.astype("<f2").tobytes(), bar_i.astype("<u2").tobytes()]
 open("game/data/facade_mesh.bin", "wb").write(b"".join(blob))
 number = {key: i for i, key in enumerate(meshes)}
 rows = np.array([(number[t[0], t[1]], t[2] - 90, t[4], -(t[3] - 150), t[5], -t[6], t[7] / modules.W, t[8] / modules.H, *t[9:]) for t in items], "<f4")
@@ -222,6 +280,6 @@ with open("data/facade_walls.csv", "w", encoding="utf-8-sig", newline="") as f:
     w = csv.writer(f, lineterminator="\n")
     w.writerow(["건물", "가운데_x", "가운데_y", "벽_길이_m", "근거"])
     w.writerows([(k, round(m[0], 1), round(m[1], 1), round(n, 1), why) for k, m, n, why in notes])
-total = sum(len(meshes[t[0], t[1]][1]) // 3 for t in items)
+total = sum((len(meshes[t[0], t[1]][1]) + len(meshes[t[0], t[1]][3])) // 3 for t in items)
 share = lambda s: sum(n for _, _, n, why in notes if why.startswith(s)) / sum(n for _, _, n, _ in notes)
 print("칸", len(items), "삼각형", total, "바깥벽", round(sum(n for _, _, n, _ in notes)), "m, 사진에서 읽은 길이", round(share("확인") * 100), "%, 항공사진 추정과 지어낸 것", round(share("추정") * 100), "%")

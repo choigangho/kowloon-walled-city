@@ -224,8 +224,8 @@ for roof in d["roofs"]:
     for k in here:
         a, x, y = d["houses"][k]["at"]
         f = Frame(x, y, math.radians(a))
-        boxes.append(f.rect(SL - LA + 0.4, SW + 0.4, LA / 2, 0))
-        doors.append(f.rect(LA + 1.1, SW, -SL / 2 + (LA - 1.1) / 2, 0))  # 나온 자리
+        boxes.append(f.rect(SL - LA + 0.4, d["houses"][k].get("wide", SW) + 0.4, LA / 2, 0))
+        doors.append(f.rect(LA + 1.1, d["houses"][k].get("wide", SW), -SL / 2 + (LA - 1.1) / 2, 0))  # 나온 자리
     huts = unary_union(boxes) if boxes else Polygon()
     way = Polygon()
     if here:
@@ -245,7 +245,7 @@ for roof in d["roofs"]:
         far = np.unravel_index(np.argmax(np.where(np.isfinite(reach), reach, -1)), cost.shape)
         pairs.append((cell(heads[here[0]]), tuple(int(v) for v in far), here[0], "끝"))
         for p, q, a, b in pairs:
-            if not np.isfinite(reach[q]) or p == q:
+            if not (np.isfinite(reach[p]) and np.isfinite(reach[q])) or p == q:
                 print("옥상 길이 이어지지 않음", a, b)
                 continue
             cells = route_through_array(cost, p, q, fully_connected=True)[0]
@@ -264,7 +264,7 @@ for roof in d["roofs"]:
             q = shapely.ops.nearest_points(poly.buffer(-0.3), p)[0]
             n = np.array([q.x - p.x, q.y - p.y]) / (p.distance(q) or 1)
             if way.is_empty or way.distance(p) > 0.8:
-                props.append({"prop": "ladder_wood", "at": rounded(p.x + n[0] * 0.03, p.y + n[1] * 0.03, z), "yaw": round(math.degrees(math.atan2(n[0], -n[1])), 2), "tall": 1.55})
+                props.append({"prop": "ladder_wood", "at": rounded(p.x + n[0] * 0.17, p.y + n[1] * 0.17, z), "yaw": round(math.degrees(math.atan2(n[0], -n[1])), 2), "tall": 1.55})
 zone_props = len(props)
 
 # --- 성채의 나머지 옥상 ------------------------------------------------------

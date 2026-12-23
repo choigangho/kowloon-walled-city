@@ -35,6 +35,8 @@
 | 실내 소품: 만두 작업장, 사탕 작업장 | 準建築人手札網站 Forgemind ArchiMedia, Flickr [點心工場](https://www.flickr.com/photos/44343967@N00/7243376884) / [食物製造工場](https://www.flickr.com/photos/44343967@N00/7243375954) | CC BY 2.0. 모양만 참고함 |
 | 실내 소품: 치과 의자와 기구대 | Gwulo 사진(드라이브 GW19655) | 공개 라이선스 없음. 모양만 참고하고 옮겨 그리지 않음 |
 | 실내 소품 둘째 묶음: 긴 의자와 작업대, 선반, 비닐로 싼 자루, 접는 의자 / 사탕 탁자 / 유리 약장 | 위의 點心工場 / 食物製造工場 / Gwulo 사진(드라이브 GW19655) | 위와 같음. 모양만 참고하고 옮겨 그리지 않음 |
+| 실내 소품: 여러 칸 오븐, 국수 작업대, 맷돌, 솥 화덕, 흰 치과 기구대와 의자 / 신당 선반 | Can Pac Swire가 찍은 九龍寨城公園 전시판, Flickr [Illegal Businesses](https://www.flickr.com/photos/18378305@N00/8534921683) / [Police Patrol](https://www.flickr.com/photos/18378305@N00/8536024110) | CC BY-NC 2.0. 전시판 속 옛 사진의 권리자는 따로 있음. 모양만 참고하고 옮겨 그리지 않음 |
+| 실내 소품의 크기 비교 | The Henry Ford [머리 말리는 기계](https://www.thehenryford.org/collections-and-research/digital-collections/artifact/545125), 캐나다 하원 [이발 의자](https://ourcommons.ca/heritage/en/collection/17178), Science Museum Group [치과 기구대](https://collection.sciencemuseumgroup.org.uk/objects/co97425/dental-unit-model-d52), [세탁기](https://collection.sciencemuseumgroup.org.uk/objects/co8408485/twin-tub-washing-machine-made-washing-machine), Museum Wales [재봉틀](https://museum.wales/collections/online/object/f7a9be57-ed0a-316d-8b4d-b0297bc635f2), Roots.gov.sg [책상](https://www.roots.gov.sg/Collection-Landing/listing/1076664), [찬장](https://www.roots.gov.sg/Collection-Landing/listing/1073058) | 숫자만 참고함 |
 | 실내·옥상 소품: 물건 종류 | 『大図解 九龍城』(岩波書店, 1997) 단면도 | 저작권 있음. 어떤 물건이 있었는지만 확인하고 옮겨 그리지 않음 |
 | 간판 글씨 | AR PL UKai(Arphic Public License), Noto CJK(OFL) | 글꼴 파일은 넣지 않고 그림만 넣음 |
 | 계단실과 복도: 좁은 계단, 벗겨진 벽, 새는 관 | [M+ 매거진](https://www.mplus.org.hk/en/magazine/exploring-kowloon-walled-city-photographic-journey/), [Asian Geographic](https://asiangeo.com/?p=25425), [The News Lens](https://www.thenewslens.com/article/98485) | 글만 참고함 |
@@ -89,3 +91,5 @@
 | 먼 배경: 산의 높이 | NASA SRTM 1초 격자, [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)의 N22E114 | 퍼블릭 도메인 |
 | 먼 배경: 고층 아파트의 방향과 높이, 산 빛깔 | Wikimedia Commons WM001, WM022(1989년 3월) | 참고만 함 |
 | 먼 배경: 단지와 높은 건물의 완공 연도, 높이 | 위키백과 [Chuk Yuen Estate](https://en.wikipedia.org/wiki/Chuk_Yuen_Estate), [Public housing estates in Wong Tai Sin](https://en.wikipedia.org/wiki/Public_housing_estates_in_Wong_Tai_Sin), [Lok Fu Estate](https://en.wikipedia.org/wiki/Lok_Fu_Estate), [List of tallest buildings in Hong Kong](https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Hong_Kong), Midland의 [Lung Poon Court](https://www.midland.com.hk/en/estate/Kowloon-Diamond-Hill-Lung-Poon-Court-E00278) | 글만 참고함 |
+| 길가 물건의 모양 | Gwulo GW22835, GW22836, GW44692(1987), 드라이브 fl_bc1fcfc1, fl_2680fdaa | 권리 있음. 모양만 참고하고 상호와 상표는 쓰지 않음 |
+| 거리 이름판, 도로 표지, 쓰레기통 | 香港01의 [쓰레기통](https://www.hk01.com/article/35610), [도로 표지](https://www.hk01.com/article/360521), [표지 글씨](https://www.hk01.com/article/671563), [T자 이름판](https://www.hk01.com/article/925879) 기사 | 글만 참고함 |

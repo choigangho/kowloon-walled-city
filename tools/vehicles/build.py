@@ -21,7 +21,7 @@ ALIAS = {"car": ["sedan", "hatch", "taxi", "sedan", "taxi_small", "sedan", "hatc
 
 
 def ground():
-    tris = [np.fromfile(f, "<f4").reshape(-1, 3, 3) for f in sorted(DATA.glob("*_collide.bin")) if f.name != "collide.bin"]
+    tris = [np.fromfile(f, "<f4").reshape(-1, 3, 3) for f in sorted(DATA.glob("*_collide.bin")) if f.name not in ("collide.bin", "around_dress_collide.bin")]  # 길가 물건은 차를 놓은 뒤에 놓으므로 지난번 것을 보지 않는다
     t = np.concatenate(tris).astype(float)
     t = np.stack([t[..., 0] + 90, 150 - t[..., 2], t[..., 1]], -1)  # (x, y, 해발)
     shapes = shapely.polygons(t[..., :2])
