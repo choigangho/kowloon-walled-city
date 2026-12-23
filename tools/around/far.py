@@ -1,8 +1,9 @@
-"""옥상에서 보이는 먼 배경: 산, 바다, 공항, 고층 아파트 단지, 낮은 동네. 걸어갈 수 없는 곳이라 충돌은 없다.
+"""옥상에서 보이는 먼 배경: 산, 바다, 공항, 고층 아파트 단지, 낮은 동네. 걸어갈 수 없는 곳이라
+건물에는 충돌이 없고, 동네와 맞붙은 땅에만 발밑이 꺼지지 않게 바닥 충돌을 둔다.
 
 자리는 data/around/far.json과 far_blocks.csv, 지형은 far_dem.npz(tools/far/dem.py)에서 읽는다.
 주변 동네가 땅까지 만든 곳(각 json의 "땅")과 성채 둘레는 비운다. 동네를 넓히면 배경은 저절로 물러난다.
-결과: game/data/far.json, far.bin(gzip), far_land.png. game/around/backdrop.gd가 읽고 재질은 game/around/far.gdshader.
+결과: game/data/far.json, far.bin(gzip), far_collide.bin, far_land.png. game/around/backdrop.gd가 읽고 재질은 game/around/far.gdshader.
 """
 import csv
 import gzip
@@ -439,5 +440,6 @@ for kind, rows in bag.items():
 blob.append(np.array(planted))
 data = b"".join(np.asarray(v, "<i4" if np.issubdtype(np.asarray(v).dtype, np.integer) else "<f4").tobytes() for v in blob)
 open("game/data/far.bin", "wb").write(gzip.compress(data, 6, mtime=0))
+np.array(shapes.solid, "<f4").tofile("game/data/far_collide.bin")
 json.dump({"size": len(data), "trees": len(planted), "parts": index}, open("game/data/far.json", "w"))
 print({p["material"]: p["corners"] // 3 for p in index})

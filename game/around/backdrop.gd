@@ -1,12 +1,22 @@
 class_name Backdrop
 extends Node3D
-## 옥상에서 보이는 먼 배경: 산, 바다, 공항, 먼 아파트. 데이터는 tools/around/far.py가 만든다. 걸어갈 수 없는 곳이라 충돌은 없다.
+## 옥상에서 보이는 먼 배경: 산, 바다, 공항, 먼 아파트. 데이터는 tools/around/far.py가 만든다. 충돌은 동네와 맞붙은 땅에만 있다.
 
 const KINDS: Array[String] = ["far_plain", "far_roof", "far_slab", "far_tower", "far_low", "far_ribbon", "far_glass", "far_land", "far_sea", "far_leaf"]  # 순서는 far.gdshader의 kind
 
 
 func _ready() -> void:
-	if DisplayServer.get_name() == "headless" or not FileAccess.file_exists("res://data/far.json"):
+	if not FileAccess.file_exists("res://data/far.json"):
+		return
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var faces := ConcavePolygonShape3D.new()
+	faces.backface_collision = true
+	faces.set_faces(preload("res://world.gd").load_triangles("far_collide"))
+	shape.shape = faces
+	body.add_child(shape)
+	add_child(body)
+	if DisplayServer.get_name() == "headless":  # 보행 검사에는 충돌만 필요하다
 		return
 	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/far.json"))
 	var bytes := FileAccess.get_file_as_bytes("res://data/far.bin").decompress(int(info.size), FileAccess.COMPRESSION_GZIP)
