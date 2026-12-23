@@ -79,7 +79,7 @@ def placed():          # data/places 에 손으로 놓은 물건 가운데 몸�
         for r in csv.DictReader(open(f,encoding='utf-8-sig')):
             if r.get('부딪힘')=='예': size.setdefault(r['이름'],float(r['폭_m']))
     size|={'crate':.85,'planks':1.1}
-    return [Point(float(r['x']),float(r['y'])).buffer(size[r['소품']]/2+.55) for f in sorted(glob.glob('data/places/*.csv')) for r in csv.DictReader(open(f,encoding='utf-8-sig')) if r['소품'] in size]
+    return [Point(float(r['x']),float(r['y'])).buffer(size[r['소품']]/2+.55) for f in sorted(glob.glob('data/places/*.csv')) for r in csv.DictReader(open(f,encoding='utf-8-sig')) if r['소품'] in size]+[Polygon(p).buffer(.4) for n in('막는_곳','비울_곳') for p in json.load(open('data/shrine.json'))[n]]
 HAND=unary_union(placed()); hand=near([HAND],.01)
 GRID=pts; NG=n      # 뒤에서 pts와 n을 다른 데 쓴다
 def path(s,goal,ground=False,only=None,shy=False):     # shy: 손으로 놓은 물건을 비켜 간다

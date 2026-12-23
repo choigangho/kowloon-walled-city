@@ -236,7 +236,7 @@ def furnish(floor, cavity, z, top, landings, corridor, street):
                 continue
             w, s = hit
             s = float(np.clip(np.dot(np.array(p) - w.a, w.d), 0.1, w.length - 0.1))
-            if kind == "pipe":
+            if kind == "pipe" and stairs[k]["wide"] > 1.5:  # 좁은 계단에서는 굵은 관이 몸에 걸린다
                 put("pipe_soil", w, s, top + T - 2.7)
             else:
                 x, y = w.at(s, 0.06)
