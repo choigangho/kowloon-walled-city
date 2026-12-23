@@ -129,3 +129,7 @@ PropKit.hose(self, PackedVector3Array([Vector3(0, 3.2, 0), Vector3(0, 3.1, -2), 
 문 8종, 창 3종, 계량기 판 3종입니다. 목록과 근거는 [data/props_doors.csv](../data/props_doors.csv), 모델은 `tools/props/doors.py`가 만듭니다. 사진에서 모양을 확인한 것은 3종(WM031, WM019, GW17592)이고 나머지는 추정입니다. 골목 간판 60종은 `tools/props/signs_alley.py`와 [data/props_signs.csv](../data/props_signs.csv)에 있고 상호는 모두 지어냈습니다.
 
 `tools/alley/build.py`의 `KIN`은 서로 바꿔 놓을 수 있는 무리입니다. 9m 안에 같은 모양이 있으면 무리에서 다른 것을 고릅니다. 새 문이나 창을 만들면 여기에 이름을 더합니다.
+
+## 1층 가게 안쪽
+
+東頭村道 가게의 얕은 안쪽을 채우는 9종입니다. 진료소 뒷벽, 접수 칸막이, 기다리는 의자, 치과 의자와 기구대, 빙실의 칸막이 자리, 물 끓이는 곳, 빵 유리장, 쌀통, 슈퍼마켓 진열대입니다. 목록과 근거는 [data/props_fronts.csv](../data/props_fronts.csv), 모델은 `tools/props/fronts.py`에 있습니다. 뒷벽과 치과 의자는 사진 GW19655에서 모양을 확인했고, 나머지는 추정입니다. 업종마다의 차림은 `tools/street/build.py`의 `TRADE`가 정합니다.
