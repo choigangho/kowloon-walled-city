@@ -49,3 +49,6 @@
 | 天后廟의 기와지붕과 철망, 福德廟, 같이 쓰는 계단 | Jefferson Duan, [Hak Nam](https://www.hak-nam.city/) (2021). City of Darkness Revisited를 옮긴 글 | 글만 참고함 |
 | 天后廟를 지은 해 | [TOFU: kowloon wall city](http://tofu-magazine.net/newVersion/pages/KWC.html) | 글만 참고함 |
 | 계단실과 골목의 모습 | M+ 소장 사진 2017.411(Ian Lambot), 2018.3(Greg Girard), 2018.216·2018.217(宮本隆司)의 사진 설명 | 저작권 있음. 설명 글만 참고함 |
+| 북동쪽 골목: 공장 자리 | 1980년대 골목 지도(드라이브 WM047) | 공장 표시(초록 점)와 글씨의 자리만 참고함 |
+| 북동쪽 골목: 국수, 어묵, 고무 공장, 식료품점, 치과 | [City of Darkness, The People](https://cityofdarkness.co.uk/category/the_people), [你早](https://lichokiu.blogspot.com/2005/09/blog-post_112754459002873396.html), [Hak Nam](https://www.hak-nam.city/), [Industrial History of Hong Kong](https://industrialhistoryhk.org/kowloon-walled-city-2) | 글만 참고함(요약으로 읽음) |
+| 북동쪽 골목: 龍城路의 腸粉 공장과 가게 | The News Lens [98486](https://www.thenewslens.com/article/98486), [98607](https://www.thenewslens.com/article/98607) | 글만 참고함(요약으로 읽음) |
