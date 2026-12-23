@@ -157,13 +157,13 @@ func _surfaces() -> void:
 			add_child(node)
 
 
-## 집마다 놓인 물건으로 알아낸 쓰임새
+## 집 번호마다의 쓰임새. 보행 길에 적힌 것(R001이 0번 집)을 읽는다.
 func _uses() -> Dictionary:
-	const SIGNS := {"dentist_chair": "dentist", "bench_dumpling": "food", "noodle_machine": "food", "bench_candy": "candy", "press_plastic": "workshop", "barber_chair": "barber", "shop_shelves": "shop"}
+	const USES := {"치과": "dentist", "만두": "food", "국수": "food", "사탕": "candy", "이발소": "barber", "가게": "shop", "집": "home", "마작": "home"}
 	var uses := {}
-	for item: Dictionary in data.props:
-		if item.has("home") and item.prop in SIGNS:
-			uses[int(item.home)] = SIGNS[item.prop]
+	for route: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/route.json")).routes:
+		if route.kind == "home":
+			uses[int(route.id.substr(1)) - 1] = USES.get(route.use, "workshop")
 	return uses
 
 
