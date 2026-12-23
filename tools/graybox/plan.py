@@ -151,6 +151,12 @@ def homes_of(k):
 wallz=unary_union([p.buffer(-.05) for p in P.values()]); shapely.prepare(wallz)
 def door(k):           # 계단실에서 골목으로 완전히 나오는 지점까지의 길이
     L=LineString(GP[k]); s=np.arange(0,L.length,.1); i=[j for j,t in enumerate(s) if wallz.contains(L.interpolate(t))]; return L,min(L.length,s[max(i)]+.15 if i else .3)
+CORE={k:unary_union([LD[k],SR[k]]) for k in SH}
+def straight(k):       # 새 건물은 층계참에서 골목까지 되도록 곧게 나간다. 짧은 경사로가 꺾이면 안쪽 모서리가 걷지 못할 만큼 가파르다
+    L,e=door(k); c=list(L.coords); b=L.interpolate(min(L.length,e+.05)); q=LineString([c[0],b.coords[0]]); hit=lambda g:sum(g.intersection(p).length for h,p in P.items() if h!=k and p.intersects(g))
+    if L.length-e<.1 or q.distance(SR[k])<.4 or hit(q)>hit(LineString([c[0],*[v for v in c[1:] if L.project(Point(v))<e],b.coords[0]]))+.02: return GP[k]
+    return [c[0],b.coords[0],*[v for v in c[1:] if L.project(Point(v))>e+.1]]
+GP.update({k:straight(k) for k in SH if k in AUTO})
 DR={k:door(k) for k in SH}; DG={k:g1(L.interpolate(e).coords[0]) for k,(L,e) in DR.items()}
 def base(z0,g):        # 골목 높이 g 에 맞는 첫 층 번호와 바닥 해발
     m=math.ceil((g+1.35-z0)/H); t=z0+m*H-g; return m-1,z0+m*H-min(3.2,max(2.2,t))
@@ -199,17 +205,21 @@ def cut(poly,z0,z1):
         if v.area>.01: void[k].append((v,z0,z1))
 from shapely.ops import substring
 for k in SH:           # 땅에서 계단실까지
-    w4=wide(k)/4; L,e=DR[k]; zf=BB[k][1]; r=DG[k]-zf; s0=FLAT[k]; ns=max(1,int(np.ceil((e-s0)/.3))); area=body_door(L)
+    w4=wide(k)/4; L,e=DR[k]; near_core=unary_union([CORE[o] for o in SH if o!=k and CORE[o].distance(L)<1])
+    def under(q,lo):        # 옆 건물 계단 밑을 지날 때는 그 계단의 바닥을 뚫지 않는다
+        o=q.intersection(near_core); cut(q.difference(near_core),lo-.3,lo+2.35)
+        if o.area>.001: cut(o,lo-.3,min(lo+2.35,Z0+math.ceil((lo+1.83-Z0)/H)*H-.08))
+    zf=BB[k][1]; r=DG[k]-zf; s0=FLAT[k]; ns=max(1,int(np.ceil((e-s0)/.3))); area=body_door(L)
     zat=lambda t:zf+r*min(1,max(0,(t-s0)/(e-s0)))
     over=unary_union([LD[k],SR[k]]).buffer(.13,join_style='mitre')     # 바로 위층의 층계참과 계단 밑. 문 높이로 뚫으면 위층 바닥까지 뚫린다
     cut(area.intersection(substring(L,0,s0).buffer(.56,cap_style='square',join_style='mitre')),zf,FL(B0[k]+1)-T); prof=[(0,zf)]
     for i in range(ns):
-        t0,t1=s0+(e-s0)*i/ns,s0+(e-s0)*(i+1)/ns; g=substring(L,t0,t1); lo=min(zat(t0),zat(t1)); q=area.intersection(g.buffer(.56,cap_style='square',join_style='mitre')); hang=q.intersection(over); cut(q.difference(over),lo-.3,lo+2.35)
+        t0,t1=s0+(e-s0)*i/ns,s0+(e-s0)*(i+1)/ns; g=substring(L,t0,t1); lo=min(zat(t0),zat(t1)); q=area.intersection(g.buffer(.56,cap_style='square',join_style='mitre')); hang=q.intersection(over); under(q.difference(over),lo)
         if hang.area>.01: cut(hang,lo-.3,min(lo+2.35,FL(B0[k]+1)-.08)); head.append((FL(B0[k]+1)-.08-max(zat(L.project(Point(c))) for h in polys(hang) for c in h.exterior.coords),k))
         prof.append((t0,zat(t0)))
     prof.append((e,zat(e))); tail=[(t,g1(L.interpolate(t).coords[0])) for t in np.arange(e+.5,L.length,1.)]+[(L.length,g1(L.coords[-1]))] if L.length>e+.3 else []
     for t in np.arange(e,L.length,.5):       # 나머지 골목 구간에서 벽에 걸리는 모서리
-        g=substring(L,t,min(L.length,t+.5)); z=g1(L.interpolate(t).coords[0]); q=area.intersection(g.buffer(.56,cap_style='square',join_style='mitre')); cut(q.difference(over),z-.3,z+2.35); cut(q.intersection(over),z-.3,min(z+2.35,FL(B0[k]+1)-.08))
+        g=substring(L,t,min(L.length,t+.5)); z=g1(L.interpolate(t).coords[0]); q=area.intersection(g.buffer(.56,cap_style='square',join_style='mitre')); under(q.difference(over),z); cut(q.intersection(over),z-.3,min(z+2.35,FL(B0[k]+1)-.08))
     vt=[(L.project(Point(c)),) for c in L.coords]; ts=sorted({round(t,3) for t,_ in prof+tail}|{round(v[0],3) for v in vt}); pz=np.array(prof+tail)
     ENTER[k]=(area,L,e,pz); end=min(L.length,e+.4); ramps.append((area.intersection(substring(L,0,end).buffer(.58,cap_style='flat',join_style='mitre').union(substring(L,0,.3).buffer(.58,cap_style='square',join_style='mitre'))),L,pz))
     down=[[*L.interpolate(t).coords[0],float(np.interp(t,pz[:,0],pz[:,1]))] for t in ts]; pts=down[::-1]
@@ -229,6 +239,8 @@ for nm,_,bs in LINK:
         route.append({'id':nm,'kind':'link','level':lv,'a':a,'b':b,'pts':[[*c,FL(lv)] for c in L.coords]}); done.append(b); left.remove(b)
 def corridor(k,l,area,L,name,a,b):
     cut(area,FL(l),FL(l+1)-T); HALL.append((l,area,L)); route.append({'id':f'{name}/{l}','kind':'hall','a':a,'b':b,'pts':[[*c,FL(l)] for c in L.coords]})
+TALL=[(k,v[0],float(max(v[3][:,1]))+2.35) for k,v in ENTER.items()]
+def over_door(l,area): return any(h>FL(l)-T and a.intersection(area).area>.01 for _,a,h in TALL)     # 골목이 높은 입구는 머리 위 공간이 위층 바닥을 뚫는다. 그 자리의 복도는 한 층 위부터 낸다
 for r in MORE:         # 큰 건물의 안쪽 복도: 층계참에서 가장 길게 뻗는 곧은 길. 자리는 추정
     k=r['id']
     if '복도' not in r or k not in SH: continue
@@ -239,7 +251,8 @@ for r in MORE:         # 큰 건물의 안쪽 복도: 층계참에서 가장 길
         end=max(g.coords,key=lambda c:math.dist(c,s0)); g=LineString([tuple(map(float,s0)),end]); n=min(g.length,11.)
         if best is None or n>best[0]+.05: best=(n,LineString([g.coords[0],g.interpolate(n).coords[0]]))
     if best and best[0]>1.6:
-        for l in range(B0[k]+1,TI[k]): corridor(k,l,body_door(best[1]).intersection(P[k].buffer(-.12)),best[1],'복도'+k,k,'끝')
+        for l in range(B0[k]+1,TI[k]):
+            if not over_door(l,body_door(best[1]).intersection(P[k])): corridor(k,l,body_door(best[1]).intersection(P[k].buffer(-.12)),best[1],'복도'+k,k,'끝')
 seals=[]
 GUEST={}; VIA={}      # 복도 모양, 계단이 있는 건물까지 거쳐 가는 건물
 for k,hosts in SHARE.items():       # 옆 건물 층계참에서 벽을 뚫고 이 건물 벽까지 오는 복도
@@ -262,9 +275,9 @@ for k,hosts in SHARE.items():       # 옆 건물 층계참에서 벽을 뚫고 �
         if q and (best is None or LineString(q).length<best[1].length): best=(way,LineString(q))
     if best is None: print('같이 쓸 계단 없음',k,hosts); continue
     way,L=best; h=way[-1]; VIA[k]=[k,*way]; SHARE[k]=h; area=max(polys(body_door(L).difference(P[k].buffer(-.02))),key=lambda g:g.area); q=L.intersection(area); L=min(getattr(q,'geoms',[q]),key=lambda g:g.distance(Point(L.coords[0])))
-    lo,hi=max(B0[v] for v in(k,*way))+1,min(TI[v] for v in(k,*way)); GUEST[k]=[(l,area) for l in range(lo,hi)]; both=unary_union([P[v] for v in(k,*way)]); gap=area.difference(both)
-    for l in range(lo,hi):
-        corridor(k,l,area,L,f'{h}-{k}',h,k)
+    lo,hi=max(B0[v] for v in(k,*way))+1,min(TI[v] for v in(k,*way)); levels=[l for l in range(lo,hi) if not over_door(l,area)]; GUEST[k]=[(l,area) for l in levels]; both=unary_union([P[v] for v in(k,*way)]); gap=area.difference(both)
+    for l in levels:
+        corridor(k,l,area,substring(L,0,max(.3,L.length-.4)),f'{h}-{k}',h,k)      # 벽에 몸이 닿기 전에 멈춘다
         if gap.area>.001: seals.append((l,L.buffer(.6,cap_style='flat').union(gap).difference(both.buffer(-.02)),L)); bridges.append((l,gap,None))
 HOUSED=[*SH,*(k for k,h in SHARE.items() if isinstance(h,str))]
 # --- 형상 ---
@@ -395,11 +408,14 @@ def steps(k):
             a,b=loc(k,u,-.04),loc(k,u,.04); a,b=(b,a) if u==LA else (a,b)
             for t in(((*a,z),(*b,z),(*b,hi)),((*a,z),(*b,hi),(*a,hi))): room_tri(k,ref,t,(o,)*3); tri(None,*t)
 emit(steps,list(SH))
+WAYS={}
+for lv,_,L in HALL: WAYS.setdefault(lv,[]).append(L.buffer(.5,cap_style='flat')); WAYS[lv].append(L.buffer(.49))
+WAYS={lv:unary_union(v) for lv,v in WAYS.items()}     # 다른 복도가 지나는 자리에는 옆벽을 세우지 않는다
 for lv,b,L in seals:      # 맞붙은 두 건물 사이의 틈을 바닥, 옆, 천장까지 막는다
-    z,up=FL(lv),FL(lv+1)-T; prism('bridges',b,z-T,z); prism('bridges',b,up,up+T); prism('bridges',b.difference(L.buffer(.5,cap_style='flat')).difference(L.buffer(.49)),z,up)
+    z,up=FL(lv),FL(lv+1)-T; prism('bridges',b,z-T,z); prism('bridges',b,up,up+T); prism('bridges',b.difference(L.buffer(.5,cap_style='flat')).difference(WAYS[lv]),z,up)
 for lv,b,L in bridges:
     if L is None: continue
-    z=FL(lv); prism('bridges',b,z-T,z); side=b.difference(L.buffer(.5,cap_style='flat')).difference(L.buffer(.49)); prism('bridges',side,z,z+1.0)
+    z=FL(lv); prism('bridges',b,z-T,z); side=b.difference(L.buffer(.5,cap_style='flat')).difference(WAYS[lv]) if L else Polygon(); prism('bridges',side,z,z+1.0)
 # 측량도에 덮인 통로로 표시된 네 곳: 1층 위를 막는다
 city=unary_union(list(P.values())+CTX)
 for r in csv.DictReader(open('data/alleys.csv',encoding='utf-8-sig')):

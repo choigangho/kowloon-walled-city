@@ -245,7 +245,7 @@ for roof in d["roofs"]:
         far = np.unravel_index(np.argmax(np.where(np.isfinite(reach), reach, -1)), cost.shape)
         pairs.append((cell(heads[here[0]]), tuple(int(v) for v in far), here[0], "끝"))
         for p, q, a, b in pairs:
-            if not np.isfinite(reach[q]) or p == q:
+            if not (np.isfinite(reach[p]) and np.isfinite(reach[q])) or p == q:
                 print("옥상 길이 이어지지 않음", a, b)
                 continue
             cells = route_through_array(cost, p, q, fully_connected=True)[0]

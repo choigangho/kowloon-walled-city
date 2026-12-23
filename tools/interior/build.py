@@ -16,9 +16,16 @@ import numpy as np
 import shapely
 import shapely.affinity
 import shapely.ops
-from shapely import from_wkt
+from shapely import from_wkt as read_wkt
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
+
+
+def from_wkt(text):
+    """rooms.json은 0.1mm로 반올림되어 있어 얇은 모서리가 스스로 겹치는 도형이 있다. 그런 것만 바로잡는다."""
+    g = read_wkt(text)
+    return g if g.is_valid else g.buffer(0)
+
 
 d = json.load(open("tools/graybox/work/rooms.json"))
 H, T, SL, LA, LB, Z0 = (d[k] for k in ("H", "T", "SL", "LA", "LB", "Z0"))
@@ -517,6 +524,17 @@ def settle(number, use):
     return home(number, "집")
 
 
+# 글에서 번지가 확인된 가게와 공장(docs/crosscheck.md의 남쪽 절). 그 건물에서 가장 낮은 방에 넣는다. 생선살 공장은 만두 작업대와 냉장고로 대신한다
+KNOWN = {"D4-09": "이발소", "B97": "가게", "C4-02": "만두", "C4-11": "사탕"}
+cells = {r["칸"]: r["id"] for r in json.load(open("data/promote.json"))["건물"] if "칸" in r}
+fixed = {}
+for cell, use in KNOWN.items():
+    size = lambda i: homes[i]["room"].area if homes[i].get("free") else homes[i]["w"] * homes[i]["depth"]
+    able = [i for i, h in enumerate(homes) if h["house"] == cells.get(cell, cell) and size(i) >= NEEDS[use]]
+    if able:
+        fixed[min(able, key=lambda i: homes[i]["level"])] = use
+    else:
+        print("확인된 가게를 넣을 방이 없음", cell, use)
 for number, h in enumerate(homes):
     seed("쓰임", h["house"], h["level"], h["origin"])
     w, depth = (h["room"].area, 1) if h.get("free") else (h["w"], h["depth"])
@@ -526,6 +544,7 @@ for number, h in enumerate(homes):
     if h["house"] in PLANTS and low < 3:
         fits = [u for u in ("사탕", "만두", "국수", "플라스틱", "돼지구이", "소시지", "빵", "판금", "방적", "화장지", "장난감") if NEEDS[u] <= w * depth] * 9
     use = str(rng.choice(fits)) if fits and rng.random() < (1 if len(fits) > 8 else 0.75 if low < 3 else 0.22) else ("집" if rng.random() < 0.6 else "집2")
+    use = fixed.get(number, use)
     recent.append(use)
 jobs = [(settle, ("방", h["house"], h["level"], h["origin"]), (number, use)) for number, (h, use) in enumerate(zip(homes, recent))]
 for h, paint in zip(homes, together(jobs)):
