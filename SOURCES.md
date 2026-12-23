@@ -26,6 +26,10 @@
 | 겉면 소품: 하트·아치 창살 발코니, 청록 창, 빨래, 셔터 | 미국 의회도서관 폴 루돌프 슬라이드 [pmru06590](https://www.loc.gov/item/2023677261/), [pmru06591](https://www.loc.gov/item/2023677262/), [pmru06592](https://www.loc.gov/item/2023677263/) | 공개가 제한될 수 있음. 모양만 참고하고 옮겨 그리지 않음 |
 | 겉면 소품: 널로 막은 창, 흰 격자창, 흰 철창 | Paul Rudolph, [Kowloon Walled City, Kowloon, China (Cropped)](https://commons.wikimedia.org/wiki/File:Kowloon_Walled_City,_Kowloon,_China_(Cropped).tif)(드라이브 WM020) | 퍼블릭 도메인. 모양만 참고함 |
 | 겉면 소품: 흰 골 철문, 접은 철문, 차양, 에어컨, 바람벽돌 | WM019(위와 같음) | CC BY 2.0. 모양만 참고함 |
+| 바깥 외벽: 남서쪽 칸 배열 | 準建築人手札網站 Forgemind ArchiMedia, Flickr [80年代 城寨外望](https://www.flickr.com/photos/44343967@N00/7243377942) | CC BY 2.0 표시. 층마다 창과 발코니의 종류와 색만 옮겨 적음 |
+| 바깥 외벽: 남동쪽 칸 배열 | 미국 의회도서관 폴 루돌프 슬라이드 [pmru06594](https://www.loc.gov/item/2023677265/) | 공개가 제한될 수 있음. 창과 발코니의 종류와 색만 옮겨 적음 |
+| 바깥 외벽: 서쪽 칸 배열, 東頭村道 건물 성격 | Gwulo의 1987년 사진 [GW22837](https://gwulo.com/media/22837), [GW22838](https://gwulo.com/media/22838), [GW22835](https://gwulo.com/media/22835), [GW22836](https://gwulo.com/media/22836) | 공개 라이선스 없음. 창과 발코니의 종류와 색만 옮겨 적음 |
+| 바깥 외벽: 龍城路 건물 차례 | [Kowloon Walled City 1991](https://commons.wikimedia.org/wiki/File:Kowloon_Walled_City_1991.jpg), Roger Price | CC BY 2.0. 모양만 참고함 |
 | 소품: 물 깡통, 머리 위 수도관, 전기 공급 | [City of Darkness, The City](https://cityofdarkness.co.uk/category/the_city), [Philip Steadman](https://www.philipsteadman.com/blog/city-of-darkness/) | 글만 참고함 |
 | 소품: 에어컨 크기 | [Toshiba 3/4마력 창문형](https://www.toshiba-lifestyle.com/hk-en/air-conditioner/residential/window-type/toshiba-3-4-hp-r32-inverter-window-type-air-conditioner-dehumidifying-and-cooling-only-series-rac-07g3cvg-hk) 높이 350, 폭 450mm | 현재 제품이라 1987년 크기는 추정 |
 | 실내 소품: 만두 작업장, 사탕 작업장 | 準建築人手札網站 Forgemind ArchiMedia, Flickr [點心工場](https://www.flickr.com/photos/44343967@N00/7243376884) / [食物製造工場](https://www.flickr.com/photos/44343967@N00/7243375954) | CC BY 2.0. 모양만 참고함 |

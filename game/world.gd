@@ -21,6 +21,7 @@ func _ready() -> void:
 			instance.mesh.surface_set_material(0, Roof.plain("roof"))
 		add_child(instance)
 	add_child(Roof.new())
+	add_child(Facade.new())
 	add_child(Yamen.new())
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
