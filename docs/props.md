@@ -110,3 +110,16 @@ PropKit.hose(self, PackedVector3Array([Vector3(0, 3.2, 0), Vector3(0, 3.1, -2), 
 | 가게 | `counter_glass`, `shop_shelves`, `medicine_drawers` | `counter_wood`, `drinks_cooler`, `herb_jars` |
 | 만두, 사탕 작업장 | `bench_dumpling`, `bench_candy`, `sack_stack` | `bench_wrap`, `bench_candy_long`, `sacks_plastic`, `shelf_ply` |
 | 기계 | `press_plastic`, `noodle_machine` | `press_wheel`, `spinning_frame`, `paper_winder`, `dough_mixer`, `grinder_plastic` |
+
+## 남쪽 구역의 가게와 공장 소품
+
+한 곳에만 놓는 소품 9종입니다. 모델은 `tools/props/south.py`가 만들고 목록은 [data/props_south.csv](../data/props_south.csv)에 있습니다. 가게와 공장이 있었다는 것은 글에서 확인했고, **모양과 치수는 모두 추정**입니다.
+
+| 소품 | 놓은 곳 |
+| --- | --- |
+| `front_barber`, `pole_barber` | 大井街 10번 이발소 |
+| `store_hang` | 大井街 12번 식료품점 |
+| `standpipe` | 우물 마당의 공동 수도 |
+| `bench_rulers`, `timber_lean` | 大井街의 나무 자 공장 |
+| `bench_fish`, `tank_hose` | 龍津路 58번 생선살 공장 |
+| `candy_tins` | 西城路 12번 사탕 공장 |
