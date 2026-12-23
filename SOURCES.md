@@ -61,3 +61,7 @@
 | 북동쪽 골목: 龍城路의 腸粉 공장과 가게 | The News Lens [98486](https://www.thenewslens.com/article/98486), [98607](https://www.thenewslens.com/article/98607) | 글만 참고함(요약으로 읽음) |
 | 성채 바깥: 도로, 가로등, 소화전, 쉼터, 사당, 임시 건물, 운동장의 자리 | 1:1000 측량도 11-NE-11A(1987년 5월판). Lands Department, HKSAR Government, via DATA.GOV.HK | 출처 표기 |
 | 성채 바깥: 1층 치과와 가게, 간판, 차양, 보도 턱 | Wikimedia Commons WM019, WM039(1991), Gwulo GW44692, GW22835, GW22836(1987) | WM은 CC BY 2.0. Gwulo는 참고만 하고 사진 속 실제 이름과 상표는 쓰지 않음 |
+| 거리 조사: 북쪽 간판과 위층 벽, 찻집 실내 | Greg Girard, Walled City, Tung Tau Tsuen Rd(1987), Cafe(1989), [Blue Lotus Gallery](https://bluelotus-gallery.com/greg-girard) | 권리 있음. 참고만 하고 실제 이름은 쓰지 않음 |
+| 거리 조사: 북쪽 간판, 남쪽 龍津道, 西城路 입구, 福德古廟 | 吉田一郎 사진, [デイリー新潮](https://www.dailyshincho.jp/article/2024/05261049/?photo=8) (2024) | 권리 있음. 참고만 함 |
+| 거리 조사: 남쪽 벽 전체, 길 건너 아파트 | Richard Wong, Flickr [東頭邨 Tung Tau Tsuen](https://www.flickr.com/photos/richardwonghk/albums/72157623065161577/) | 모든 권리 보유. 참고만 함 |
+| 거리 조사: 美東樓의 준공과 층수 | [香港房屋委員會](https://www.housingauthority.gov.hk/tc/about-us/publications-and-statistics/housing-dimensions/article/20170714/20170714_newmoves4.html), [위키백과](https://en.wikipedia.org/wiki/Mei_Tung_Estate) | 글만 참고함 |
