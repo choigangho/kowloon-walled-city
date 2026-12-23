@@ -20,7 +20,7 @@ for part in ("homes", "shops", "works", "photos"):
 def main():
     only, rows = sys.argv[1:], []
     for name, p in PROPS.items():
-        m = Mesh(zlib.crc32(name.encode()))
+        m = Mesh(zlib.crc32(name.encode()), fine=True)
         p["fn"](m)
         if p["press"]:
             m.press()

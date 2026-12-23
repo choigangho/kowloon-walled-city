@@ -83,17 +83,37 @@ def hits(a, u, v, z0, reach):
     return any(B[names[j]]["top"] > z0 + 0.5 and rooms_in[j].intersection(q).area > 0.01 for j in solid.query(q, "intersects"))
 
 
+hung_kinds = {}  # 14m 네모마다 놓은 칸: (종류, 번호, x, y, z)
+
+
+def unlike(kind, x, y, z, first):
+    """가까이에 없는 모양을 고른다. first부터 훑어 14m 안에 없는 것이 나오면 그것, 모두 있으면 가장 먼 것"""
+    count = modules.KINDS[kind][1]
+    near = {}
+    cx, cy = int(x // 14), int(y // 14)
+    for i in (-1, 0, 1):
+        for j in (-1, 0, 1):
+            for k, p, q, r in hung_kinds.get((kind, cx + i, cy + j), ()):
+                near[k] = min(near.get(k, 99), math.dist((p, q, r), (x, y, z)))
+    k = max(range(count), key=lambda i: (min(near.get((first + i * 7) % count, 99), 14), -i))
+    k = (first + k * 7) % count
+    hung_kinds.setdefault((kind, cx, cy), []).append((k, x, y, z))
+    return k
+
+
 def put(kind, color, wall, a, u, v, z0, h, rng, k=None):
     """벽 a→의 u~v 구간, 바닥 해발 z0, 높이 h 에 칸 하나"""
     count = modules.KINDS[kind][1]
-    k = int(rng.integers(count)) if k is None else k
+    chosen, k = k is not None, int(rng.integers(count)) if k is None else k
     if REACH.get(kind) and hits(a, u, v, z0, REACH[kind]):  # 모서리에서 옆 건물 방 안으로 들어가는 칸은 민벽으로 바꾼다
-        kind, color, k = "B", wall, 0
+        kind, color, k, chosen = "B", wall, 0, True
     paint = color
     if kind in "WESBVAM":  # 이 칸들의 글자는 벽 색이고 창틀 색은 따로 고른다
         wall, paint = color, str(rng.choice(list("gtkbn"), p=[0.34, 0.22, 0.2, 0.12, 0.12]))
     (x, y), (dx, dy) = a
     m = (u + v) / 2
+    if not chosen and count > 6:
+        k = unlike(kind, x + dx * m, y + dy * m, z0, k)
     items.append((kind, k, x + dx * m, y + dy * m, z0, dx, dy, v - u, h, COLORS.index(wall), COLORS.index(paint), float(rng.random())))
 
 
@@ -282,8 +302,9 @@ meshes = modules.build()
 index, blob, start = [], [], 0
 for (kind, k), (v, i, bar_v, bar_i) in meshes.items():
     index.append({"kind": kind, "k": k, "surfaces": [[len(v), len(i)], [len(bar_v), len(bar_i)]]})
-    assert max(len(v), len(bar_v)) < 65536
-    blob += [v.astype("<f2").tobytes(), i.astype("<u2").tobytes(), bar_v.astype("<f2").tobytes(), bar_i.astype("<u2").tobytes()]
+    assert max(len(v), len(bar_v)) < 16384  # facade.gd가 그림으로 바꿔 읽는 한도
+    for p, order in ((v, i), (bar_v, bar_i)):  # 자리, 방향, UV, 재질과 색 자리, 색(투명도까지)을 따로 모은다. 게임이 한 번에 읽는다
+        blob += [np.concatenate([p[:, 0:3].ravel(), p[:, 3:6].ravel(), p[:, 6:8].ravel(), p[:, 11:13].ravel(), np.c_[p[:, 8:11], np.ones(len(p))].ravel()]).astype("<f2").tobytes(), order.astype("<u2").tobytes()]
 open("game/data/facade_mesh.bin", "wb").write(b"".join(blob))
 number = {key: i for i, key in enumerate(meshes)}
 rows = np.array([(number[t[0], t[1]], t[2] - 90, t[4], -(t[3] - 150), t[5], -t[6], t[7] / modules.W, t[8] / modules.H, *t[9:]) for t in items], "<f4")

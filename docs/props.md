@@ -22,6 +22,7 @@ PropKit.hose(self, PackedVector3Array([Vector3(0, 3.2, 0), Vector3(0, 3.1, -2), 
 - 놓는 높이, 크기, 삼각형 수는 [data/props.csv](../data/props.csv)에 있습니다.
 - 벽 소품은 높이 1.95m 아래에서 0.35m 넘게 튀어나오지 않습니다. 만들 때 자동으로 확인합니다.
 - 다시 만들기: `tools/props/build.sh`. 재질까지 다시 그리려면 `--textures`를 붙입니다. NumPy, SciPy, Pillow와 글꼴 `fonts-arphic-ukai`, `fonts-noto-cjk-extra`가 필요합니다.
+- 면 수: `Mesh(번호, fine=True)`로 만들면 둥근 관과 통, 5mm 넘게 깎은 모서리를 굵기에 맞춰 잘게 나눕니다. 진짜 원과의 틈이 0.4mm보다 작아지면 더 늘리지 않습니다. 골목과 겉면 소품은 이 방법으로 삼각형이 약 16% 늘었습니다. 멀리 있는 것은 Godot이 들여올 때 만든 간단한 모양으로 그립니다.
 - 사진 찍기: `xvfb-run godot --path game --script res://props/sample/shots.gd -- 폴더 alley`(낱개는 `sheet`). GPU가 없어도 `mesa-vulkan-drivers`를 깔면 Mobile 렌더러로 찍힙니다.
 
 ## 확인한 것과 추정한 것
@@ -118,6 +119,16 @@ PropKit.hose(self, PackedVector3Array([Vector3(0, 3.2, 0), Vector3(0, 3.1, -2), 
 | 만두, 사탕 작업장 | `bench_dumpling`, `bench_candy`, `sack_stack` | `bench_wrap`, `bench_candy_long`, `sacks_plastic`, `shelf_ply` |
 | 기계 | `press_plastic`, `noodle_machine` | `press_wheel`, `spinning_frame`, `paper_winder`, `dough_mixer`, `grinder_plastic` |
 
+### 집, 가게, 공장 소품 셋째 묶음
+
+방마다 같은 가구가 되풀이되어 보여서 188종을 더 만들었습니다. 집 안 93종, 가게 46종, 작은 공장 49종이고 색만 바꾼 것은 없습니다. 목록과 치수, 근거는 [data/props_more.csv](../data/props_more.csv), 모델은 `tools/props/more.py`가 `homes_more.py`, `goods_more.py`, `shops_more.py`, `works_more.py`를 불러 만듭니다. 한 개만 다시 만들 때는 이름을 붙입니다.
+
+![셋째 묶음 목록](props_more.jpg)
+
+- **근거**: 사진으로 확인한 것은 없습니다. 기록 8종(`work_flowers`, `work_garment`, `vat_fishball`, `table_fishball`, `plungers_pile`, `press_rubber`, `loom_power`, `saw_table`)은 그런 공장이 있었다는 글만 확인한 것이고 나머지는 같은 때 홍콩에서 흔했던 물건으로 지어낸 추정입니다. 치수와 글, 그림, 포장은 모두 지어냈습니다.
+- **놓는 법**: `tools/interior/catalog.py`에 서로 바꿔 쓸 수 있는 소품(`KIND`), 살림집 여덟 가지(`LIFE`), 가게와 공장의 차림(`SHOPS`)이 있습니다. 새 소품을 만들면 `KIND`의 알맞은 칸에 이름을 더합니다. 한 건물 안에서는 방마다 차례로 다른 것을 고르고, 한 방에는 되도록 같은 것을 두 번 놓지 않습니다.
+- **둥근 면**: 방 안 소품(`indoor.py`, `rooms.py`, `more.py`)은 `Mesh(fine=True)`로 만듭니다. 진짜 원과의 틈이 0.4mm를 넘지 않을 만큼만 면을 늘리고, 큰 모서리는 몇 단으로 둥글립니다. 납작한 판과 가는 실은 그대로 둡니다.
+
 ### 공원 전시판의 사진으로 만든 것
 
 九龍寨城公園 전시판에 철거 전 성채 안을 찍은 사진이 실려 있습니다(fl_783c841e, fl_f6e3110a). 여기서 모양을 확인해 6종을 새로 만들고 치과 의자를 고쳤습니다. 모델은 `tools/props/photos.py`에 있습니다. 사진 속 글자와 상표는 옮기지 않았고 치수는 사람과 견주어 어림한 추정입니다.
@@ -135,7 +146,7 @@ PropKit.hose(self, PackedVector3Array([Vector3(0, 3.2, 0), Vector3(0, 3.1, -2), 
 | `dentist_chair_drill`(고침) | 둥근 검은 등받이, 머리 받침 둘, 흰 틀과 검은 팔걸이 | 드릴 기둥(단면도의 꺾인 팔) |
 
 - 빵집에는 `oven_brick`보다 `oven_deck`이 사진에 가깝습니다. `oven_brick`은 단면도에 불 때는 화덕이 있어 남겨 둡니다.
-- 새 소품은 `tools/interior/build.py`가 방에 놓습니다. 놓는 곳은 빵집(`oven_deck`), 국수 공장(`bench_noodle`, `pots_burner`), 만두와 찐빵 작업장(`mill_wet`, `pots_burner`), 치과(`dentist_unit_round`), 부동산과 가게(`shelf_office`)입니다.
+- `tools/interior/catalog.py`에 따라 방에 놓습니다. 놓는 곳은 빵집(`oven_deck`), 국수 공장(`bench_noodle`, `pots_burner`), 만두와 찐빵 작업장(`mill_wet`, `pots_burner`), 치과(`dentist_unit_round`), 부동산과 가게(`shelf_office`)입니다.
 
 ### 박물관 기록과 견준 크기
 
@@ -169,6 +180,20 @@ PropKit.hose(self, PackedVector3Array([Vector3(0, 3.2, 0), Vector3(0, 3.1, -2), 
 문 8종, 창 3종, 계량기 판 3종입니다. 목록과 근거는 [data/props_doors.csv](../data/props_doors.csv), 모델은 `tools/props/doors.py`가 만듭니다. 사진에서 모양을 확인한 것은 3종(WM031, WM019, GW17592)이고 나머지는 추정입니다. 골목 간판 60종은 `tools/props/signs_alley.py`와 [data/props_signs.csv](../data/props_signs.csv)에 있고 상호는 모두 지어냈습니다.
 
 `tools/alley/build.py`의 `KIN`은 서로 바꿔 놓을 수 있는 무리입니다. 9m 안에 같은 모양이 있으면 무리에서 다른 것을 고릅니다. 새 문이나 창을 만들면 여기에 이름을 더합니다.
+
+## 종류를 늘린 셋째 묶음
+
+가까운 거리에서 같은 창과 배관이 되풀이되는 것을 줄이려고 142종을 더했습니다. 색이나 흠집만 바꾼 것은 넣지 않았고, 저마다 여는 법이나 짜임이 다릅니다. 목록과 근거는 [data/props_variety.csv](../data/props_variety.csv), `tools/props/variety.py`가 아래 세 파일의 모델을 만듭니다.
+
+| 파일 | 종류 |
+| --- | --- |
+| `more_windows.py` | 창 27종(미닫이, 살 덧문, 유리 벽돌, 무늬 블록, 햇살 창살, 공장 창 등), 철창 13종 |
+| `more_walls.py` | 에어컨 9종, 배관 12종과 관 끝 3종, 차양 7종, 빨래 받침 8종, 등 6종, 계량기와 배전함 5종, 우편함 2종, 환풍기와 벽 선반 등 7종 |
+| `more_lane.py` | 골목 문 9종, 집 문 5종(닫힌 것과 열린 것), 바닥 물건 24종 |
+
+사진에서 생김새를 본 것은 17종이고 125종은 추정입니다. **치수는 모두 추정**입니다. "바꿀 것" 칸에 적힌 소품과 같은 자리에 놓을 수 있습니다.
+
+굵은 하수관(`pipe_soil_*`)은 관 가운데가 같은 자리라 층마다 다른 것을 이어도 어긋나지 않습니다. 가는 관과 전선은 한 줄을 끝까지 같은 것으로 잇고, 벽으로 들어가는 끝에는 `pipe_tail`을 씁니다.
 
 ## 1층 가게 안쪽
 

@@ -7,11 +7,13 @@ if [ "${1:-}" = --textures ]; then
   python3 tools/props/textures_indoor.py
   python3 tools/props/textures_rooms.py
   python3 tools/props/textures_facade.py
+  python3 tools/props/textures_more.py
   python3 tools/props/roadside_art.py
 fi
 python3 tools/props/props.py
 python3 tools/props/indoor.py
 python3 tools/props/rooms.py
+python3 tools/props/more.py
 python3 tools/props/facade.py
 python3 tools/props/south.py
 python3 tools/props/roof.py
@@ -19,6 +21,7 @@ python3 tools/props/trees.py
 python3 tools/props/north.py
 python3 tools/props/doors.py
 python3 tools/props/fronts.py
+python3 tools/props/variety.py
 python3 tools/props/signs_alley.py
 python3 tools/props/roadside.py
 rm -f game/.godot/imported/*.gltf-*  # .bin만 바뀌면 Godot이 알아채지 못해 예전 모양이 남는다

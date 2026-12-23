@@ -1681,7 +1681,7 @@ def _(m):
 def main():
     only, rows = sys.argv[1:], []
     for i, (name, p) in enumerate(PROPS.items()):
-        m = Mesh(100 + i)
+        m = Mesh(100 + i, fine=True)
         p["fn"](m)
         if p.get("press"):
             m.press()

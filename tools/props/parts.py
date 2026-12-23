@@ -65,7 +65,7 @@ def pillow(m, mat, size, at, rgb=None, square=0.35, dent=0.0):
     """모서리가 둥근 방석, 매트리스, 이불. square가 작을수록 네모나고, dent만큼 윗면 가운데가 꺼진다."""
     if rgb:
         m.color(*rgb)
-    u, v = np.meshgrid(np.linspace(0, TAU, 33), np.linspace(-np.pi / 2, np.pi / 2, 13))
+    u, v = np.meshgrid(np.linspace(0, TAU, 49 if m.fine else 33), np.linspace(-np.pi / 2, np.pi / 2, 19 if m.fine else 13))
     p = lambda a, e: np.sign(a) * np.abs(a) ** e
     x, z = p(np.cos(v), square) * p(np.cos(u), square), p(np.cos(v), square) * p(np.sin(u), square)
     y = p(np.sin(v), 0.6)
@@ -98,7 +98,7 @@ def folded(m, at, w, d, n, mats=("quilt", "ticking", "cloth"), h=0.075):
 
 
 def ball(m, rgb, r, at, mat="plain", sides=12, squash=1.0):
-    clathe(m, rgb, [(max(np.sin(t) * r, 0), -np.cos(t) * r * squash) for t in np.linspace(0, np.pi, 8)], sides, at, mat)
+    clathe(m, rgb, [(max(np.sin(t) * r, 0), -np.cos(t) * r * squash) for t in np.linspace(0, np.pi, m.sides(r, sides) // 2 + 2 if m.fine else 8)], sides, at, mat)
 
 
 def disc(m, mat, at, r, depth, axis="z", rgb=None, sides=20, edge=0.004):
