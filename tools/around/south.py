@@ -835,8 +835,10 @@ for x, y in conf["가로등"]:
     lamp_post(p.x, p.y, LineString([(k.x - 0.01, k.y), (k.x, k.y)]))
 for x, y in conf["소화전"]:
     z = g(x, y)
-    slab("iron", (x - 0.1, y - 0.1, z - 0.1), (0.2, 0, 0), (0, 0.2, 0), UP * 0.85, (0.42, 0.03, 0.02), True)
-    slab("iron", (x - 0.17, y - 0.07, z + 0.42), (0.34, 0, 0), (0, 0.14, 0), UP * 0.14, (0.42, 0.03, 0.02))
+    k = nearest_points(edges, Point(x, y))[0]
+    w = math.dist((x, y), (k.x, k.y)) or 1
+    put("hydrant", x, y, z, ((k.x - x) / w, (k.y - y) / w) if w > 0.05 else (0, -1))  # 큰 꼭지가 찻길을 본다
+    barrier(box(x - 0.13, y - 0.13, x + 0.13, y + 0.13), z - 0.1, 1.0)
 
 for name, q in blocks.items():  # 길가의 쓰레기
     if name.startswith("W") and name not in ("WA", "WB", "WC") or q.is_empty:
@@ -870,6 +872,7 @@ route = json.load(open("game/data/route.json"))
 route["routes"] = [r for r in route["routes"] if r["kind"] != "around" or not r["id"].startswith("W")] + [{"id": f"W{i + 1:02d}", "kind": "around", "pts": p} for i, p in enumerate(walks)]
 json.dump(route, open("game/data/route.json", "w"), ensure_ascii=False)
 np.array(items, "<f4").tofile("game/data/around_south_facade.bin")
-made = save("around_south", many=many)
+doors = [[[round(v, 2) for v in p[:2]] for p in q.exterior.coords[:-1]] for q in clear.geometries]  # 길가 물건(tools/dress)이 가게 문과 계단 입구를 막지 않게 알린다
+made = save("around_south", many=many, doors=doors)
 print(counts, "호텔 1 노점", stalls, "나무", crowns, "가로등", len(lamps))
 print("삼각형", sum(made.values()), made, "외벽 칸", len(items), "소품", sum(map(len, many.values())), "충돌", len(solid) // 9, "걷는 길 m", round(sum(LineString(w).length for w in walks)))

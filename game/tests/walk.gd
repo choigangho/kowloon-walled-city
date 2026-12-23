@@ -80,6 +80,11 @@ func _walk(points: Array[Vector3], label: String) -> void:
 			player.step(gap.normalized() * minf(SPEED, gap.length() * 60.0), 1.0 / 60.0)
 			limit -= 1
 			await physics_frame
+		for wait in 30:  # 가파른 계단을 내려오다 잠깐 떠 있을 수 있어, 높이를 재기 전에 제자리에서 내려앉게 한다
+			if limit <= 0 or absf(player.position.y - target.y) <= 0.35:
+				break
+			player.step(Vector3.ZERO, 1.0 / 60.0)
+			await physics_frame
 		if limit <= 0 or absf(player.position.y - target.y) > 0.35:
 			failures += 1
 			for c in player.get_slide_collision_count():

@@ -46,7 +46,7 @@ Godot 4.8에서 `game/project.godot`을 열고 F5를 누릅니다. WASD로 걷�
 - 차: `python3 tools/vehicles/models.py`가 1980년대 홍콩 차 12종을 만들고, `python3 tools/vehicles/build.py`가 성채 앞길에 세웁니다. 지금은 모두 서 있습니다. 자리를 더하는 법과 근거는 [docs/vehicles.md](docs/vehicles.md)에 있습니다.
 - 남쪽과 서쪽 동네: `tools/around/south.py`. 賈炳達道 남쪽 상가 거리와 聯合道의 집 약 700칸, 1층 가게, 노점, 공사 터, 공원, 임시 시장, 운동장. 길과 집의 자리는 측량도와 항공사진에서 읽었고(`data/around/south.json`, `data/around/south_buildings.csv`), 외벽의 창과 가게는 추정입니다. 간판 그림은 `python3 tools/street/signs_south.py`가 그리며 상호는 모두 지어냈습니다. 확인과 추정의 구분은 [docs/crosscheck.md](docs/crosscheck.md)에 있습니다
 - 먼 배경: `tools/around/far.py`. 주변 동네 바깥의 산, 바다, 啟德 공항, 고층 아파트 단지, 낮은 동네. 건물에는 충돌이 없고 동네와 맞붙은 땅에만 바닥 충돌이 있습니다. 자리는 `data/around/far.json`과 `data/around/far_blocks.csv`, 지형은 `data/around/far_dem.npz`(`tools/far/dem.py`로 만듦), 읽는 코드는 `game/around/backdrop.gd`입니다. 시점은 `zb01`(북)~`zb04`(서), `zb05`(1989년 사진 WM001과 같은 자리)입니다. 동네의 `땅`을 넓히면 배경은 저절로 물러납니다
-- 보행 검사: `tools/graybox/walk.sh`. 계단실 383곳, 위층 연결 16곳, 건물 안 복도와 이웃 건물로 가는 복도 624곳, 성채 전체를 잇는 골목 길 23개, 실제 모습으로 만든 골목 193구간, 옥상 길 764개(널로 건너는 36곳과 사다리 97곳 포함), 성채 바깥 길 32개, 집과 공장 4,046곳, 관아 안팎의 길 4개, 天后廟 길 1개를 실제 충돌로 왕복합니다. 한 종류만 걸으려면 `walk.sh home`처럼 종류를 적습니다.
+- 보행 검사: `tools/graybox/walk.sh`. 계단실 383곳, 위층 연결 16곳, 건물 안 복도와 이웃 건물로 가는 복도 624곳, 성채 전체를 잇는 골목 길 23개, 실제 모습으로 만든 골목 193구간, 옥상 길 770개(널로 건너는 37곳과 사다리 98곳 포함), 성채 바깥 길 32개, 집과 공장 4,046곳, 관아 안팎의 길 4개, 天后廟 길 1개를 실제 충돌로 왕복합니다. 한 종류만 걸으려면 `walk.sh home`처럼 종류를 적습니다.
 
 ## 자료
 
@@ -68,13 +68,14 @@ Godot 4.8에서 `game/project.godot`을 열고 F5를 누릅니다. WASD로 걷�
 - `data/props_roof.csv`: 항공사진과 글을 보고 만든 옥상 소품 15종의 크기와 근거
 - `data/roof_marks.csv`, `data/roof_grid.csv`: 항공사진에서 읽은 옥상의 집, 빨래, 풀 270곳과 4m 칸마다의 어수선한 정도. `tools/survey/roofs.py`가 색과 칸을 씀
 - `data/props_facade.csv`: 사진대로 새로 만든 창, 철창, 발코니, 에어컨, 배관, 문 53종의 크기와 근거
-- `data/props_rooms.csv`: 집, 가게, 작은 공장 안 소품 둘째 묶음 71종의 크기와 근거
+- `data/props_rooms.csv`: 집, 가게, 작은 공장 안 소품 둘째 묶음 77종의 크기와 근거
 - `data/promote.json`: 계단실까지 만든 구역 밖 건물과 계단 자리, 근거. `자동`이 붙은 것은 `tools/graybox/assign.py`가 씀
 - `data/map_marks.csv`: 1980년대 골목 지도에서 읽은 붉은 점(계단)과 세모(출입구). `tools/survey/map_marks.py`가 씀
 - `data/yamen.json`: 옛 관아와 학교의 자리, 바닥과 지붕 높이, 근거
 - `data/temple.json`: 天后廟의 자리, 바닥과 지붕 높이, 근거
 - `data/around/east.json`: 성채 동쪽 동네의 길, 아파트, 공사 터, 운동장 자리와 `차로`, `차_자리`. 만드는 스크립트는 `tools/around/east.py`
 - `data/vehicles.csv`: 차 12종의 크기와 근거
+- 길가 물건: `tools/dress/build.py`. 주변 동네의 표지판, 정류장, 난간, 노점, 상자, 쓰레기. 자리는 `data/around/dress.json`(건널목 말고는 추정), 모델은 `tools/props/roadside.py`와 `data/props_roadside.csv`, 시점은 `ar_`로 시작합니다
 - `data/props_trees.csv`: 주변 동네에 되풀이해 놓는 나무 3종과 산울타리의 크기(모양은 추정)
 - `data/props_north.csv`: 북쪽 산의 나무 3종과 덤불, 무덤 4종의 크기(모양은 추정)
 - `data/props_south.csv`: 남쪽 구역의 가게와 공장에만 놓는 소품 9종(이발소 앞면, 공동 수도, 나무 자 작업대 등)의 크기와 근거
