@@ -90,3 +90,5 @@
 | 먼 배경: 산의 높이 | NASA SRTM 1초 격자, [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)의 N22E114 | 퍼블릭 도메인 |
 | 먼 배경: 고층 아파트의 방향과 높이, 산 빛깔 | Wikimedia Commons WM001, WM022(1989년 3월) | 참고만 함 |
 | 먼 배경: 단지와 높은 건물의 완공 연도, 높이 | 위키백과 [Chuk Yuen Estate](https://en.wikipedia.org/wiki/Chuk_Yuen_Estate), [Public housing estates in Wong Tai Sin](https://en.wikipedia.org/wiki/Public_housing_estates_in_Wong_Tai_Sin), [Lok Fu Estate](https://en.wikipedia.org/wiki/Lok_Fu_Estate), [List of tallest buildings in Hong Kong](https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Hong_Kong), Midland의 [Lung Poon Court](https://www.midland.com.hk/en/estate/Kowloon-Diamond-Hill-Lung-Poon-Court-E00278) | 글만 참고함 |
+| 길가 물건의 모양 | Gwulo GW22835, GW22836, GW44692(1987), 드라이브 fl_bc1fcfc1, fl_2680fdaa | 권리 있음. 모양만 참고하고 상호와 상표는 쓰지 않음 |
+| 거리 이름판, 도로 표지, 쓰레기통 | 香港01의 [쓰레기통](https://www.hk01.com/article/35610), [도로 표지](https://www.hk01.com/article/360521), [표지 글씨](https://www.hk01.com/article/671563), [T자 이름판](https://www.hk01.com/article/925879) 기사 | 글만 참고함 |

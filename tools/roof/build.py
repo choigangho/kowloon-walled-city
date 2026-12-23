@@ -264,7 +264,7 @@ for roof in d["roofs"]:
             q = shapely.ops.nearest_points(poly.buffer(-0.3), p)[0]
             n = np.array([q.x - p.x, q.y - p.y]) / (p.distance(q) or 1)
             if way.is_empty or way.distance(p) > 0.8:
-                props.append({"prop": "ladder_wood", "at": rounded(p.x + n[0] * 0.03, p.y + n[1] * 0.03, z), "yaw": round(math.degrees(math.atan2(n[0], -n[1])), 2), "tall": 1.55})
+                props.append({"prop": "ladder_wood", "at": rounded(p.x + n[0] * 0.17, p.y + n[1] * 0.17, z), "yaw": round(math.degrees(math.atan2(n[0], -n[1])), 2), "tall": 1.55})
 zone_props = len(props)
 
 # --- 성채의 나머지 옥상 ------------------------------------------------------
