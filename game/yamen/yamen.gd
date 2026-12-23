@@ -10,9 +10,11 @@ const KINDS := {
 }
 
 var data: Dictionary
+var things := Node3D.new()  # 소품. world.gd가 묶는다
 
 
 func _ready() -> void:
+	add_child(things)
 	for place: String in ["yamen", "temple", "shrine", "shrine_west", "street"]:
 		if FileAccess.file_exists("res://data/%s.json" % place):
 			_build(place)
@@ -25,7 +27,7 @@ func _build(place: String) -> void:
 	data = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % place))
 	_surfaces(place)
 	for item: Dictionary in data.props:
-		PropKit.place(self, item.prop, _v(item.at), item.yaw)
+		PropKit.place(things, item.prop, _v(item.at), item.yaw)
 	for prop: String in data.many:
 		Roof.many(self, prop, data.many[prop])
 	if data.has("label"):
@@ -58,20 +60,23 @@ func _surfaces(place: String) -> void:
 		return
 	var values := FileAccess.get_file_as_bytes("res://data/%s.bin" % place).to_float32_array()
 	for part: Dictionary in data.parts:
-		var tool := SurfaceTool.new()
-		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		var points := PackedVector3Array()
+		var normals := PackedVector3Array()
+		var uvs := PackedVector2Array()
+		var colors := PackedColorArray()
 		for i in int(part.count):
 			var o := (int(part.start) + i) * FLOATS
-			tool.set_normal(Vector3(values[o + 3], values[o + 4], values[o + 5]))
-			tool.set_uv(Vector2(values[o + 6], values[o + 7]))
-			tool.set_color(Color(values[o + 8], values[o + 9], values[o + 10]))
-			tool.add_vertex(Vector3(values[o], values[o + 1], values[o + 2]))
-		tool.index()
-		var node := MeshInstance3D.new()
-		node.name = part.material
-		node.mesh = tool.commit()
-		node.material_override = _material(part.material)
-		add_child(node)
+			points.append(Vector3(values[o], values[o + 1], values[o + 2]))
+			normals.append(Vector3(values[o + 3], values[o + 4], values[o + 5]))
+			uvs.append(Vector2(values[o + 6], values[o + 7]))
+			colors.append(Color(values[o + 8], values[o + 9], values[o + 10]))
+		arrays[Mesh.ARRAY_VERTEX] = points
+		arrays[Mesh.ARRAY_NORMAL] = normals
+		arrays[Mesh.ARRAY_TEX_UV] = uvs
+		arrays[Mesh.ARRAY_COLOR] = colors
+		Cells.add(self, part.material, arrays, _material(part.material), 12.0 if place in ["yamen", "temple", "shrine", "shrine_west"] else 48.0)
 
 
 func _material(key: String) -> Material:

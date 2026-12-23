@@ -7,6 +7,7 @@
 x는 동쪽, y는 북쪽(m). 한 층의 벽을 5cm 칸으로 나눠 아래(문 높이)와 위(문 위)를 따로 채운다.
 """
 import csv
+import itertools
 import json
 import math
 import zlib
@@ -20,7 +21,7 @@ from shapely import from_wkt as read_wkt
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
-from catalog import FACTORY, KIND, LAMPS, LIFE, MIDDLE, NEEDS, ONCE, SHOPS, TOILETS
+from catalog import DOORS, FACTORY, KIND, LAMPS, LIFE, MIDDLE, NEEDS, ONCE, PAIRED, SHOPS, SOIL, TOILETS
 
 
 def from_wkt(text):
@@ -36,7 +37,7 @@ stairs = {k: h for k, h in houses.items() if "at" in h}
 halls = [{**v, "area": from_wkt(v["area"]), "line": from_wkt(v["line"])} for v in d["halls"]]
 bridges = [{**v, "area": from_wkt(v["area"])} for v in d["bridges"]]
 routes = json.load(open("game/data/route.json"))["routes"]
-table = [r for name in ("props", "props_indoor", "props_rooms", "props_fronts", "props_more") for r in csv.DictReader(open(f"data/{name}.csv", encoding="utf-8-sig"))]
+table = [r for name in ("props", "props_indoor", "props_rooms", "props_fronts", "props_more", "props_facade", "props_variety") for r in csv.DictReader(open(f"data/{name}.csv", encoding="utf-8-sig"))]
 usual = {r["이름"]: float(r["놓는 높이_m"] or 0) for r in table}
 tall = {r["이름"]: float(r["높이_m"]) for r in table}
 mount = {r["이름"]: r["붙는 곳"] for r in table}
@@ -56,7 +57,6 @@ aside = {k: float(a[0] + b[0]) / 2 for k, (a, b) in ends.items()}  # 가운데�
 rng = np.random.default_rng(31)
 bounds = [shapely.box(min(p[0] for p in r["pts"]), min(p[1] for p in r["pts"]), max(p[0] for p in r["pts"]), max(p[1] for p in r["pts"])) for r in routes]
 CELL = 0.05
-DOORS = ["home_door_wood", "home_door_iron", "home_door_paper"]
 NOTES = ["sign_s_rubbish", "sign_s_keys", "sign_s_repair", "sign_s_rent"]
 CORNER = ["water_cans", "plant_pot", "tub_blue", "barrel_red", "bin_broom", "gas_cylinder"]  # 원점이 가운데인 물건
 ALONG = ["shoe_rack", "cartons_folded", "dustpan_mop", "shoe_rack"]  # 벽에 등을 대는 얕은 물건
@@ -177,6 +177,24 @@ def put(prop, wall, s, z, out=0.004):
     props.append({"prop": prop, "at": godot(x, y, z), "yaw": round(math.degrees(math.atan2(wall.n[0], -wall.n[1])), 2)})
 
 
+def shuffled(kinds, *name):
+    """이름마다 다르게 섞은 차례. 차례대로 쓰면 이웃한 것끼리 겹치지 않는다."""
+    order = np.random.default_rng([31, zlib.crc32(repr(name).encode())]).permutation(len(kinds))
+    return [kinds[i] for i in order]
+
+
+def soil(k, floor):
+    """계단실 k의 floor층에 세울 하수관."""
+    paired = shuffled([*PAIRED, None, None, None, None, None, None], "관이 둘", k)[0]
+    return paired or shuffled(SOIL, "하수관", k)[floor % len(SOIL)]
+
+
+def wall_lamp(prop, wall, s, top):
+    """벽의 등. 키가 큰 것은 천장에 닿지 않게 내린다."""
+    put(prop, wall, s, min(top - 0.24, top - 0.04 - float(ends[prop][1][1])))
+    wall.fill(s, max(size[prop][0], 0.4) + 0.08, low=False)
+
+
 def nearest(walls, free, width, p, reach=9.0):
     """점 p에서 가장 가까운 빈 벽."""
     best = None
@@ -221,6 +239,8 @@ def furnish(floor, cavity, z, top, landings, corridor, street):
             c = list(ring.coords)
             walls += [Wall(a, b, floor, cavity, solid, behind) for a, b in zip(c, c[1:]) if math.dist(a, b) > 0.3]
     fronts = []  # 문 앞은 비워 둔다
+    doors = itertools.cycle(shuffled(DOORS, "닫힌 문", landings, round(z, 1)))
+    lamps = itertools.cycle(shuffled(KIND["복도 벽등"], "벽등", landings, round(z, 1)))
     for h in lived:  # 열린 집 문
         gate = np.array(h["origin"]) + np.array(h["d"]) * h["door"] - np.array(h["n"]) * 0.12
         w = min(walls, key=lambda w: LineString([w.a, w.at(w.length)]).distance(Point(gate)))
@@ -241,18 +261,24 @@ def furnish(floor, cavity, z, top, landings, corridor, street):
             w, s = hit
             s = float(np.clip(np.dot(np.array(p) - w.a, w.d), 0.1, w.length - 0.1))
             if kind == "pipe" and stairs[k]["wide"] > 1.5:  # 좁은 계단에서는 굵은 관이 몸에 걸린다
-                put("pipe_soil", w, s, top + T - 2.7)
+                pipe = soil(k, round((z - Z0) / H))
+                lo, hi = float(ends[pipe][0][0]), float(ends[pipe][1][0])  # 모델의 x는 벽의 -d 쪽이다
+                s = float(np.clip(s, hi + 0.02, max(hi + 0.02, w.length + lo - 0.02)))
+                put(pipe, w, s, top + T - 2.7)
+                w.fill(s - (lo + hi) / 2, hi - lo)
             else:
                 x, y = w.at(s, 0.06)
                 cables.append([godot(x, y, z - 0.05), godot(x, y, top + 0.05), 14, 0.035, 0.0])
             w.fill(s, 0.3)
     for w in walls:  # 집 문
+        s = (np.arange(len(w.home)) + 0.5) * CELL
+        w.home &= shapely.distance(shapely.points(w.a + s[:, None] * w.d + w.n * 0.05), ways) > 0.27  # 문짝이 걷는 길로 튀어나오지 않게
         near = min((Point(w.at(w.length / 2)).distance(stairs[k]["landing"]) for k in landings), default=9)
         while len(spots := w.spots(w.low & w.home, 1.06)):
             s = spots[0] + min(rng.uniform(0, 0.5), spots[-1] - spots[0]) if spots[-1] - spots[0] > 0.6 else (spots[0] + spots[-1]) / 2
             if not len(w.spots(w.low & w.home, 1.06)) or np.min(np.abs(spots - s)) > CELL:
                 s = spots[0]
-            put(DOORS[int(rng.choice(3, p=[0.45, 0.33, 0.22]))], w, s, z)
+            put("home_door_" + next(doors), w, s, z)
             w.fill(s, 1.06, high=False)
             fronts.append(w.front(s, 0.9, 0.55))
             roll = rng.random()
@@ -279,8 +305,7 @@ def furnish(floor, cavity, z, top, landings, corridor, street):
     for i, p in enumerate(spots):
         tube = nearest(walls, "high", 1.34, p, 1.6) if rng.random() < 0.45 or i == 0 and street else None
         if tube:
-            put("lamp_tube", *tube, top - 0.24)
-            tube[0].fill(tube[1], 1.34, low=False)
+            wall_lamp(next(lamps), *tube, top)
         else:
             props.append({"prop": "lamp_bulb", "at": godot(*p, top), "yaw": round(float(rng.uniform(0, 360)), 1)})
     centre = spots[0]
@@ -343,9 +368,10 @@ def entry(k):
     furnish(unary_union([h["landing"], quad(k, 0, LA, -half, half), enter.intersection(flat)]), unary_union([h["landing"], h["shaft"], enter]).buffer(0), h["floor"], level(h["first"] + 1) - T, [k], [], True)
 
 
-for h in homes:
-    seed("문", h["house"], h["level"], h["origin"])
-    h["kind"] = ["wood", "iron", "paper"][int(rng.choice(3, p=[0.45, 0.33, 0.22]))]
+doors = {}
+for h in homes:  # 한 건물 안에서 문을 돌려 쓴다
+    doors.setdefault(h["house"], itertools.cycle(shuffled(DOORS, "열린 문", h["house"])))
+    h["kind"] = next(doors[h["house"]])
 jobs = [(entry, ("입구", k), (k,)) for k in stairs]
 for l in range(min(h["first"] for h in stairs.values()) + 1, max(h["top"] for h in stairs.values())):
     here = [k for k, h in stairs.items() if h["first"] < l < h["top"]]
@@ -467,19 +493,23 @@ def home(number, use):
         clear = clear.union(Polygon([at(u + i * 0.6, depth - 1.1 + j) for i, j in ((-1, -0.35), (1, -0.35), (1, 1.1), (-1, 1.1))]))
     far = [v for v in walls if np.dot(v.n, n) < -0.95 and v.length > 1.15]  # 안쪽 벽의 창
     for v in far:
-        spots = v.spots(v.high, 1.14)
-        if len(spots):
+        fitting = [p for p in picker.order("창" if living else "일터 창") if z + 1.0 + ends[p][1][1] < top - 0.05 and len(v.spots(v.high, size[p][0] + 0.04))]
+        if fitting:
+            prop = fitting[0]
+            (x0, y0, _), (x1, y1, _) = ends[prop]
+            spots = v.spots(v.high, size[prop][0] + 0.04)
             s = spots[len(spots) // 2]
-            put("window_steel", v, s, z + 1.0, 0.012)
-            p, q = v.at(s - 0.5, 0.008), v.at(s + 0.5, 0.008)
-            panes.append([godot(*p, z + 1.05), godot(*q, z + 1.05), godot(*q, z + 2.15), godot(*p, z + 2.15)])
-            v.fill(s, 1.14, low=False)
+            put(prop, v, s + (x0 + x1) / 2, z + 1.0, 0.012)
+            half, low, high = (x1 - x0) / 2 - 0.07, z + 1.0 + y0 + 0.07, z + 1.0 + y1 - 0.09  # 유리 뒤의 희미한 빛은 창틀보다 작게
+            p, q = v.at(s - half, 0.008), v.at(s + half, 0.008)
+            panes.append([godot(*p, low), godot(*q, low), godot(*q, high), godot(*p, high)])
+            v.fill(s, size[prop][0] + 0.04, low=False)
             break
+    lamps = itertools.cycle(picker.order("벽등" if living else "일터 벽등"))
     tubes = nearest(walls, "high", 1.34, at(*centre), 4) if rng.random() < (0.45 if living else 0.8) else None
     hanging = picker.order("집 등" if living else "일터 등")[0]
     if tubes:
-        put("lamp_tube", *tubes, top - 0.24)
-        tubes[0].fill(tubes[1], 1.34, low=False)
+        wall_lamp(next(lamps), *tubes, top)
     else:
         props.append({"prop": hanging, "at": godot(*at(*centre), top), "yaw": 0})
     for _ in range(min(5, int(room.area / 22) - 1) if room.area > 40 else 0):  # 넓은 방은 등을 더 단다
@@ -487,8 +517,7 @@ def home(number, use):
         away = [(min(math.dist(godot(*v.at(s), 0)[::2], q) for q in lit), i, float(s)) for i, v in enumerate(walls) for s in v.spots(v.high, 1.34)[::8]]
         if away and max(away)[0] > 2.5:
             _, i, s = max(away)
-            put("lamp_tube", walls[i], s, top - 0.24)
-            walls[i].fill(s, 1.34, low=False)
+            wall_lamp(next(lamps), walls[i], s, top)
     if room.area > 40:  # 벽의 등이 닿지 않는 가운데에는 전구를 매단다
         x0, y0, x1, y1 = room.bounds
         for x in np.arange(x0 + 1.5, x1, 3.6):

@@ -3,7 +3,7 @@
 쓰는 법: python3 tools/alley/build.py [구역 이름 ...]. 이름이 없으면 data/alley.json의 구역을 모두 차례로 만든다.
 
 입력: data/alley.json(범위, 벽 색, 골목 가운데 선), data/alley_props.csv(큰 골목의 소품 자리), data/places/(구역마다 직접 정한 자리와 골목 성격. 설명은 data/places/README.md. 나머지는 규칙으로 고름), data/zone.json, data/graybox_floors.csv
-결과: game/data/alley.bin, alley.json, game/alley/floor*.jpg, grime.png, route.json의 A01부터(다른 구역은 이름 뒤에 _east 같은 말이 붙고 번호도 따로 시작한다)
+결과: game/data/alley.bin, alley.json, 바닥 그림(floor.py), grime.png, route.json의 A01부터(다른 구역은 이름 뒤에 _east 같은 말이 붙고 번호도 따로 시작한다)
 x는 동쪽, y는 북쪽(m). 골목은 남쪽에서 북쪽으로 오르고 W는 서쪽 벽, E는 동쪽 벽이다.
 """
 import csv
@@ -23,6 +23,8 @@ from scipy import ndimage as nd
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 from skimage.graph import route_through_array
+
+from floor import write as write_floor
 
 sys.path.insert(0, "tools/graybox")
 from ground import g1, gr  # noqa: E402
@@ -399,12 +401,13 @@ KIN = {  # 서로 바꿔 놓을 수 있는 것. 생김새가 다른 것끼리 �
     "lamp_tube": ["lamp_tube", "lamp_tube_short", "lamp_tube_guard", "lamp_tube_shade", "lamp_tube_up", "lamp_enamel", "lamp_bulkhead", "lamp_bulb_arm"],
     "위층창": [*WIN, "win_cream", "win_teal_open", "win_floral", "win_ac", "win_tophung", "win_tinflue", "win_ledge", "win_acbox", "win_factory", "win_eyebrow"],
     "cage_window": ["cage_window", "cage_heart", "cage_mesh", "cage_lattice", "cage_arch", "cage_blue", "cage_white", "cage_shut", "rack_plants", "cage_sun", "cage_belly", "cage_basket", "cage_glazed", "cage_timber", "cage_birds", "cage_storage", "cage_kitchen", "cage_mended", "cage_canvas", "cage_shelves", "cage_narrow", "cage_expanded"],
-    "ac_window": ["ac_window", "ac_caged", "ac_slots", "ac_brown", "ac_cross", "ac_rounded", "ac_woodbox", "ac_stacked", "ac_long", "ac_bucket", "ac_wrapped", "ac_hung", "ac_ledge", "ac_ducted"],
+    "ac_window": ["ac_window", "ac_caged", "ac_slots", "ac_brown", "ac_cross", "ac_rounded", "ac_woodbox", "ac_stacked", "ac_long", "ac_bucket", "ac_wrapped", "ac_hung", "ac_ledge", "ac_ducted", "ac_split", "ac_twin_fans", "ac_upright", "ac_flush", "ac_shell", "ac_roofed", "ac_slab", "ac_cooler", "ac_naked", "ac_scoop"],
     "laundry_poles": ["laundry_poles", "rack_shirts", "rack_bare", "rack_sheets", "rack_outward", "rack_fold", "rack_rings", "rack_quilt", "rack_pulley", "rack_shoes", "rack_food"],
     # 굵은 하수관은 가운데가 같은 자리라 층마다 다른 것으로 이어진다. 가는 관과 전선은 한 줄이 끝까지 같은 것이다
-    "pipe_soil": ["pipe_soil", "pipe_soil_branch", "pipe_soil_wires", "pipe_soil_mended", "pipe_cross", "pipe_soil_offset", "pipe_soil_vent", "pipe_soil_twin", "pipe_soil_trap", "pipe_soil_pvc", "pipe_soil_boxed", "pipe_soil_clamped"],
-    "pipe_pair_slim": ["pipe_pair_slim", "pipe_bundle", "cable_riser", "pipe_rain", "pipe_conduit", "pipe_water_maze", "pipe_lagged", "pipe_cable_ladder"],
-    "pipe_elbow": ["pipe_elbow", "pipe_elbow_hopper", "pipe_elbow_swept"],
+    "pipe_soil": ["pipe_soil", "pipe_soil_branch", "pipe_soil_wires", "pipe_soil_mended", "pipe_cross", "pipe_soil_offset", "pipe_soil_vent", "pipe_soil_twin", "pipe_soil_trap", "pipe_soil_pvc", "pipe_soil_boxed", "pipe_soil_clamped", "pipe_soil_flanged", "pipe_soil_loop", "pipe_soil_comb", "pipe_soil_hatch", "pipe_soil_wye", "pipe_soil_clay", "pipe_soil_spiked", "pipe_soil_encased", "pipe_soil_flex"],
+    "pipe_pair_slim": ["pipe_pair_slim", "pipe_bundle", "cable_riser", "pipe_rain", "pipe_conduit", "pipe_water_maze", "pipe_lagged", "pipe_cable_ladder", "pipe_gas", "pipe_hoses", "pipe_flue", "pipe_trunking", "pipe_phone", "pipe_zigzag"],
+    "pipe_elbow": ["pipe_elbow", "pipe_elbow_hopper", "pipe_elbow_swept", "pipe_elbow_tee", "pipe_elbow_trap", "pipe_elbow_flex", "pipe_elbow_twin"],
+    "pipe_tail": ["pipe_tail", "pipe_tail_box", "pipe_tail_fan", "pipe_tail_coil"],
     # 바닥 물건은 쓰임새가 비슷한 것끼리
     "화분": ["plant_pot", "foam_planters", "planter_drum"],
     "물통": ["water_cans", "tub_blue", "barrel_red", "pails_stacked", "sink_stone", "sink_lane", "tins_oil"],
@@ -662,7 +665,7 @@ for f in faces:
                 low -= STOREY
                 down.append(low)
             if blocked or any(covered(f, y, q + 1.0) for q in down) or not all([put(pipe if pipe in KIN["pipe_pair_slim"] else apart(pipe, f, y, q), f, y, q) for q in down]):
-                put("pipe_tail" if pipe in KIN["pipe_pair_slim"] else apart("pipe_elbow", f, y, z), f, y, z, out)
+                put(apart("pipe_tail" if pipe in KIN["pipe_pair_slim"] else "pipe_elbow", f, y, z), f, y, z, out)
 # --- 바닥 -----------------------------------------------------------------
 W, H = [int(v * PX) // 2 * 2 for v in (RX1 - RX, RY1 - RY)]
 gx, gy = np.meshgrid((RX + (np.arange(W) + 0.5) / PX).astype(np.float32), (RY1 - (np.arange(H) + 0.5) / PX).astype(np.float32))
@@ -714,14 +717,11 @@ normal = np.stack([-dx * film / length, dy * film / length, 1 / length], -1)
 rough = np.clip(0.62 - 0.42 * wet + 0.35 * (fine - 0.5), 0.05, 1)
 del slab_v, slab_u, row, joint, poured, stone, groove, channel, tone, low, mid, bend, drain, wall_near, dy, dx, length, film
 image = lambda a: Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8))
-# 건물 밑은 단색으로 비워 파일을 줄이고, 그림을 가로세로 둘로 나눈다.
+# 건물 밑은 단색으로 비워 파일을 줄인다.
 used = np.pad(np.repeat(np.repeat(shapely.distance(open_ground, shapely.points(gx[::coarse, ::coarse], gy[::coarse, ::coarse])) < 0.25, coarse, 0), coarse, 1), ((0, coarse), (0, coarse)))[:H, :W, None]
-sheets_of = {"floor": (rgb, 88, 0.2), "floor_n": (normal * 0.5 + 0.5, 90, np.array([0.5, 0.5, 1.0], np.float32)), "floor_r": (rough[..., None], 85, 0.6)}
-for name, (pixels, quality, blank) in sheets_of.items():
-    pixels = np.where(used, pixels, np.float32(blank)).squeeze()
-    for i in range(4):
-        row0, col0 = (i // 2) * (H // 2), (i % 2) * (W // 2)
-        image(pixels[row0 : row0 + H // 2, col0 : col0 + W // 2]).save(f"game/alley/{name}{FILE}_{i}.jpg", quality=quality)
+sheets_of = {"floor": (rgb, 0.2), "floor_n": (normal * 0.5 + 0.5, np.array([0.5, 0.5, 1.0], np.float32)), "floor_r": (rough[..., None], 0.6)}
+pictures = {name: np.asarray(image(np.where(used, pixels, np.float32(blank)).squeeze())) for name, (pixels, blank) in sheets_of.items()}
+del sheets_of, rgb, normal, rough, used
 
 
 def tile(scale, seed, n=512):
@@ -890,6 +890,8 @@ for f in faces:
         low = min(g1(f["a"]), g1(f["b"])) - 0.2
         hides.append([[round(v, 3) for v in godot(*f[k], z)] for k, z in (("a", low), ("b", low), ("b", f["top"]), ("a", f["top"]))])
 
-np.array([v for b in buffer for v in b], "<f4").tofile(f"game/data/alley{FILE}.bin")
+vertices = np.array([v for b in buffer for v in b], "<f4")
+vertices.tofile(f"game/data/alley{FILE}.bin")
+write_floor(FILE, pictures, parts, vertices.reshape(-1, 12))
 json.dump({"parts": parts, "props": placed, "cables": cables, "hoses": hoses, "sheets": sheets, "bars": bars, "hides": hides, "lanes": [[[round(x - 90, 2), round(150 - y, 2)] for x, y in v.coords] for v in lanes.values()]}, open(f"game/data/alley{FILE}.json", "w"))
 print("벽면", len(faces), "소품", len(placed), "조명", sum(p["prop"].startswith("lamp") for p in placed), "조각", len(parts), "삼각형", sum(len(b) for b in buffer) // 3)

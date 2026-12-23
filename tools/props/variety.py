@@ -1,7 +1,7 @@
 """창, 철창, 문, 벽과 골목 물건의 종류를 늘린 셋째 묶음.
 
 python3 tools/props/variety.py [이름 ...]  →  game/props/*.gltf 와 data/props_variety.csv
-모델은 more_windows.py, more_walls.py, more_lane.py에 있다. "바꿀 것" 칸의 소품과 같은 자리에 놓을 수 있다.
+모델은 more_windows.py, more_walls.py, more_lane.py, more_pipes.py에 있다. "바꿀 것" 칸의 소품과 같은 자리에 놓을 수 있다.
 색만 바꾼 것은 없다. 치수는 모두 추정이다. 근거는 props_facade.csv와 같다.
 """
 import csv
@@ -16,6 +16,7 @@ facade.PROPS.clear()
 import more_windows  # noqa: E402,F401
 import more_walls  # noqa: E402,F401
 import more_lane  # noqa: E402,F401
+import more_pipes  # noqa: E402,F401
 
 
 def main():

@@ -7,6 +7,7 @@ const FLOATS := 11
 static var ladders: Array[Dictionary] = []  # 오르내릴 수 있는 사다리: 벽 밑 자리, 높이, 벽에서 나오는 방향
 
 var data: Dictionary
+var things := Node3D.new()  # 소품. world.gd가 묶는다
 
 
 func _ready() -> void:
@@ -14,9 +15,10 @@ func _ready() -> void:
 	ladders.clear()
 	for l: Array in data.get("ladders", []):
 		ladders.append({"foot": Vector3(l[0], l[1], l[2]), "high": l[3], "out": Vector3(l[4], 0, l[5])})
+	add_child(things)
 	_surfaces()
 	for item: Dictionary in data.props:
-		var node := PropKit.place(self, item.prop, _v(item.at), item.yaw)
+		var node := PropKit.place(things, item.prop, _v(item.at), item.yaw)
 		if item.has("tall"):
 			node.scale.y = item.tall
 		if item.has("long"):  # 틈의 길이에 맞춘 널
@@ -93,12 +95,7 @@ func _surfaces() -> void:
 		arrays[Mesh.ARRAY_NORMAL] = normals
 		arrays[Mesh.ARRAY_TEX_UV] = uvs
 		arrays[Mesh.ARRAY_COLOR] = colors
-		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		var node := MeshInstance3D.new()
-		node.mesh = mesh
-		node.material_override = materials[part.material]
-		add_child(node)
+		Cells.add(self, part.material, arrays, materials[part.material])
 
 
 ## 시멘트 계열 재질. key는 이 폴더의 셰이더 이름(roof, facade)

@@ -4,10 +4,12 @@ shader_type spatial;
 uniform sampler2D baked : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D baked_n : hint_normal, filter_linear_mipmap_anisotropic;
 uniform sampler2D baked_r : filter_linear_mipmap_anisotropic;
+uniform vec4 crop = vec4(1.0, 1.0, 0.0, 0.0); // 가까운 바닥은 조각 그림만 읽는다(floor.gd)
 varying vec2 at;
 
 void vertex() {
 	at = VERTEX.xz;
+	UV = UV * crop.xy + crop.zw;
 }
 
 void fragment() {
