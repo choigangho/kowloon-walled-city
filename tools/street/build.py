@@ -166,9 +166,9 @@ boards = []  # 매단 간판의 (안쪽 끝 x, y, 바깥 끝 x, y, 아래 해발
 fronts, counts = [], {"닫은 가게": 0, "연 가게": 0, "계단 입구": 0, "매단 간판": 0, "차양": 0}
 
 
-def awning(face, s0, s1, out, z):
+def awning(face, s0, s1, out, z, color=None):
     """천막 차양과 받치는 쇠막대(WM019)"""
-    color, reach = CANVAS[int(rng.integers(len(CANVAS)))], out + rng.uniform(0.9, 1.3)
+    color, reach = color or CANVAS[int(rng.integers(len(CANVAS)))], out + rng.uniform(0.9, 1.3)
     d, n = np.array([*face[1], 0]), np.array([*face[2], 0])
     k = 6
     for i in range(k):  # 살짝 처진 천
@@ -738,6 +738,309 @@ shelf = Polygon([*front.coords, *list(step.coords)[::-1]]).buffer(0)
 for a, c, n in sides(shelf):
     upright("render", a, c, base, base + 4.4, n, CREAM)
 lid(shelf, base + 4.4)
+
+# --- 남쪽과 서쪽의 1층 -------------------------------------------------------------
+# 남쪽 서편은 기둥 줄 뒤로 들어간 가게, 셔터, 흰 천 차양이 이어지고, 서쪽은 함석과 판자 울타리, 달아낸 헛간이 벽 밑을 가린다(fl_d987365f).
+# 사진에 보이는 칸의 차례는 data/street.json의 "남서_1층"에 있고, 나머지 칸은 추정이다. 외벽 2층(tools/facade)은 땅에서 3.2m 위부터 시작한다.
+SKY = 3.2
+DARK = (0.16, 0.16, 0.155)
+WALLS = [(0.74, 0.73, 0.68), (0.84, 0.68, 0.36), (0.88, 0.86, 0.78), (0.62, 0.66, 0.62), (0.70, 0.62, 0.52), (0.80, 0.80, 0.78)]
+RUST = [(1.25, 1.22, 1.16), (0.95, 1.0, 0.98), (1.05, 0.72, 0.54), (0.80, 0.95, 0.88), (1.5, 1.46, 1.4), (0.85, 0.72, 0.62)]
+PLANK = [(0.62, 0.56, 0.48), (0.50, 0.45, 0.40), (0.42, 0.46, 0.44)]
+low_plan = conf["남서_1층"]
+tone = lambda pool, a=0.88, b=1.08: tuple(np.array(pool[int(rng.integers(len(pool)))]) * rng.uniform(a, b))
+pick = lambda *names: names[int(rng.integers(len(names)))]
+skin = lambda: [("rust_sheet", tone(RUST)), ("hoarding", tone(RUST, 0.45, 0.62)), ("hoarding", tone(RUST, 0.45, 0.62)), ("boards", tone(PLANK))][int(rng.integers(4))]
+
+
+def levels(face, a, b, out):
+    """칸의 바닥, 벽 밑, 외벽 2층 밑의 해발"""
+    earth = [g(*spot(face, s, o)[:2]) for s in (a, b) for o in (0.05, out)]
+    mid = spot(face, face[3] / 2, 1.0)
+    return max(earth), min(earth) - 0.3, max(g(*mid[:2]) + SKY, max(earth) + 2.25)
+
+
+def against(face, s, z, ware, out=0.02):
+    place(ware, *spot(face, s, out, z), face[2])
+
+
+def stand(face, s, out, z, ware):
+    place(ware, *spot(face, s, out + DEEP[ware] / 2, z), face[2])
+
+
+def sheet(face, a, b, out, z0, z1, kind, color):
+    """세운 함석이나 널 한 장. 앞뒤가 모두 보인다"""
+    p = [spot(face, a, out, z0), spot(face, b, out, z0), spot(face, b, out, z1), spot(face, a, out, z1)]
+    uv = [(a, 0), (b, 0), (b, z1 - z0), (a, z1 - z0)]
+    n = np.array([*face[2], 0])
+    quad(kind, [tuple(q) for q in p], uv, color, True, tuple(n))
+    quad(kind, [tuple(q - n * 0.012) for q in p], uv, tuple(0.5 * c for c in color), False, tuple(-n))
+
+
+def lean(face, a, b, out, high, front, color):
+    """벽에 기댄 함석 지붕"""
+    n = face[2]
+    c = [spot(face, a, 0, high), spot(face, b, 0, high), spot(face, b, out, front), spot(face, a, out, front)]
+    for lift, k, e in ((0, 1.0, 1), (-0.02, 0.4, -1)):
+        quad("rust_sheet", [tuple(q + UP * lift) for q in c], [(a, 0), (b, 0), (b, out), (a, out)], [q * k for q in color], lift == 0, (n[0] * 0.2 * e, n[1] * 0.2 * e, e))
+
+
+def label_board(face, s, out, z, wide, trades):
+    """기둥이나 들보에 붙인 가로 간판"""
+    h = min(0.62, wide / 2.66)
+    panel("render", face, s - h * 1.33 - 0.03, s + h * 1.33 + 0.03, out, out + 0.05, z - 0.03, z + h + 0.03, (0.9, 0.89, 0.85))
+    picture("h", fresh("h", trades, spot(face, s, 0)), spot(face, s, out + 0.056, z + h / 2), face[1], h * 2.66, h, np.array([*face[2], 0]))
+
+
+def columns(face, a, b, out=0.95):
+    """기둥 줄과 들보. 안쪽은 어둡고 바닥이 조금 높다. (바닥, 천장)을 돌려준다"""
+    z, low, sky = levels(face, a, b, out)
+    color = tone(WALLS[2:4] + WALLS[5:])
+    for s in (a, b - 0.32):
+        panel("render", face, s, s + 0.32, out - 0.32, out, low, sky, color, True)
+    head = max(z + 2.2, sky - 0.42)
+    panel("render", face, a, b, out - 0.3, out - 0.02, head, sky, color, True)
+    panel("render", face, a, b, 0.0, out - 0.3, sky - 0.08, sky, (0.4, 0.4, 0.38))
+    panel("render", face, a, b, 0.0, out, low, z + 0.04, (0.6, 0.6, 0.57), True)
+    panel("render", face, a, b, 0.012, 0.03, z, sky - 0.08, tone([(0.34, 0.35, 0.34), (0.44, 0.42, 0.37)]), True)
+    return z + 0.04, head
+
+
+def workshop(face, a, b):
+    z, _ = columns(face, a, b)
+    s = a + 0.4
+    for ware in rng.permutation(["timber_lean", "carton_stack", "sack_stack", "cartons_folded", "bicycle", "barrel_red", "tank_hose", "rice_bins", "crates_basins"]):
+        if ware in WIDE and s + WIDE[ware] < b - 0.4 and DEEP[ware] < 0.62:
+            stand(face, s + WIDE[ware] / 2, 0.05, z, ware)
+            s += WIDE[ware] + rng.uniform(0.1, 0.5)
+    against(face, (a + b) / 2, z + 2.0, "lamp_tube", 0.04)
+
+
+def pillared(face, a, b):
+    z, head = columns(face, a, b)
+    ware = pick("gate_scissor", "gate_pleated", "gate_timber", "gate_slat")
+    if GATES[ware][0] > b - a - 0.7:
+        ware = pick("door_batten", "door_patched")
+    against(face, (a + b) / 2, z, ware, 0.05)
+    label_board(face, (a + b) / 2, 0.93, head - 0.12, b - a - 0.7, CLINICS)
+
+
+def shutters(face, a, b):
+    """흰 셔터 두 짝까지. 한쪽 위에 작은 간판"""
+    z, low, sky = levels(face, a, b, 0.4)
+    color, top = tone(WALLS), z + min(2.75, sky - z)
+    count = 2 if b - a > 5.0 else 1
+    wide = (b - a) / count
+    for i in range(count):
+        m = a + wide * (i + 0.5)
+        ware = pick("shutter", "gate_white", "gate_white", "gate_slat") if wide > 2.6 else "door_sheet"
+        half = (GATES[ware][0] if ware in GATES else WIDE[ware]) / 2
+        for p, q in ((m - wide / 2, m - half), (m + half, m + wide / 2)):
+            panel("render", face, p, q, 0.0, 0.4, low, top, color, True)
+        panel("iron", face, m - half, m + half, 0.0, 0.1, z - 0.2, top, (0.03,) * 3, True)
+        against(face, m, z, ware, 0.12)
+        if top - z > 2.55:
+            panel("render", face, m - half, m + half, 0.1, 0.4, z + min(2.5, top - z - 0.05), top, color)
+    panel("render", face, a, b, 0.0, 0.36, top, max(sky, top + 0.05), tone(WALLS))
+    if sky - z > 2.9:
+        label_board(face, a + wide / 2, 0.4, z + 2.52, 1.5, (*CLINICS, "士多"))
+
+
+def canopy(face, a, b):
+    """길게 친 흰 천 차양 아래의 가게"""
+    z, low, sky = levels(face, a, b, 0.5)
+    for s in (a, b - 0.25):
+        panel("render", face, s, s + 0.25, 0.0, 0.5, low, sky, tone(WALLS), True)
+    panel("tilewall", face, a + 0.25, b - 0.25, 0.012, 0.03, z, sky, (0.66, 0.68, 0.66), True)
+    panel("render", face, a + 0.25, b - 0.25, 0.0, 0.48, z + 2.55, sky, (0.72, 0.72, 0.68))
+    at = a + 0.35
+    for ware in rng.permutation(["shop_shelves", "herb_jars", "medicine_drawers", "cabinet_glass", "market_rack", "counter_wood"]):
+        if WIDE[ware] + at < b - 0.3 and DEEP[ware] < 0.62:
+            stand(face, at + WIDE[ware] / 2, 0.04, z, ware)
+            at += WIDE[ware] + 0.08
+    awning(face, a + 0.05, b - 0.05, 0.5, z + 2.45, (0.62, 0.62, 0.59) if rng.random() < 0.7 else None)
+    against(face, (a + b) / 2, z + 2.2, "lamp_tube", 0.06)
+
+
+def dwelling(face, a, b, color=None):
+    """문 하나와 창이 난 살림집"""
+    z, low, sky = levels(face, a, b, 0.12)
+    panel("render", face, a, b, 0.0, 0.10, low, sky, color or tone(WALLS), True)
+    panel("render", face, a, b, 0.10, 0.125, low, z + rng.uniform(0.3, 0.9), tone([(0.42, 0.44, 0.42), (0.35, 0.40, 0.42), (0.5, 0.42, 0.36)]))
+    door = pick("door_patched", "door_batten", "door_sheet", "home_door_bars", "home_door_planks", "home_door_teal")
+    left = rng.random() < 0.5
+    m = a + 0.95 if left else b - 0.95
+    against(face, m, z, door, 0.10)
+    rest = b - a - 2.0
+    for i in range(max(0, int(rest / 1.4))):
+        s = (a + 2.55 if left else a + 0.75) + i * 1.4
+        if s + 0.6 > b or sky - z < 2.4:
+            break
+        against(face, s, z + 1.0, pick("win_rust", "win_board", "window_steel", "win_lattice", "win_wired", "win_bricked"), 0.10)
+    if sky - z > 2.75 and rng.random() < 0.6:
+        against(face, m, z + 2.42, pick("awning_zinc", "awning_bent"), 0.10)
+    if rng.random() < 0.5:
+        stand(face, (a + b) / 2 + rng.uniform(-0.3, 0.3), 0.13, z, pick("plant_pot", "water_cans", "bin_broom", "bin_steel", "tub_blue"))
+    if sky - z > 2.8:
+        against(face, a + 0.12 if left else b - 0.12, z, pick("pipe_soil", "pipe_soil_mended"), 0.10)
+
+
+def plain(face, a, b):
+    """길이 바짝 붙어 지나는 벽: 물띠와 창, 배관만"""
+    z, low, sky = levels(face, a, b, 0.12)
+    panel("render", face, a, b, 0.0, 0.05, low, sky, tone(WALLS))
+    panel("render", face, a, b, 0.05, 0.065, low, z + rng.uniform(0.5, 1.0), tone([(0.42, 0.44, 0.42), (0.35, 0.40, 0.42), (0.5, 0.42, 0.36)]))
+    if b - a > 1.5 and sky - z > 2.6:
+        against(face, (a + b) / 2, z + 1.15, pick("win_rust", "win_board", "window_steel", "win_bricked"), 0.05)
+    if sky - z > 2.8:
+        against(face, a + 0.15, z, pick("pipe_soil", "pipe_soil_mended"), 0.05)
+
+
+def boarded(face, a, b, out=None):
+    """벽 밑을 가린 함석과 널 울타리. 장마다 높이와 빛깔이 다르다"""
+    out = out or rng.uniform(0.9, 1.3)
+    s = a
+    while s < b - 0.05:
+        e = min(b, s + rng.uniform(0.7, 1.1))
+        e = b if b - e < 0.4 else e
+        z = min(g(*spot(face, q, out)[:2]) for q in (s, e))
+        _, _, sky = levels(face, a, b, out)
+        high = min(rng.uniform(1.95, 2.75), max(1.8, sky - z - 0.15))
+        lap = rng.uniform(0.0, 0.05)
+        sheet(face, s - 0.03, e + 0.03, out + lap, z - 0.1, z + high, *skin())
+        if rng.random() < 0.22:  # 덧댄 조각
+            h = rng.uniform(0.3, high - 0.9)
+            sheet(face, s + 0.05, e - 0.05, out + lap + 0.03, z + h, z + h + rng.uniform(0.5, 0.8), *skin())
+        pole(spot(face, s, out - 0.06, z - 0.2), spot(face, s, out - 0.06, z + high + rng.uniform(-0.1, 0.35)), 0.06, (0.20, 0.15, 0.11), "wood")
+        s = e
+    for s in (a, b):
+        z = min(g(*spot(face, s, o)[:2]) for o in (0, out))
+        c = [spot(face, s, 0, z - 0.1), spot(face, s, out, z - 0.1), spot(face, s, out, z + 1.95), spot(face, s, 0, z + 1.95)]
+        for e in (-1, 1):
+            quad("rust_sheet", [tuple(q) for q in c], [(0, 0), (out, 0), (out, 1.95), (0, 1.95)], tone(RUST), e == 1, (face[1][0] * e, face[1][1] * e, 0))
+
+
+def shack(face, a, b):
+    """벽에 달아낸 함석 헛간"""
+    out, (kind, color) = rng.uniform(1.4, 1.9), skin()
+    z, low, sky = levels(face, a, b, out)
+    front, high = min(z + 2.1, sky - 0.45), min(z + 2.7, sky - 0.05)
+    m = (a + b) / 2 + rng.uniform(-0.3, 0.3)
+    for s, e in ((a, m - 0.5), (m + 0.5, b)):
+        sheet(face, s, e, out, low, front, kind, color)
+    sheet(face, m - 0.5, m + 0.5, out - 0.05, low, front, "boards", tone([(0.30, 0.42, 0.50), (0.38, 0.48, 0.40), (0.55, 0.45, 0.35)]))
+    for s in (a, b):
+        c = [spot(face, s, 0, low), spot(face, s, out, low), spot(face, s, out, front), spot(face, s, 0, high)]
+        for e in (-1, 1):
+            quad(kind, [tuple(q) for q in c], [(0, 0), (out, 0), (out, front - low), (0, high - low)], color, e == 1, (face[1][0] * e, face[1][1] * e, 0))
+    lean(face, a - 0.1, b + 0.1, out + 0.25, high, front, tone(RUST))
+    if rng.random() < 0.6:
+        stand(face, a + 0.6, out + 0.1, g(*spot(face, a + 0.6, out + 0.4)[:2]), pick("barrel_red", "plant_pot", "bin_steel", "tub_blue"))
+
+
+def garment(at, d, color, long):
+    """줄에 건 옷 한 벌. 소매가 달린 윗옷이거나 아래로 긴 천"""
+    at, d = np.array(at), np.array([*d, 0.0])
+    n = np.array([-d[1], d[0], 0])
+    sway = n * rng.uniform(-0.08, 0.08)
+    cuts = [(0.0, 0.0, 0.46, long)] if long > 0.75 else [(0.0, 0.0, 0.44, long), (-0.29, 0.02, 0.17, 0.24), (0.29, 0.02, 0.17, 0.24)]
+    for x, y, w, h in cuts:
+        c = at + d * x - UP * y
+        q = [c - d * w / 2, c + d * w / 2, c + d * w / 2 - UP * h + sway, c - d * w / 2 - UP * h + sway]
+        for e in (-1, 1):
+            quad("canvas", [tuple(p) for p in q], [(0, 0), (w, 0), (w, h), (0, h)], color, False, tuple(n * e))
+
+
+CLOTH = [(0.80, 0.80, 0.78), (0.72, 0.73, 0.74), (0.62, 0.11, 0.09), (0.12, 0.18, 0.32), (0.32, 0.42, 0.55), (0.08, 0.08, 0.09), (0.70, 0.52, 0.55), (0.55, 0.55, 0.42), (0.20, 0.34, 0.26)]
+
+
+def clothes_line(points):
+    """말뚝 사이에 맨 줄과 빨래(fl_d987365f)"""
+    for a, b in zip(points, points[1:]):
+        a, b = np.array(a, float), np.array(b, float)
+        long = np.linalg.norm(b - a)
+        d = (b - a) / long
+        for p in (a, b):
+            pole((*p, g(*p) - 0.2), (*p, g(*p) + 2.1), 0.06, (0.26, 0.21, 0.16), "wood")
+        ends = [np.array([*p, g(*p) + 1.95]) for p in (a, b)]
+        at = lambda t: ends[0] + (ends[1] - ends[0]) * t - UP * 0.5 * t * (1 - t)
+        for i in range(6):
+            pole(at(i / 6), at((i + 1) / 6), 0.012, (0.5, 0.5, 0.48))
+        s = 0.45
+        while s < long - 0.4:
+            if rng.random() < 0.86:
+                garment(at(s / long), d, tone(CLOTH), rng.uniform(0.5, 0.72) if rng.random() < 0.7 else rng.uniform(0.85, 1.25))
+            s += rng.uniform(0.42, 0.75)
+
+
+KINDS = {"기둥": pillared, "작업장": workshop, "셔터": shutters, "차양": canopy, "집": dwelling, "노란 집": lambda f, a, b: dwelling(f, a, b, WALLS[1]), "울타리": boarded, "헛간": shack, "민벽": plain}
+REACH = {"기둥": 0.95, "작업장": 0.95, "셔터": 0.45, "차양": 1.4, "집": 0.35, "노란 집": 0.35, "울타리": 1.4, "헛간": 2.2, "민벽": 0.25}
+NARROW = {"집", "노란 집", "울타리", "민벽"}  # 2.4m보다 좁아도 되는 칸
+low_counts, held = {}, [q for q in fronts]
+for side_name, plan in low_plan["벽"].items():
+    line = LineString(plan["선"])
+    rows, last = [], []
+    for face in faces:
+        m = Point(spot(face, face[3] / 2, 0)[:2])
+        o = Point(spot(face, face[3] / 2, 4.0)[:2])
+        c = line.interpolate(line.project(o))
+        v = np.array([o.x - c.x, o.y - c.y])
+        if m.distance(line) > 5.0 or np.linalg.norm(v) < 1.0 or np.dot(v, face[2]) < 0.6 * np.linalg.norm(v) or town.intersects(LineString([spot(face, face[3] / 2, 0.3)[:2], o])):
+            continue
+        rows.append((line.project(m), face))
+    for _, face in sorted(rows, key=lambda q: q[0]):
+        # 이미 있는 가게와 드나드는 길을 뺀 나머지 벽을 3.6m 남짓한 칸으로 나눈다
+        run = LineString([spot(face, s, 0.2)[:2] for s in (0, face[3])]).difference(unary_union([keep.buffer(0.03), *(q.buffer(0.03) for q in fronts)]))
+        spans = []
+        for part in getattr(run, "geoms", [run]):
+            if part.length > 1.0:
+                s0, s1 = sorted(math.dist(face[0], np.array(q) - np.array(face[2]) * 0.2) for q in (part.coords[0], part.coords[-1]))
+                count = max(1, round((s1 - s0) / 3.6))
+                spans += [(s0 + (s1 - s0) * i / count, s0 + (s1 - s0) * (i + 1) / count) for i in range(count)]
+        if line.project(Point(spot(face, 0, 0)[:2])) > line.project(Point(spot(face, face[3], 0)[:2])):
+            spans.reverse()
+        for whole in spans:
+            half = sum(whole) / 2
+            for a, b in (whole, (whole[0], half), (half, whole[1])):  # 온 칸이 안 되면 반 칸씩
+                a, b = a + 0.02, b - 0.02
+                if b - a < 1.1:
+                    continue
+                t = line.project(Point(spot(face, (a + b) / 2, 0)[:2]))
+                kind = next((k for t0, t1, k in plan["칸"] if t0 <= t < t1), None)
+                if kind is None:
+                    weights = next(w for limit, w in plan["그밖"] if t < limit)
+                    pool = [k for k in weights if k not in last[-1:]]
+                    p = np.array([weights[k] for k in pool], float)
+                    kind = pool[int(rng.choice(len(pool), p=p / p.sum()))]
+                if b - a < 2.4 and kind not in NARROW:
+                    kind = "집"
+                done = False
+                for kind in (kind, "집", "민벽"):
+                    q = Polygon([spot(face, s, o)[:2] for s, o in ((a, 0.06), (b, 0.06), (b, REACH[kind]), (a, REACH[kind]))])
+                    if q.intersects(keep) or q.intersection(town).area > 0.02 or any(q.intersection(f).area > 0.02 for f in held) or q.distance(kerb_way) < 0.45:
+                        continue
+                    KINDS[kind](face, a, b)
+                    held.append(q)
+                    low_counts[kind] = low_counts.get(kind, 0) + 1
+                    last.append(kind)
+                    done = True
+                    break
+                if done and b - a > (whole[1] - whole[0]) * 0.8:
+                    break
+for line in low_plan["빨랫줄"]:
+    clothes_line(line)
+for x, y, turned in low_plan["함석_부스"]:  # 남서쪽 모서리 앞의 작은 함석 헛간
+    d = np.array([math.cos(math.radians(turned)), math.sin(math.radians(turned))])
+    booth = (np.array([x, y]) - d * 1.4 - np.array([d[1], -d[0]]) * 1.1, d, np.array([d[1], -d[0]]), 2.8)
+    z = min(g(*spot(booth, s, o)[:2]) for s in (0, 2.8) for o in (0, 2.2))
+    for s0, s1, o in ((0, 2.8, 0.0), (0, 0.9, 2.2), (1.9, 2.8, 2.2)):
+        sheet(booth, s0, s1, o, z - 0.1, z + 2.2, "hoarding", (0.62, 0.63, 0.62))
+    for s in (0, 2.8):
+        c = [spot(booth, s, 0, z - 0.1), spot(booth, s, 2.2, z - 0.1), spot(booth, s, 2.2, z + 2.2), spot(booth, s, 0, z + 2.5)]
+        for e in (-1, 1):
+            quad("render", [tuple(q) for q in c], [(0, 0), (2.2, 0), (2.2, 2.3), (0, 2.6)], (0.6, 0.6, 0.57), e == 1, (*(d * e), 0))
+    lean(booth, -0.2, 3.0, 2.5, z + 2.5, z + 2.18, RUST[0])
+print("남쪽과 서쪽 1층", low_counts)
 
 # --- 걷는 길 --------------------------------------------------------------------
 line3 = lambda q, low=0.0: [[round(x, 3), round(y, 3), round(g(x, y) - low, 3)] for x, y in q.segmentize(1.0).coords]
