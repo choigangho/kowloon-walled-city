@@ -81,9 +81,9 @@ func _material(key: String) -> Material:
 		var wire := ShaderMaterial.new()
 		wire.shader = load("res://street/mesh.gdshader")
 		return wire
-	if key == "sign":
+	if key.begins_with("sign"):  # sign은 성채 둘레, sign_south는 남쪽 상가 거리
 		var board := StandardMaterial3D.new()
-		board.albedo_texture = load("res://street/signs.jpg")
+		board.albedo_texture = load("res://street/%s.jpg" % key.replace("sign", "signs"))
 		board.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		board.roughness = 0.6
 		return board
