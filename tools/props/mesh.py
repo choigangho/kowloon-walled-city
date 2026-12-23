@@ -257,7 +257,7 @@ def material(key, images):
         if key == "gate":
             out.update(alphaMode="MASK", alphaCutoff=0.5, doubleSided=True)
     else:
-        rough, extra = {"plain": (0.5, {}), "cloth": (0.95, {}), "leaf": (0.7, {}), "glass": (0.22, {}), "rubber": (0.45, {}), "chrome": (0.22, {}), "clear": (0.08, {}),
+        rough, extra = {"plain": (0.5, {}), "cloth": (0.95, {}), "leaf": (0.7, {}), "foliage": (0.75, {"doubleSided": True}), "glass": (0.22, {}), "rubber": (0.45, {}), "chrome": (0.22, {}), "clear": (0.08, {}),
                         "tube": (0.4, {"emissiveFactor": [0.85, 0.97, 1.0], "extensions": {"KHR_materials_emissive_strength": {"emissiveStrength": 5.0}}}),
                         "bulb": (0.4, {"emissiveFactor": [1.0, 0.72, 0.38], "extensions": {"KHR_materials_emissive_strength": {"emissiveStrength": 4.0}}}),
                         "ember": (0.9, {"emissiveFactor": [1.0, 0.26, 0.04], "extensions": {"KHR_materials_emissive_strength": {"emissiveStrength": 1.6}}})}[key]

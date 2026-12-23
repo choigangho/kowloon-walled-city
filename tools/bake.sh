@@ -10,4 +10,7 @@ alleys() {  # 골목 구역은 서로 기다릴 필요가 없어 두 곳씩 함�
 for s in graybox/plan facade/build; do step python3 "tools/$s.py"; done
 step alleys
 for s in interior/build roof/build yamen/build yamen/temple yamen/shrine yamen/shrine_west street/build; do step python3 "tools/$s.py"; done
+for s in tools/around/*.py; do  # 주변 동네. land.py는 함께 쓰는 땅 높이라 따로 굽지 않는다
+  if [ -e "$s" ] && [ "$s" != tools/around/land.py ]; then step python3 "$s"; fi
+done
 godot --headless --path game --import
