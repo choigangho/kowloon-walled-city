@@ -119,6 +119,16 @@ PropKit.hose(self, PackedVector3Array([Vector3(0, 3.2, 0), Vector3(0, 3.1, -2), 
 | 만두, 사탕 작업장 | `bench_dumpling`, `bench_candy`, `sack_stack` | `bench_wrap`, `bench_candy_long`, `sacks_plastic`, `shelf_ply` |
 | 기계 | `press_plastic`, `noodle_machine` | `press_wheel`, `spinning_frame`, `paper_winder`, `dough_mixer`, `grinder_plastic` |
 
+### 집, 가게, 공장 소품 셋째 묶음
+
+방마다 같은 가구가 되풀이되어 보여서 188종을 더 만들었습니다. 집 안 93종, 가게 46종, 작은 공장 49종이고 색만 바꾼 것은 없습니다. 목록과 치수, 근거는 [data/props_more.csv](../data/props_more.csv), 모델은 `tools/props/more.py`가 `homes_more.py`, `goods_more.py`, `shops_more.py`, `works_more.py`를 불러 만듭니다. 한 개만 다시 만들 때는 이름을 붙입니다.
+
+![셋째 묶음 목록](props_more.jpg)
+
+- **근거**: 사진으로 확인한 것은 없습니다. 기록 8종(`work_flowers`, `work_garment`, `vat_fishball`, `table_fishball`, `plungers_pile`, `press_rubber`, `loom_power`, `saw_table`)은 그런 공장이 있었다는 글만 확인한 것이고 나머지는 같은 때 홍콩에서 흔했던 물건으로 지어낸 추정입니다. 치수와 글, 그림, 포장은 모두 지어냈습니다.
+- **놓는 법**: `tools/interior/catalog.py`에 서로 바꿔 쓸 수 있는 소품(`KIND`), 살림집 여덟 가지(`LIFE`), 가게와 공장의 차림(`SHOPS`)이 있습니다. 새 소품을 만들면 `KIND`의 알맞은 칸에 이름을 더합니다. 한 건물 안에서는 방마다 차례로 다른 것을 고르고, 한 방에는 되도록 같은 것을 두 번 놓지 않습니다.
+- **둥근 면**: 방 안 소품(`indoor.py`, `rooms.py`, `more.py`)은 `Mesh(fine=True)`로 만듭니다. 진짜 원과의 틈이 0.4mm를 넘지 않을 만큼만 면을 늘리고, 큰 모서리는 몇 단으로 둥글립니다. 납작한 판과 가는 실은 그대로 둡니다.
+
 ### 공원 전시판의 사진으로 만든 것
 
 九龍寨城公園 전시판에 철거 전 성채 안을 찍은 사진이 실려 있습니다(fl_783c841e, fl_f6e3110a). 여기서 모양을 확인해 6종을 새로 만들고 치과 의자를 고쳤습니다. 모델은 `tools/props/photos.py`에 있습니다. 사진 속 글자와 상표는 옮기지 않았고 치수는 사람과 견주어 어림한 추정입니다.
@@ -136,7 +146,7 @@ PropKit.hose(self, PackedVector3Array([Vector3(0, 3.2, 0), Vector3(0, 3.1, -2), 
 | `dentist_chair_drill`(고침) | 둥근 검은 등받이, 머리 받침 둘, 흰 틀과 검은 팔걸이 | 드릴 기둥(단면도의 꺾인 팔) |
 
 - 빵집에는 `oven_brick`보다 `oven_deck`이 사진에 가깝습니다. `oven_brick`은 단면도에 불 때는 화덕이 있어 남겨 둡니다.
-- 새 소품은 `tools/interior/build.py`가 방에 놓습니다. 놓는 곳은 빵집(`oven_deck`), 국수 공장(`bench_noodle`, `pots_burner`), 만두와 찐빵 작업장(`mill_wet`, `pots_burner`), 치과(`dentist_unit_round`), 부동산과 가게(`shelf_office`)입니다.
+- `tools/interior/catalog.py`에 따라 방에 놓습니다. 놓는 곳은 빵집(`oven_deck`), 국수 공장(`bench_noodle`, `pots_burner`), 만두와 찐빵 작업장(`mill_wet`, `pots_burner`), 치과(`dentist_unit_round`), 부동산과 가게(`shelf_office`)입니다.
 
 ### 박물관 기록과 견준 크기
 

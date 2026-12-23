@@ -1,7 +1,7 @@
 class_name PropKit
 extends RefCounted
 ## 골목 소품을 놓고, 두 점 사이에 전선 다발과 호스를 늘어뜨린다.
-## 소품 목록과 치수는 data/props.csv, props_indoor.csv, props_facade.csv, props_rooms.csv, props_south.csv, props_roof.csv, props_variety.csv, 모델은 tools/props 의 props.py, indoor.py, facade.py, rooms.py, south.py, roof.py, variety.py 가 만든다.
+## 소품 목록과 치수는 data/props.csv, props_indoor.csv, props_facade.csv, props_rooms.csv, props_more.csv, props_south.csv, props_roof.csv, props_variety.csv, 모델은 tools/props 의 props.py, indoor.py, facade.py, rooms.py, more.py, south.py, roof.py, variety.py 가 만든다.
 
 const FOLDER := "res://props/"
 ## 몸이 부딪히는 소품. 벽에 얇게 붙은 것은 벽 충돌로 충분해 뺐다.
@@ -39,7 +39,33 @@ const SOLID := ["pipe_soil", "pipe_soil_branch", "pipe_bundle", "cage_balcony", 
 	"home_door_louvre", "home_door_mesh", "home_door_diamond", "home_door_glass", "home_door_patched", "stools_stacked",
 	"pails_stacked", "crates_bottles", "tins_oil", "gas_pair", "stove_coal", "sink_lane", "sink_stone", "foam_planters",
 	"planter_drum", "trolley_sack", "drum_cable", "lumber_lean", "pipes_lean", "bench_plank", "chair_mended",
-	"basket_coal", "trays_bread", "mop_bucket", "bags_market", "tray_fish", "signboard_a", "fan_broken"]
+	"basket_coal", "trays_bread", "mop_bucket", "bags_market", "tray_fish", "signboard_a", "fan_broken",
+	# 집, 가게, 공장 셋째 묶음(data/props_more.csv)과 방 안에도 놓는 둘째 묶음, 가게 앞 소품
+	"bed_net", "bed_triple", "bed_cage", "bed_divan", "bed_canvas", "bed_floor", "bed_platform",
+	"wardrobe_mirror", "wardrobe_vinyl", "wardrobe_slide", "chests_camphor", "dresser", "drawers_plastic",
+	"rail_curtain", "crates_shelf", "shelf_angle", "bookcase", "divider_rack", "tv_console", "tv_trolley",
+	"hifi_stand", "phone_stand", "kitchen_clay", "kitchen_unit", "kitchen_table", "sink_stand", "fridge_double",
+	"fridge_small", "rice_dispenser", "table_oilcloth", "table_flap", "table_low", "table_dinette",
+	"table_blackwood", "sofa_slat", "sofa_vinyl", "deckchair", "chair_rocking", "bench_long", "stools_stack",
+	"altar_ancestor", "washer_top", "sewing_electric", "ironing", "aquarium", "bags_tartan", "luggage_stack",
+	"papers_bundle", "crates_bottles_jar", "laundry_basket", "tricycle", "baby_walker", "shoe_cabinet", "water_urn",
+	"jerrycans", "bin_pedal", "sacks_rice", "plant_rubber", "plant_kumquat", "tins_dried", "work_flowers",
+	"work_garment", "work_boxes", "toilet_seat", "toilet_step", "eatery_round", "wok_range", "sink_triple",
+	"fridge_glass", "condiment_table", "pots_soup", "scale_person", "trolley_medicine", "screen_folding",
+	"steriliser", "bench_denture", "dentist_chair_vinyl", "school_desk_steel", "teacher_desk", "table_kinder",
+	"organ_reed", "bookcase_school", "desk_steel", "cabinet_file", "safe_iron", "counter_herb", "drawers_herb",
+	"jars_wine", "table_pulse", "mahjong_square", "trolley_tea", "barber_mirror", "barber_chair_pump",
+	"trolley_barber", "sink_shampoo", "freezer_chest", "jars_sweets", "rack_magazines", "eggs_crates",
+	"counter_tobacco", "cloth_bolts", "shelf_grocer", "fan_drum", "trolley_hand", "trolley_flat", "compressor",
+	"drums_oil", "scale_platform", "sink_work", "rack_angle", "mincer_meat", "vat_fishball", "table_fishball",
+	"freezer_work", "roller_dough", "steam_cabinet", "cutter_noodle", "trays_noodle", "kettle_candy",
+	"table_candy_cool", "wrapper_candy", "sheeter_pastry", "proofer", "block_chop", "vat_scald",
+	"cabinet_smoke", "press_vertical", "shelf_moulds", "rack_dolls", "bench_paint", "plungers_pile",
+	"press_rubber", "lathe_metal", "drill_press", "shear_metal", "welding_set", "rack_sheet", "loom_power",
+	"sewing_row", "bolts_factory", "press_steam", "knitter_flat", "winder_cone", "cutting_table", "saw_table",
+	"bench_carpenter", "slitter_paper", "oven_deck", "bench_noodle", "mill_wet", "pots_burner",
+	"dentist_unit_round", "shelf_office", "cafe_booth", "cafe_bar", "cake_case", "rice_bins", "bench_waiting",
+	"market_rack"]
 
 
 ## 벽에 붙는 소품은 원점이 벽면이고 +Z가 골목 쪽이다. yaw는 도 단위.
@@ -66,6 +92,10 @@ static func place(parent: Node3D, prop: String, at: Vector3, yaw := 0.0) -> Node
 		_lamp(node, Vector3(0, -0.26, 0.24), Color(1.0, 0.70, 0.38), 1.1, 5.0)
 	elif prop == "lamp_bulb":
 		_lamp(node, Vector3(0, -0.48, 0), Color(1.0, 0.70, 0.38), 0.8, 4.0)
+	elif prop in ["lamp_shade", "lamp_milk", "lamp_factory"]:
+		_lamp(node, Vector3(0, -0.6, 0), Color(1.0, 0.76, 0.48), 0.9, 4.5)
+	elif prop == "lamp_ring":
+		_lamp(node, Vector3(0, -0.46, 0), Color(0.86, 0.96, 1.0), 1.0, 4.5)
 	elif prop == "front_barber":
 		_lamp(node, Vector3(-0.33, 1.95, 0.5), Color(0.88, 0.96, 1.0), 0.8, 4.0)
 	return node
