@@ -21,7 +21,7 @@ from shapely import from_wkt as read_wkt
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
-from catalog import DOORS, FACTORY, KIND, LAMPS, LIFE, MENDED, MIDDLE, NEEDS, ONCE, SHOPS, SOIL, TOILETS
+from catalog import DOORS, FACTORY, KIND, LAMPS, LIFE, MIDDLE, NEEDS, ONCE, PAIRED, SHOPS, SOIL, TOILETS
 
 
 def from_wkt(text):
@@ -184,10 +184,9 @@ def shuffled(kinds, *name):
 
 
 def soil(k, floor):
-    """계단실 k의 하수관. 위아래로 같은 관이 이어지고, 드물게 한 층만 때운 자리가 있다."""
-    pipe = shuffled(SOIL, "하수관", k)[0]
-    mended = MENDED.get(pipe, []) if zlib.crc32(f"{k} {floor}".encode()) % 4 == 0 else []
-    return shuffled(mended, "때운 관", k, floor)[0] if mended else pipe
+    """계단실 k의 floor층에 세울 하수관."""
+    paired = shuffled([*PAIRED, None, None, None, None, None, None], "관이 둘", k)[0]
+    return paired or shuffled(SOIL, "하수관", k)[floor % len(SOIL)]
 
 
 def wall_lamp(prop, wall, s, top):
@@ -262,7 +261,7 @@ def furnish(floor, cavity, z, top, landings, corridor, street):
             w, s = hit
             s = float(np.clip(np.dot(np.array(p) - w.a, w.d), 0.1, w.length - 0.1))
             if kind == "pipe" and stairs[k]["wide"] > 1.5:  # 좁은 계단에서는 굵은 관이 몸에 걸린다
-                pipe = soil(k, round(top, 1))
+                pipe = soil(k, round((z - Z0) / H))
                 lo, hi = float(ends[pipe][0][0]), float(ends[pipe][1][0])  # 모델의 x는 벽의 -d 쪽이다
                 s = float(np.clip(s, hi + 0.02, max(hi + 0.02, w.length + lo - 0.02)))
                 put(pipe, w, s, top + T - 2.7)

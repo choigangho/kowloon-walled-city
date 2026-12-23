@@ -35,6 +35,7 @@ rows = lambda name: csv.DictReader(open(f"data/{name}.csv", encoding="utf-8-sig"
 GRID = {(float(r["x"]), float(r["y"])): (float(r["어수선함"]), float(r["풀"]), float(r["천"])) for r in rows("roof_grid")}
 TYPICAL = tuple(np.mean(list(GRID.values()), axis=0))  # 사진이 닿지 않는 곳
 rng = np.random.default_rng(1989)
+looks = np.random.default_rng(1990)  # 판잣집의 문과 창 모양
 CHUNK = 14.0  # 이 크기로 나눠 담아 보이지 않는 곳은 그리지 않는다
 HUT = {"sheet": [[0.62, 0.64, 0.62], [0.42, 0.52, 0.50], [0.60, 0.42, 0.30], [0.45, 0.50, 0.58]], "wood": [[0.60, 0.55, 0.48], [0.45, 0.40, 0.35]], "cement": [[0.74, 0.72, 0.64], [0.62, 0.68, 0.64], [0.78, 0.78, 0.74], [0.70, 0.62, 0.52]]}
 CLOTH = [[0.80, 0.80, 0.78], [0.80, 0.80, 0.78], [0.75, 0.55, 0.60], [0.60, 0.12, 0.12], [0.20, 0.32, 0.55], [0.55, 0.62, 0.70], [0.72, 0.66, 0.48], [0.15, 0.17, 0.22]]
@@ -123,11 +124,12 @@ def hut(f, w, h, z, near, tint=None):
         block("cement", f, u, v, 0.22, 0.11, at, at + 0.09, [0.5, 0.3, 0.24] if rng.random() < 0.5 else [0.55, 0.55, 0.52])
     if near:
         solids.append([rounded(f.x, f.y, z + 1.2), [round(w, 3), 2.4, round(h, 3)], round(math.degrees(f.angle), 2)])
-        face("home_door_" + DOORS[int(rng.integers(len(DOORS)))], f, float(rng.uniform(-w / 2 + 0.6, w / 2 - 0.6)), -h / 2, z)
+        rng.integers(3)  # 다른 물건의 자리가 바뀌지 않게 난수 차례를 지킨다
+        face("home_door_" + DOORS[int(looks.integers(len(DOORS)))], f, float(rng.uniform(-w / 2 + 0.6, w / 2 - 0.6)), -h / 2, z)
         if h > 1.7:
             side = rng.random() < 0.5
             g = Frame(*f.at(0, 0), f.angle + (math.pi / 2 if side else -math.pi / 2))
-            face(WINDOWS[int(rng.integers(len(WINDOWS)))], g, 0.0, -w / 2, z + 0.85)
+            face(WINDOWS[int(looks.integers(len(WINDOWS)))], g, 0.0, -w / 2, z + 0.85)
     else:
         u = rng.uniform(-w / 2 + 0.5, w / 2 - 0.5)
         block("wood", f, u, -h / 2, 0.8, 0.06, z, z + 1.95, [0.2, 0.3, 0.27])
