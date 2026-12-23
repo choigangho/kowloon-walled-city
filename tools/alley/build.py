@@ -293,7 +293,7 @@ centred = set()  # 원점이 바닥 가운데인 소품. 나머지는 원점이 
 size = {r["이름"]: (float(r["폭_m"]), float(r["깊이_m"]), r["부딪힘"] == "예") for r in csv.DictReader(open("data/props.csv", encoding="utf-8-sig"))}
 size |= {"crate": (0.85, 0.52, True), "planks": (1.1, 0.42, True)}
 tall = {"crate": 1.3, "planks": 1.0}
-for sheet in ("data/props.csv", "data/props_indoor.csv", "data/props_facade.csv"):
+for sheet in ("data/props.csv", "data/props_indoor.csv", "data/props_facade.csv", "data/props_rooms.csv", "data/props_south.csv"):
     for r in csv.DictReader(open(sheet, encoding="utf-8-sig")):
         size.setdefault(r["이름"], (float(r["폭_m"]), float(r["깊이_m"]), r["부딪힘"] == "예"))
         tall[r["이름"]] = float(r["높이_m"])
@@ -301,7 +301,8 @@ for sheet in ("data/props.csv", "data/props_indoor.csv", "data/props_facade.csv"
             usual[r["이름"]] = float(r["놓는 높이_m"])
         if r["붙는 곳"] == "바닥" and float(r.get("벽에서 나온 길이_m", 0)) < 0.8 * float(r["깊이_m"]):
             centred.add(r["이름"])
-placed, solids = [], []
+placed = []
+solids = [("우물", p[0][1], Polygon(p)) for p in json.load(open("data/shrine.json"))["막는_곳"] if Polygon(p).intersects(region)]  # tools/yamen/shrine.py가 만드는 우물. 길이 비켜 간다
 kept = []  # data/places에서 직접 정한 자리: (벽, 시작, 끝, 아래, 위). 규칙으로 놓는 물건은 비켜 간다
 BY_HAND = MAIN  # 첫 구역에서 손으로 놓는 동안은 길을 막는지 따지지 않는다(자리를 직접 확인했다)
 

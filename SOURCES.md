@@ -49,6 +49,10 @@
 | 안쪽 건물 높이 | 정사 항공사진 DOP1000과 DOP5000(둘 다 1982년 10월). Lands Department, HKSAR Government, via DATA.GOV.HK | 출처 표기 |
 | 社公街 사당과 우물의 옛 모양 | 1:600 측량도 137-NE-3(1922년), 180-NW-1(1961년 5월, 1974년 4월판). Lands Department, HKSAR Government, via DATA.GOV.HK | 출처 표기 |
 | 우물 자리와 공동 수도, 福德廟, 건물 이름 | 你早, [重繪九龍城寨的地圖](https://lichokiu.blogspot.com/2005/09/blog-post_112754459002873396.html) (2005) | 글만 참고함 |
+| 남쪽 골목: 大井街 10번 이발소, 龍津路 58번 생선살 공장과 호스, 西城路 12번 사탕 공장 | [City of Darkness, The People](https://cityofdarkness.co.uk/category/the_people) | 글만 참고함(요약으로 읽음) |
+| 남쪽 골목: 大井街의 나무 자 공장 | [Industrial History of Hong Kong](https://industrialhistoryhk.org/kowloon-walled-city-2) | 글만 참고함(요약으로 읽음) |
+| 남쪽 골목: 大井街 12번 식료품점, 목재 공장, 플라스틱 회사, 머리 위 수도관 | 위의 你早(2005) | 글만 참고함(요약으로 읽음) |
+| 남쪽 골목: 직물 공장 자리 | 1:600 측량도 180-NW-1(1961년 5월). Lands Department, HKSAR Government, via DATA.GOV.HK | 출처 표기 |
 | 天后廟의 기와지붕과 철망, 福德廟, 같이 쓰는 계단 | Jefferson Duan, [Hak Nam](https://www.hak-nam.city/) (2021). City of Darkness Revisited를 옮긴 글 | 글만 참고함 |
 | 天后廟를 지은 해 | [TOFU: kowloon wall city](http://tofu-magazine.net/newVersion/pages/KWC.html) | 글만 참고함 |
 | 계단실과 골목의 모습 | M+ 소장 사진 2017.411(Ian Lambot), 2018.3(Greg Girard), 2018.216·2018.217(宮本隆司)의 사진 설명 | 저작권 있음. 설명 글만 참고함 |
