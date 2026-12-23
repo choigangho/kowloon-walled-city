@@ -458,7 +458,8 @@ gutter = lambda o: (lambda t: (lambda p, q: (p.x + (q.y - p.y) / max(p.distance(
 goods = ["bin_broom", "rubbish_heap", "carton_stack", "sack_stack", "crates_basins", "bicycle", "plant_pot", "tub_blue", "barrel_red", "basket_pile", "cartons_folded", "bin_steel", "bags_pile"]
 built = unary_union(fronts)
 parked = [rotate(box(x - 2.9, y - 1.2, x + 2.9, y + 1.2), turned, (x, y)) for x, y, turned, _ in conf["차_자리"]]  # tools/vehicles가 차를 세울 자리
-clear = unary_union([kerb_way.buffer(0.36), keep, *parked])
+east_way = LineString([kerb_way.interpolate(kerb_way.length), (197.5, 279.3), (204.5, 277.3), (216, 268), (228.5, 258.2), (233.6, 253.0), (236.0, 248.3), (238.6, 240), (242, 229), (249.4, 216.8), (259.6, 195.2), (266.2, 183.2), (269.6, 176.8)])  # 동쪽 길을 걷는 선
+clear = unary_union([kerb_way.buffer(0.36), east_way.buffer(0.4), keep, *parked])
 spots = []
 
 
@@ -720,8 +721,7 @@ lid(shelf, base + 4.4)
 # --- 걷는 길 --------------------------------------------------------------------
 line3 = lambda q, low=0.0: [[round(x, 3), round(y, 3), round(g(x, y) - low, 3)] for x, y in q.segmentize(1.0).coords]
 walk = [line3(kerb_way.simplify(0.02))]
-start = kerb_way.interpolate(kerb_way.length)
-walk.append(line3(LineString([start, (197.5, 279.3), (204.5, 277.3), (216, 268), (228.5, 258.2), (233.6, 253.0), (236.0, 248.3), (238.6, 240), (242, 229), (249.4, 216.8), (259.6, 195.2), (266.2, 183.2), (269.6, 176.8)])))
+walk.append(line3(east_way))
 walk.append(line3(garden_path))
 step = [tuple(np.array([235.05, 235.15]) - axis * k) for k in (4.2, 2.3)]
 walk.append(line3(LineString([(238.6, 240), (239.2, 232.0), step[0], step[1]])))
