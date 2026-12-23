@@ -14,6 +14,7 @@ import zlib
 import numpy as np
 import shapely
 from shapely import wkt
+from shapely.affinity import rotate
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import substring, unary_union
 from shapely.strtree import STRtree
@@ -191,9 +192,10 @@ def awning(face, s0, s1, out, z):
 hung = {"h": {}, "v": {}, **{k: {} for k in TRADE}}
 
 
-def fresh(key, trades, at):
+def fresh(key, trades, at, fits=lambda i: True):
     """그 업종의 간판 그림이나 가게 차림 가운데 같은 것이 가장 멀리 있는 것"""
     pool = list(range(len(TRADE[key][1]))) if key in TRADE else [i for i, k in enumerate(RECT["업종" if key == "h" else "세로업종"]) if trades is None or k in trades]
+    pool = [i for i in pool if fits(i)] or pool
     gap = [min((float(np.hypot(at[0] - q[0], at[1] - q[1])) for q in hung[key].get(i, [])), default=999.0) + rng.random() for i in pool]
     i = pool[int(np.argmax(gap))]
     hung[key].setdefault(i, []).append(at[:2])
@@ -244,7 +246,9 @@ def shop(face, s0, s1, deep, busy=1.0):
         if opened:
             panel("render", face, s0 + side, s1 - side, 0.012, 0.03, z, z + 2.5, (0.5, 0.52, 0.5), True)
             quad("floor_brick", [tuple(spot(face, s, o, z + 0.015)) for s, o in ((s0 + side, 0), (s1 - side, 0), (s1 - side, deep), (s0 + side, deep))], [(0, 0), (w, 0), (w, deep), (0, deep)], (0.8, 0.75, 0.7), True, (0, 0, 1))
-            inside, ahead = TRADE[room][1][fresh(room, None, spot(face, mid, 0))]
+            sets = TRADE[room][1]
+            roomy = lambda i: all(WIDE[q] < gw - 0.03 for q in sets[i][0][:1]) and WIDE[sets[i][1][0]] < gw - 0.5 and DEEP[sets[i][1][0]] + DEEP[sets[i][0][0]] + 0.06 < deep
+            inside, ahead = sets[fresh(room, None, spot(face, mid, 0), roomy)]
             free, at, back = gw - 0.02, s0 + side + 0.01, 0.0  # 안쪽 벽을 왼쪽부터 채운다
             for ware in inside + inside[:1] * (len(inside) > 1):
                 if WIDE[ware] > free or DEEP[ware] > deep - 0.1:
@@ -391,7 +395,8 @@ for x, y in filter(lambda p: ours(p), conf["소화전"]):
 gutter = lambda o: (lambda t: (lambda p, q: (p.x + (q.y - p.y) / max(p.distance(q), 0.01) * o, p.y - (q.x - p.x) / max(p.distance(q), 0.01) * o))(main_road.interpolate(t), main_road.interpolate(t + 0.3)))
 goods = ["bin_broom", "rubbish_heap", "carton_stack", "sack_stack", "crates_basins", "bicycle", "plant_pot", "tub_blue", "barrel_red", "basket_pile", "cartons_folded", "bin_steel", "bags_pile"]
 built = unary_union(fronts)
-clear = unary_union([kerb_way.buffer(0.36), keep])
+parked = [rotate(box(x - 2.9, y - 1.2, x + 2.9, y + 1.2), turned, (x, y)) for x, y, turned, _ in conf["차_자리"]]  # tools/vehicles가 차를 세울 자리
+clear = unary_union([kerb_way.buffer(0.36), keep, *parked])
 spots = []
 
 
