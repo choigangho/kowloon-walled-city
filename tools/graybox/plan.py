@@ -1,16 +1,21 @@
 """data/zone.json 과 data/city.json 으로 회색 상자 모형을 만든다. 층수, 계단 자리, 연결 층은 모두 추정이다.
 높이는 해발(m)이다. 땅은 1961년 표고점을 이어 만들고, 구역 건물의 바닥은 층 높이 간격의 같은 눈금(Z0+층*H)에 맞춘다.
 결과: game/data/{walls,slabs,stairs,bridges,context,collide}.bin (삼각형 float32), route.json(검사용 길)"""
-import json,math,heapq,sys
+import json,math,heapq,sys,time
+from multiprocessing import get_context
 import numpy as np, shapely
 from shapely.geometry import Polygon,LineString,Point,box
 from shapely.ops import unary_union
 from shapely import affinity
 H=2.7; T=.2; SL,SW,LA,LB=3.0,1.7,.75,.7      # 층 높이, 바닥 두께, 계단실 길이·폭, 층계참
 from zone import buildings,city,dropped,special
+from shaft import fit
 P={b['id']:Polygon(b['poly']).buffer(0) for b in buildings()}
 DOT={k.split(':')[1]:v for k,v in json.load(open('data/stair_dots.json')).items() if k.split(':')[1] in P}
-DOT|={r['id']:r['계단'] for r in json.load(open('data/promote.json'))['건물']}
+MORE=json.load(open('data/promote.json'))['건물']; DOT|={r['id']:r['계단'] for r in MORE if '계단' in r}
+WIDE={r['id']:r.get('폭',SW) for r in MORE}; wide=lambda k:WIDE.get(k,SW)      # 계단실 폭. 좁은 건물은 한쪽 약 0.6m(TU Delft 2024 그림 7)
+AUTO={r['id'] for r in MORE if r.get('자동')}
+SHARE={r['id']:r['함께'] for r in MORE if '함께' in r}      # 계단실이 들어가지 않아 옆 건물 계단을 같이 쓰는 건물
 DOT['B24']=DOT.pop('B22')   # B22는 계단실이 안 들어가서 같은 건물(益興二期)로 보이는 B24에 둔다
 # 자세히 만들지 않은 나머지 성채 건물(data/city.json). 구역 건물과 겹치는 부분은 뺀다
 CITY=city(); _zone=unary_union(list(P.values())); _near=_zone.buffer(.15,join_style='mitre'); CTX=[]; CI=[]
@@ -34,37 +39,31 @@ def top_of(i,b,q):     # 옥상 해발: 사진에서 잰 층수가 있으면 그
 SITE,YARD=special()     # 옛 관아와 학교 터는 tools/yamen 이 따로 만든다. 길 찾기에서는 막힌 곳으로 둔다
 CT=[top_of(i,b,q) for (i,b),q in zip(CI,CTX)]
 allb=unary_union(list(P.values())+CTX+[YARD.buffer(.15,join_style='mitre')])
-def shaft(k):
-    p=P[k]; q=p.buffer(-.15); d=Point(DOT[k]); c=list(p.minimum_rotated_rectangle.exterior.coords); a0=math.degrees(math.atan2(c[1][1]-c[0][1],c[1][0]-c[0][0])); best=None
-    x0,y0,x1,y1=p.bounds
-    for a in(a0,a0+90,a0+180,a0+270):
-        for x in np.arange(x0,x1,.3):
-            for y in np.arange(y0,y1,.3):
-                cost=d.distance(Point(x,y))
-                if best and cost>=best[0]: continue
-                r=affinity.translate(affinity.rotate(box(-SL/2,-SW/2,SL/2,SW/2),a,origin=(0,0)),x,y)
-                if not q.contains(r): continue
-                e=np.array([math.cos(math.radians(a)),math.sin(math.radians(a))]); s=np.array([x,y])-e*(SL/2+.55)
-                if not q.contains(Point(s).buffer(.5)): continue
-                best=(cost,a,x,y,s)
-    return best
+def fork(f,keys):      # 건물끼리는 서로 영향을 주지 않으므로 나눠 계산한다
+    global WORK; WORK=f
+    with get_context('fork').Pool(4) as pool: return pool.map(call,keys,chunksize=4)
+def call(k): return WORK(k)
 SH={}
-for k in DOT:
-    b=shaft(k)
+for k,b in zip(DOT,fork(lambda k:fit(P[k],DOT[k],wide(k),k in AUTO),list(DOT))):
     if b is None: print('계단실 못 넣음',k); continue
     SH[k]=b
 def loc(k,u,v):   # 계단실 안 좌표(u: 앞→뒤 0..SL, v: 왼쪽 음수)
     _,a,x,y,_s=SH[k]; r=math.radians(a); u-=SL/2; return (x+u*math.cos(r)-v*math.sin(r),y+u*math.sin(r)+v*math.cos(r))
 quad=lambda k,u0,u1,v0,v1:Polygon([loc(k,u0,v0),loc(k,u1,v0),loc(k,u1,v1),loc(k,u0,v1)])
-SR={k:quad(k,0,SL,-SW/2,SW/2) for k in SH}
-LD={k:quad(k,-1.12,.05,-SW/2,SW/2).intersection(P[k].buffer(-.12,join_style='mitre')).union(Point(SH[k][4]).buffer(.5,4)) if not P[k].buffer(-.12).contains(quad(k,-1.12,.05,-SW/2,SW/2)) else quad(k,-1.12,.05,-SW/2,SW/2) for k in SH}   # 층마다 문이 모이는 층계참
+SR={k:quad(k,0,SL,-wide(k)/2,wide(k)/2) for k in SH}
+LD={k:quad(k,-1.12,.05,-wide(k)/2,wide(k)/2).intersection(P[k].buffer(-.12,join_style='mitre')).union(Point(SH[k][4]).buffer(.5,4)) if not P[k].buffer(-.12).contains(quad(k,-1.12,.05,-wide(k)/2,wide(k)/2)) else quad(k,-1.12,.05,-wide(k)/2,wide(k)/2) for k in SH}   # 층마다 문이 모이는 층계참
 # 길 찾기 격자
 G=.25; X0,Y0=14.,58.; n=int(268/G); gx=X0+(np.arange(n)+.5)*G; gy=Y0+(np.arange(n)+.5)*G; XX,YY=np.meshgrid(gx,gy)
 pts=shapely.points(XX,YY); inner=unary_union([p.buffer(-.75) for p in P.values()]); wall=unary_union(list(P.values()))
-inn=shapely.contains(inner,pts); inw=shapely.contains(wall,pts); clear=shapely.distance(allb,pts)
-sh_obs=shapely.distance(unary_union(list(SR.values())),pts)<.5; ctx=shapely.distance(unary_union(CTX),pts)<.6
-def path(s,goal,ground=False):
-    cost=np.where(inn,1.,np.where(inw,5.,4.)); bad=sh_obs|ctx
+inn=shapely.contains(inner,pts); inw=shapely.contains(wall,pts); 
+def dist(gs):     # 가장 가까운 도형까지의 거리
+    gs=[g for q in gs for g in getattr(q,'geoms',[q])]; f=pts.ravel(); (i,_),d=shapely.STRtree(gs).query_nearest(f,all_matches=False,return_distance=True); o=np.zeros(f.size); o[i]=d; return o.reshape(pts.shape)
+clear=dist([allb])
+sh_obs=dist(SR.values())<.5; ctx=dist(CTX)<.6
+GRID=pts
+def path(s,goal,ground=False,only=None):
+    only is None or shapely.prepare(only)
+    cost=np.where(inn,1.,np.where(inw,5.,4.)); bad=sh_obs|ctx if only is None else sh_obs|~shapely.contains(only,GRID)      # only: 이 안으로만 지나간다
     if ground: cost=np.where(inn,1.,np.where(inw,5.,.5))
     ij=lambda p:(int((p[1]-Y0)/G),int((p[0]-X0)/G)); a=ij(s); t=None if goal is None else ij(goal)
     D={a:0.}; pr={}; hq=[(0.,a)]
@@ -85,21 +84,40 @@ def path(s,goal,ground=False):
                 nd=d+math.hypot(di,dj)*cost[e]
                 if nd<D.get(e,1e9): D[e]=nd; pr[e]=c; heapq.heappush(hq,(nd,e))
 # --- 층 눈금: 구역 건물은 모두 Z0+층*H 에 바닥을 둔다. 맨 아래층만 높이를 2.2~3.2m로 바꿔 골목 높이에 맞추고, 남는 차이(최대 약 0.9m)는 문 안쪽 경사로로 잇는다 ---
-GP={k:path(SH[k][4],None,True) for k in SH}
+GP=dict(zip(SH,fork(lambda k:path(SH[k][4],None,True),list(SH))))
 HOMES=[]     # 들어갈 수 있는 집: 층계참이나 복도 벽에 문을 내고 2.8 x 4m 안팎의 방을 판다
 def rectangle(a,d,n,u0,u1,v0,v1): return Polygon([(a[0]+d[0]*u+n[0]*v,a[1]+d[1]*u+n[1]*v) for u,v in((u0,v0),(u1,v0),(u1,v1),(u0,v1))])
 def homes():
-    for k in SH:
-        body=P[k].buffer(-.15,join_style='mitre'); memo={}
+    for k,(rooms,doors) in zip(HOUSED,fork(homes_of,HOUSED)): HOMES.extend(rooms); void[k]+=doors
+def flats(found,space,floor,busy,pipes,skin):     # 네모난 방이 안 들어가고 남은 자리. 실측 평면(TU Delft 2024 그림 7)처럼 계단을 뺀 한 층이 집 하나다
+    for g in sorted(polys(space),key=lambda g:-g.area):
+        for r in polys(g.buffer(-.5,join_style='mitre').buffer(.5,join_style='mitre').intersection(g).simplify(.01)):
+            if r.area<4.2 or r.interiors: continue
+            best=None
+            for p in polys(floor.buffer(.01,join_style='mitre').buffer(-.01,join_style='mitre').simplify(.02)):
+                c=list(shapely.geometry.polygon.orient(p,1).exterior.coords)
+                for a,b in zip(c,c[1:]):
+                    L=math.dist(a,b)
+                    if L<.9: continue
+                    d=((b[0]-a[0])/L,(b[1]-a[1])/L); n=(d[1],-d[0])
+                    if r.distance(LineString([a,b]))>.25: continue
+                    for s in np.arange(.45,L-.44,.1):
+                        mid=Point(a[0]+d[0]*s,a[1]+d[1]*s); door=rectangle(a,d,n,s-.42,s+.42,-.03,skin)
+                        if not r.contains(rectangle(a,d,n,s-.42,s+.42,skin+.04,.75)) or busy.intersection(rectangle(a,d,n,s-.42,s+.42,.03,.12)).area>1e-3 or any(q.distance(mid)<.7 for q in pipes): continue
+                        reach=-abs(s-L/2)
+                        if best is None or reach>best[0]: best=(reach,a,d,n,s,None,0,0,r,door)
+            if best: found.append(best)
+def homes_of(k):
+        found,holes=[],[]; body=P[k].buffer(-.15,join_style='mitre'); memo={}; own=k in SH; w2=wide(k)/2
         for l in range(B0[k],TI[k]):
             z,top=BZ(k,l),FL(l+1)-T
-            if top-z<2.2 or P[k].area<25: continue
-            core=unary_union([LD[k],quad(k,0,LA,-SW/2,SW/2)]); hall=[a.intersection(P[k]) for lv,a,_ in HALL if lv==l]
-            busy=unary_union([q for q,a,b in void[k] if a<top+.12 and b>z-.12]); free=body.difference(busy.buffer(.12,join_style='mitre')); key=(round(free.area,2),bool(hall))
+            if top-z<2.2: continue
+            core=unary_union([LD[k],quad(k,0,LA,-w2,w2)]) if own else Polygon(); hall=[a.intersection(P[k]) for lv,a,_ in HALL if lv==l] if own else [a for lv,a in GUEST[k] if lv==l]
+            busy=unary_union([q for q,a,b in void[k] if a<top+.12 and b>z-.12]); free=body.difference(busy.buffer(.12,join_style='mitre')); key=(round(free.area,2),sum(h.area for h in hall)>.01); loose=k in AUTO and P[k].area<45
             if key not in memo:
-                memo[key]=[]; pipes=[Point(loc(k,.6,v*SW/2)) for v in(-1,1)]; floor=unary_union([core,*hall]); space=free
-                for limit,zone in((2,core),(5,floor)):
-                    while len(memo[key])<limit:
+                memo[key]=[]; pipes=[Point(loc(k,.6,v*w2)) for v in(-1,1)] if own else []; floor=unary_union([core,*hall]); space=free
+                for limit,zone in((2,core),(max(5,min(9,int(P[k].area/16))),floor)):
+                    while len(memo[key])<limit and not loose:
                         best=None
                         for g in polys(space):
                             if g.area<6: space=space.difference(g.buffer(.01))
@@ -120,11 +138,16 @@ def homes():
                                                 if space.contains(r): best=(w*dp,a,d,n,s,t,w,dp,r,door); break
                         if not best: break
                         memo[key].append(best); space=space.difference(best[8].buffer(.1,join_style='mitre')).difference(best[9].buffer(.1))
+                if k in AUTO: flats(memo[key],space,floor,busy,pipes,.15 if own else .19)
             for _,a,d,n,s,t,w,dp,r,door in memo[key]:
+                if t is None:        # 남은 자리를 통째로 쓰는 집
+                    us=[(c[0]-a[0])*d[0]+(c[1]-a[1])*d[1] for c in r.exterior.coords]; vs=[(c[0]-a[0])*n[0]+(c[1]-a[1])*n[1] for c in r.exterior.coords]; u0=min(us)
+                    holes+=[(r,z,top),(door,z,z+2.02)]; found.append({'house':k,'level':l,'z':z,'high':top,'room':r,'origin':(a[0]+d[0]*u0+n[0]*.12,a[1]+d[1]*u0+n[1]*.12),'d':d,'n':n,'w':max(us)-u0,'depth':max(vs)-.12,'door':s-u0,'nook':-1,'free':True}); continue
                 o=(a[0]+d[0]*(s-t)+n[0]*.12,a[1]+d[1]*(s-t)+n[1]*.12); room=r; nook=dp>=4 and w>=2.4        # 안쪽 구석에 변소 칸막이(TU Delft 그림 7)
                 side=1 if t<w/2 else 0       # 문에서 먼 쪽
                 if nook: x=(w-1.06,w) if side else (0,1.06); room=room.difference(rectangle(o,d,n,*x,dp-1.13,dp-1.05)); xs=(w-1.06,w-.98) if side else (.98,1.06); room=room.difference(rectangle(o,d,n,*xs,dp-1.13,dp-.65))
-                void[k].append((room,z,top)); void[k].append((door,z,z+2.02)); HOMES.append({'house':k,'level':l,'z':z,'high':top,'room':room,'origin':o,'d':d,'n':n,'w':w,'depth':dp,'door':t,'nook':side if nook else -1})
+                holes+=[(room,z,top),(door,z,z+2.02)]; found.append({'house':k,'level':l,'z':z,'high':top,'room':room,'origin':o,'d':d,'n':n,'w':w,'depth':dp,'door':t,'nook':side if nook else -1})
+        return found,holes
 wallz=unary_union([p.buffer(-.05) for p in P.values()])
 def door(k):           # 계단실에서 골목으로 완전히 나오는 지점까지의 길이
     L=LineString(GP[k]); s=np.arange(0,L.length,.1); i=[j for j,t in enumerate(s) if wallz.contains(L.interpolate(t))]; return L,min(L.length,s[max(i)]+.15 if i else .3)
@@ -138,8 +161,11 @@ BB={k:base(Z0,DG[k] if k in DG else g1(P[k].centroid.coords[0])) for k in P}; B0
 BZ=lambda k,l:BB[k][1] if l==B0[k] else FL(l)      # 건물 k 의 l층 바닥 해발
 # 옥상: 고도 제한 아래로. 위층으로 이어진 묶음은 옥상도 같은 높이로 둔다
 TI={k:int((CAP-Z0)/H)-mix(int(k[1:])) for k in P}
-for r in json.load(open('data/promote.json'))['건물']:     # 사진에서 잰 층수가 있는 건물은 그 높이에 가장 가까운 층까지
+for r in MORE:     # 사진에서 잰 층수가 있는 건물은 그 높이에 가장 가까운 층까지
     if r.get('칸') in PH: TI[r['id']]=round((g1(P[r['id']].centroid.coords[0])+PH[r['칸']]*H-Z0)/H)
+    elif r.get('높이')=='칸' and '칸' in r:       # 겉모습만 있던 때의 높이를 지킨다
+        i,b=next((i,b) for i,b in enumerate(CITY) if b['id']==r['칸']); TI[r['id']]=round((top_of(i,b,P[r['id']])-Z0)/H)
+    TI[r['id']]=max(TI[r['id']],B0[r['id']]+1)
 for g,off in(('B08 B12 B11 B15 B18 B19 B14',1),('B27 B28 B35 B32 B36 B34 B29 B23 B21 B20 B33',2),('B07 B10 B09 B03',1),('B04 B05 B06',0),('B49 B50',0),('B51 B52',1)):
     for k in g.split(): TI[k]=int((CAP-Z0)/H)-off
 N={k:TI[k]-B0[k] for k in P}; LV={}
@@ -157,7 +183,7 @@ def cut(poly,z0,z1):
         if v.area>.01: void[k].append((v,z0,z1))
 from shapely.ops import substring
 for k in SH:           # 땅에서 계단실까지
-    L,e=DR[k]; zf=BB[k][1]; r=DG[k]-zf; s0=min(.65,e*.4); ns=max(1,int(np.ceil((e-s0)/.3))); area=body_door(L)
+    w4=wide(k)/4; L,e=DR[k]; zf=BB[k][1]; r=DG[k]-zf; s0=min(.65,e*.4); ns=max(1,int(np.ceil((e-s0)/.3))); area=body_door(L)
     zat=lambda t:zf+r*min(1,max(0,(t-s0)/(e-s0)))
     over=unary_union([LD[k],SR[k]]).buffer(.13,join_style='mitre')     # 바로 위층의 층계참과 계단 밑. 문 높이로 뚫으면 위층 바닥까지 뚫린다
     cut(area.intersection(substring(L,0,s0).buffer(.56,cap_style='square',join_style='mitre')),zf,FL(B0[k]+1)-T); prof=[(0,zf)]
@@ -172,11 +198,11 @@ for k in SH:           # 땅에서 계단실까지
     ENTER[k]=(area,L,e,pz); end=min(L.length,e+.4); ramps.append((area.intersection(substring(L,0,end).buffer(.58,cap_style='flat',join_style='mitre').union(substring(L,0,.3).buffer(.58,cap_style='square',join_style='mitre'))),L,pz))
     down=[[*L.interpolate(t).coords[0],float(np.interp(t,pz[:,0],pz[:,1]))] for t in ts]; pts=down[::-1]
     for l in range(B0[k],TI[k]):
-        z=BZ(k,l); t=FL(l+1); pts+=[[*loc(k,LA/2,-SW/4),z],[*loc(k,SL-LB/2,-SW/4),(z+t)/2],[*loc(k,SL-LB/2,SW/4),(z+t)/2],[*loc(k,LA/2,SW/4),t]]
+        z=BZ(k,l); t=FL(l+1); pts+=[[*loc(k,LA/2,-w4),z],[*loc(k,SL-LB/2,-w4),(z+t)/2],[*loc(k,SL-LB/2,w4),(z+t)/2],[*loc(k,LA/2,w4),t]]
     pts.append([*map(float,SH[k][4]),FL(TI[k])]); route.append({'id':k,'kind':'stair','pts':pts})
     for l in range(B0[k],TI[k]):
         for q in(SR[k],LD[k]): void[k].append((q,BZ(k,l),FL(l+1)-T))
-    void[k].append((quad(k,LA,SL,-SW/2,SW/2),BB[k][1],FL(TI[k])))
+    void[k].append((quad(k,LA,SL,-2*w4,2*w4),BB[k][1],FL(TI[k])))
 print('입구 머리 위 가장 낮은 곳',[(round(float(h),2),k) for h,k in sorted(head)[:6]])
 for nm,_,bs in LINK:
     lv=LV[nm]; bs=[b for b in bs if b in SH]; done=[bs[0]]; left=bs[1:]
@@ -185,6 +211,35 @@ for nm,_,bs in LINK:
         low=unary_union([P[k] for k in P if TI[k]>=lv]); br=L.buffer(.6,cap_style='flat').union(area.difference(low)).difference(low.buffer(-.02))
         if br.area>.05: bridges.append((lv,br,L))
         route.append({'id':nm,'kind':'link','level':lv,'a':a,'b':b,'pts':[[*c,FL(lv)] for c in L.coords]}); done.append(b); left.remove(b)
+def corridor(k,l,area,L,name,a,b):
+    cut(area,FL(l),FL(l+1)-T); HALL.append((l,area,L)); route.append({'id':f'{name}/{l}','kind':'hall','a':a,'b':b,'pts':[[*c,FL(l)] for c in L.coords]})
+for r in MORE:         # 큰 건물의 안쪽 복도: 층계참에서 가장 길게 뻗는 곧은 길. 자리는 추정
+    k=r['id']
+    if '복도' not in r or k not in SH: continue
+    _,a,x,y,s0=SH[k]; body=P[k].buffer(-.7,join_style='mitre').difference(SR[k].buffer(.68,join_style='mitre')); best=None
+    for t in(0,90,180,270):
+        e=(math.cos(math.radians(a+t)),math.sin(math.radians(a+t))); q=LineString([s0,(s0[0]+e[0]*30,s0[1]+e[1]*30)]).difference(P[k].exterior.buffer(.7)).difference(SR[k].buffer(.6)); g=min(getattr(q,'geoms',[q]),key=lambda g:g.distance(Point(s0)),default=None)
+        if g is None or g.is_empty or g.distance(Point(s0))>.7: continue
+        end=max(g.coords,key=lambda c:math.dist(c,s0)); g=LineString([tuple(map(float,s0)),end]); n=min(g.length,11.)
+        if best is None or n>best[0]+.05: best=(n,LineString([g.coords[0],g.interpolate(n).coords[0]]))
+    if best and best[0]>1.6:
+        for l in range(B0[k]+1,TI[k]): corridor(k,l,body_door(best[1]).intersection(P[k].buffer(-.12)),best[1],'복도'+k,k,'끝')
+seals=[]
+GUEST={}; VIA={}      # 복도 모양, 계단이 있는 건물까지 거쳐 가는 건물
+for k,hosts in SHARE.items():       # 옆 건물 층계참에서 벽을 뚫고 이 건물 벽까지 오는 복도
+    room=next((q for q in(P[k].buffer(-v) for v in(.85,.75,.65,.5)) if not q.is_empty),None); best=None
+    for h in hosts:
+        way=[h] if h in SH else VIA.get(h)
+        if room is None or way is None: continue
+        s0=SH[way[-1]][4]; goal=shapely.ops.nearest_points(room,Point(s0))[0].coords[0]; both=unary_union([P[v] for v in(k,*way)]).buffer(.2,join_style='mitre').buffer(-.2,join_style='mitre'); q=path(s0,goal,only=both.buffer(-.3))
+        if q and (best is None or LineString(q).length<best[1].length): best=(way,LineString(q))
+    if best is None: print('같이 쓸 계단 없음',k,hosts); continue
+    way,L=best; h=way[-1]; VIA[k]=[k,*way]; SHARE[k]=h; area=max(polys(body_door(L).difference(P[k].buffer(-.02))),key=lambda g:g.area); q=L.intersection(area); L=min(getattr(q,'geoms',[q]),key=lambda g:g.distance(Point(L.coords[0])))
+    lo,hi=max(B0[v] for v in(k,*way))+1,min(TI[v] for v in(k,*way)); GUEST[k]=[(l,area) for l in range(lo,hi)]; both=unary_union([P[v] for v in(k,*way)]); gap=area.difference(both)
+    for l in range(lo,hi):
+        corridor(k,l,area,L,f'{h}-{k}',h,k)
+        if gap.area>.001: seals.append((l,L.buffer(.6,cap_style='flat').union(gap).difference(both.buffer(-.02)),L)); bridges.append((l,gap,None))
+HOUSED=[*SH,*(k for k,h in SHARE.items() if isinstance(h,str))]
 # --- 형상 ---
 FACADE={'walls':[],'context':[]}     # 외벽 삼각형마다 건물 번호(0~1), 땅 해발, 옥상 해발
 O={g:[] for g in('walls','roofs','inside','slabs','stairs','bridges','context','ground','collide')}
@@ -220,7 +275,7 @@ def solid(k):          # 건물에서 빈 곳을 뺀 높이별 단면
         v=[q for q,x,y in void[k] if x<b-1e-3 and y>a+1e-3]; u=unary_union(v).buffer(.03,join_style='mitre').buffer(-.02,join_style='mitre') if v else Polygon()
         d=p.difference(u); out.append((a,b,d.buffer(-.02,join_style='mitre').buffer(.02,join_style='mitre') if v else p))
     return out
-SEC={k:solid(k) for k in P}
+SEC=dict(zip(P,fork(solid,list(P))))
 def inner_sides(k,poly,z0,z1):     # 바깥벽은 walls, 안쪽 벽은 방으로 나눠 담는다. 계단 옆벽은 디딤판을 따라 높이를 잰다
     _,ang,cx,cy,_s=SH.get(k,(0,0,0,0,0)); ca,sa=math.cos(math.radians(ang)),math.sin(math.radians(ang)); ring=P[k].exterior
     for p in polys(poly):
@@ -251,14 +306,23 @@ def inner_part(k,poly,z,up,ref):
         for t in shapely.constrained_delaunay_triangles(p).geoms:
             q=[(*c[:2],float(z)) for c in list(shapely.geometry.polygon.orient(t,1).exterior.coords)[:3]]; q=q if up else [q[0],q[2],q[1]]; tri(None,*q); room_tri(k,ref,q)
 look=lambda name,ring,top:(sum((i+3)*ord(c)*37 for i,c in enumerate(name))%997/997,float(gr([c[:2] for c in ring]).max()),float(top))
-for k,sec in SEC.items():
-    LOOK=look(k,P[k].exterior.coords,FL(TI[k]))
+def emit(f,keys):       # 건물마다 만든 면을 차례로 모은다
+    def one(k):
+        for v in(*O.values(),*FACADE.values()): v.clear()
+        ROOM.clear(); f(k); return {g:np.array(v,'<f4') for g,v in O.items() if v},{g:np.array(v,'<f4') for g,v in FACADE.items() if v},{g:np.array(v,'<f4') for g,v in ROOM.items()}
+    for o,fa,ro in fork(one,keys):
+        for g,v in o.items(): O[g].extend(v)
+        for g,v in fa.items(): FACADE[g].extend(v)
+        for g,v in ro.items(): ROOM.setdefault(g,[]).extend(v)
+def shell(k):
+    global LOOK; sec=SEC[k]; LOOK=look(k,P[k].exterior.coords,FL(TI[k]))
     for i,(a,b,q) in enumerate(sec):
         inner_sides(k,q,a,b); up=sec[i+1][2] if i+1<len(sec) else Polygon(); dn=sec[i-1][2] if i else Polygon()
         if i+1<len(sec): inner_cap(k,q.difference(up),b,1,b+.3)
         else: cap('slabs',q,b,1)
         if i: inner_cap(k,q.difference(dn),a,0,a-.3)
         else: cap('slabs',q,a,0)
+emit(shell,list(P))
 RG=Polygon(); ramp_of={id(v[1]):k for k,v in ENTER.items()}
 for rg,L,pz in ramps:  # 문에서 계단실까지의 바닥: 길을 따라 높이가 이어지는 면
     rg=rg.difference(RG); RG=RG.union(rg); x0,y0,x1,y1=rg.bounds; zf=lambda q:np.interp([L.project(Point(v[:2])) for v in q],pz[:,0],pz[:,1])
@@ -274,8 +338,8 @@ for lv,ks in roofs.items():       # 난간: 높이가 같은 옥상끼리는 트
     prism('roofs',u.difference(hi).difference(unary_union([P[k] for k in ks]).buffer(-.02)).buffer(-.005),FL(lv)-T,FL(lv))       # 맞붙은 건물 사이의 틈을 메운다
     for k in ks:
         if k in SH:       # 계단실 출입구: 올라온 쪽만 열린 작은 집
-            prism('roofs',quad(k,LA-.1,SL+.1,-SW/2-.1,SW/2+.1).difference(quad(k,LA,SL,-SW/2,SW/2)).difference(quad(k,LA-.2,LA,.0,SW/2)),FL(lv),FL(lv)+2.25)
-            prism('roofs',quad(k,LA-.35,SL+.2,-SW/2-.2,SW/2+.2),FL(lv)+2.25,FL(lv)+2.37); prism('roofs',quad(k,LA,SL-LB,-.04,.04),FL(lv)-T,FL(lv)+1.0)
+            prism('roofs',quad(k,LA-.1,SL+.1,-wide(k)/2-.1,wide(k)/2+.1).difference(quad(k,LA,SL,-wide(k)/2,wide(k)/2)).difference(quad(k,LA-.2,LA,.0,wide(k)/2)),FL(lv),FL(lv)+2.25)
+            prism('roofs',quad(k,LA-.35,SL+.2,-wide(k)/2-.2,wide(k)/2+.2),FL(lv)+2.25,FL(lv)+2.37); prism('roofs',quad(k,LA,SL-LB,-.04,.04),FL(lv)-T,FL(lv)+1.0)
 def room_prism(k,poly,z0,z1,ref,col=True):   # 계단의 한 덩어리. 높이가 크게 음수면 칠하지 않은 시멘트라는 표시
     for up,z in((1,z1),(0,z0)):
         for p in polys(poly):
@@ -284,7 +348,8 @@ def room_prism(k,poly,z0,z1,ref,col=True):   # 계단의 한 덩어리. 높이�
     q=list(shapely.geometry.polygon.orient(poly,1).exterior.coords)
     for a,b in zip(q,q[1:]):
         for t in(((*a,z0),(*b,z0),(*b,z1)),((*a,z0),(*b,z1),(*a,z1))): room_tri(k,ref,t,(99,)*3); tri(None,*t) if col else None
-for k in SH:
+def steps(k):
+    SW=wide(k)
     for l in range(B0[k],TI[k]):
         z=BZ(k,l); h=FL(l+1)-z; ref=z+.3
         for v0,v1,u0,u1,za,zb in((-SW/2,-.04,LA,SL-LB,z,z+h/2),(.04,SW/2,SL-LB,LA,z+h/2,z+h)):
@@ -302,7 +367,11 @@ for k in SH:
         for u,o in((LA,0),(SL-LB,H/2)):
             a,b=loc(k,u,-.04),loc(k,u,.04); a,b=(b,a) if u==LA else (a,b)
             for t in(((*a,z),(*b,z),(*b,hi)),((*a,z),(*b,hi),(*a,hi))): room_tri(k,ref,t,(o,)*3); tri(None,*t)
+emit(steps,list(SH))
+for lv,b,L in seals:      # 맞붙은 두 건물 사이의 틈을 바닥, 옆, 천장까지 막는다
+    z,up=FL(lv),FL(lv+1)-T; prism('bridges',b,z-T,z); prism('bridges',b,up,up+T); prism('bridges',b.difference(L.buffer(.5,cap_style='flat')).difference(L.buffer(.49)),z,up)
 for lv,b,L in bridges:
+    if L is None: continue
     z=FL(lv); prism('bridges',b,z-T,z); side=b.difference(L.buffer(.5,cap_style='flat')).difference(L.buffer(.49)); prism('bridges',side,z,z+1.0)
 # 측량도에 덮인 통로로 표시된 네 곳: 1층 위를 막는다
 city=unary_union(list(P.values())+CTX)
@@ -337,7 +406,7 @@ O.pop('stairs'); O.pop('inside'); flat=[]; index=[]
 for (k,l,u),v in sorted(ROOM.items()): index.append({'id':k,'level':l,'home':u,'start':len(flat)//4,'count':len(v)//4}); flat+=v
 np.array(flat,'<f4').tofile('game/data/inside.bin'); json.dump(index,open('game/data/inside.json','w'))
 import os; os.makedirs('tools/graybox/work',exist_ok=True)      # 물건을 놓을 때 쓰는 방 모양(tools/interior/build.py)
-json.dump({'homes':[{**h,'room':wkt(h['room'])} for h in HOMES],'roofs':ROOFS,'others':[{'id':b['id'],'z':float(z),'ground':g1(q.centroid.coords[0]),'poly':wkt(q)} for (_,b),q,z in zip(CI,CTX,CT) if b['id'] not in SITE],'H':H,'T':T,'SL':SL,'SW':SW,'LA':LA,'LB':LB,'Z0':Z0,'houses':{k:{'shape':wkt(P[k]),'first':B0[k],'top':TI[k],'floor':BB[k][1],**({'at':[float(v) for v in SH[k][1:4]],'landing':wkt(LD[k]),'shaft':wkt(SR[k]),'enter':{'area':wkt(ENTER[k][0]),'line':wkt(ENTER[k][1]),'door':float(ENTER[k][2]),'z':ENTER[k][3].tolist()}} if k in SH else {})} for k in P},
+json.dump({'homes':[{**h,'room':wkt(h['room'])} for h in HOMES],'roofs':ROOFS,'others':[{'id':b['id'],'z':float(z),'ground':g1(q.centroid.coords[0]),'poly':wkt(q)} for (_,b),q,z in zip(CI,CTX,CT) if b['id'] not in SITE],'H':H,'T':T,'SL':SL,'SW':SW,'LA':LA,'LB':LB,'Z0':Z0,'houses':{k:{'shape':wkt(P[k]),'first':B0[k],'top':TI[k],'floor':BB[k][1],**({'at':[float(v) for v in SH[k][1:4]],'wide':wide(k),'landing':wkt(LD[k]),'shaft':wkt(SR[k]),'enter':{'area':wkt(ENTER[k][0]),'line':wkt(ENTER[k][1]),'door':float(ENTER[k][2]),'z':ENTER[k][3].tolist()}} if k in SH else {})} for k in P},
  'halls':[{'level':lv,'area':wkt(a),'line':wkt(L)} for lv,a,L in HALL],'bridges':[{'level':lv,'area':wkt(b)} for lv,b,_ in bridges]},open('tools/graybox/work/rooms.json','w'))
 for g,v in FACADE.items(): np.array(v,'<f4').tofile(f'game/data/{g}_look.bin')
 for g,v in O.items(): np.array(v,'<f4').tofile(f'game/data/{g}.bin')
