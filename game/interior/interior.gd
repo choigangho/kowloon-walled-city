@@ -27,14 +27,18 @@ func _ready() -> void:
 		if item.prop == "lamp_bulb":  # 전구에 붙은 소켓이 천장에 둥근 그림자를 크게 만들지 않게
 			for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var cables := []
 	for i in data.cables.size():
 		var c: Array = data.cables[i]
-		PropKit.cables(self, _v(c[0]), _v(c[1]), int(c[2]), c[3], c[4], i + 1)
+		cables.append_array(PropKit.cable_strands(_v(c[0]), _v(c[1]), int(c[2]), c[3], c[4], i + 1))
+	PropKit.bundle(self, cables, 0.75)
+	var hoses := []
 	for h: Array in data.hoses:
 		var points := PackedVector3Array()
 		for p: Array in h[0]:
 			points.append(_v(p))
-		PropKit.hose(self, points, h[1], Color(h[2][0], h[2][1], h[2][2]))
+		hoses.append(PropKit.hose_strand(points, h[1], Color(h[2][0], h[2][1], h[2][2])))
+	PropKit.bundle(self, hoses, 0.4)
 	for lamp: OmniLight3D in find_children("*", "OmniLight3D", true, false):
 		lamp.omni_range = minf(lamp.omni_range, 4.0 if lamp.light_cull_mask & 1 == 0 else 5.0)
 		lamp.distance_fade_enabled = true

@@ -52,10 +52,19 @@ static func place(parent: Node3D, prop: String, at: Vector3, yaw := 0.0) -> Node
 
 ## 두 점 사이의 전선 다발. 굵기와 처짐을 조금씩 다르게 해 한 메시로 만든다.
 static func cables(parent: Node3D, from: Vector3, to: Vector3, count: int, spread := 0.12, sag := 0.25, seed_value := 1) -> MeshInstance3D:
+	return _finish(parent, cable_strands(from, to, count, spread, sag, seed_value), 0.75)
+
+
+## 천장에 매단 물 호스나 관. points를 부드럽게 잇는다.
+static func hose(parent: Node3D, points: PackedVector3Array, radius := 0.012, color := Color(0.20, 0.23, 0.20)) -> MeshInstance3D:
+	return _finish(parent, [hose_strand(points, radius, color)], 0.4)
+
+
+## 가닥은 [점, 굵기, 면 수, 색]이다.
+static func cable_strands(from: Vector3, to: Vector3, count: int, spread: float, sag: float, seed_value: int) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var out := []
 	for i in count:
 		var a := from + _scatter(rng, spread)
 		var b := to + _scatter(rng, spread)
@@ -66,22 +75,31 @@ static func cables(parent: Node3D, from: Vector3, to: Vector3, count: int, sprea
 			var t := k / 12.0
 			points.append(a.lerp(b, t) + Vector3.DOWN * drop * 4.0 * t * (1.0 - t) + wander * sin(t * TAU * 1.5))
 		var tone := rng.randf_range(0.01, 0.035) if rng.randf() < 0.9 else rng.randf_range(0.08, 0.2)
-		_sweep(tool, points, rng.randf_range(0.004, 0.013), 6, Color(tone, tone, tone * 1.05))
-	return _finish(parent, tool, 0.75)
+		out.append([points, rng.randf_range(0.004, 0.013), 6, Color(tone, tone, tone * 1.05)])
+	return out
 
 
-## 천장에 매단 물 호스나 관. points를 부드럽게 잇는다.
-static func hose(parent: Node3D, points: PackedVector3Array, radius := 0.012, color := Color(0.20, 0.23, 0.20)) -> MeshInstance3D:
+static func hose_strand(points: PackedVector3Array, radius: float, color: Color) -> Array:
 	var curve := Curve3D.new()
 	for i in points.size():
 		var before := points[maxi(i - 1, 0)]
 		var after := points[mini(i + 1, points.size() - 1)]
 		var pull := (after - before) / 6.0
 		curve.add_point(points[i], -pull, pull)
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_sweep(tool, curve.tessellate(4, 3), radius, 7, color)
-	return _finish(parent, tool, 0.4)
+	return [curve.tessellate(4, 3), radius, 7, color]
+
+
+## 가닥을 2.5m 칸마다 모아 메시 하나로 만든다. 하나마다 따로 만들면 수만 개가 되어 엔진의 그리기 자원 한도를 넘는다.
+static func bundle(parent: Node3D, strands: Array, roughness: float) -> void:
+	var cells := {}
+	for strand: Array in strands:
+		var points: PackedVector3Array = strand[0]
+		var key := Vector3i(((points[0] + points[-1]) / 5.0).floor())
+		if not cells.has(key):
+			cells[key] = []
+		cells[key].append(strand)
+	for key: Vector3i in cells:
+		_finish(parent, cells[key], roughness)
 
 
 static func _scatter(rng: RandomNumberGenerator, size: float) -> Vector3:
@@ -117,7 +135,11 @@ static func _sweep(tool: SurfaceTool, points: PackedVector3Array, radius: float,
 				tool.add_vertex(rings[corner[0]][corner[1]])
 
 
-static func _finish(parent: Node3D, tool: SurfaceTool, roughness: float) -> MeshInstance3D:
+static func _finish(parent: Node3D, strands: Array, roughness: float) -> MeshInstance3D:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for strand: Array in strands:
+		_sweep(tool, strand[0], strand[1], strand[2], strand[3])
 	tool.index()
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
