@@ -23,6 +23,7 @@ func _ready() -> void:
 	add_child(Roof.new())
 	add_child(Facade.new())
 	add_child(Yamen.new())
+	add_child(Vehicles.new())
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var faces := ConcavePolygonShape3D.new()
