@@ -63,6 +63,7 @@
 | 북동쪽 골목: 龍城路의 腸粉 공장과 가게 | The News Lens [98486](https://www.thenewslens.com/article/98486), [98607](https://www.thenewslens.com/article/98607) | 글만 참고함(요약으로 읽음) |
 | 성채 바깥: 도로, 가로등, 소화전, 쉼터, 사당, 임시 건물, 운동장의 자리 | 1:1000 측량도 11-NE-11A(1987년 5월판). Lands Department, HKSAR Government, via DATA.GOV.HK | 출처 표기 |
 | 성채 바깥: 1층 치과와 가게, 간판, 차양, 보도 턱 | Wikimedia Commons WM019, WM039(1991), Gwulo GW44692, GW22835, GW22836(1987) | WM은 CC BY 2.0. Gwulo는 참고만 하고 사진 속 실제 이름과 상표는 쓰지 않음 |
+| 성채 남쪽과 서쪽의 1층: 기둥 줄, 셔터, 천 차양, 함석 울타리, 빨랫줄 | [80年代-城寨外望](https://www.flickr.com/photos/44343967@N00/7243377942) (Forgemind ArchiMedia 게시) | CC BY 2.0. 모양과 차례만 참고 |
 | 거리 조사: 북쪽 간판과 위층 벽, 찻집 실내 | Greg Girard, Walled City, Tung Tau Tsuen Rd(1987), Cafe(1989), [Blue Lotus Gallery](https://bluelotus-gallery.com/greg-girard) | 권리 있음. 참고만 하고 실제 이름은 쓰지 않음 |
 | 거리 조사: 북쪽 간판, 남쪽 龍津道, 西城路 입구, 福德古廟 | 吉田一郎 사진, [デイリー新潮](https://www.dailyshincho.jp/article/2024/05261049/?photo=8) (2024) | 권리 있음. 참고만 함 |
 | 거리 조사: 남쪽 벽 전체, 길 건너 아파트 | Richard Wong, Flickr [東頭邨 Tung Tau Tsuen](https://www.flickr.com/photos/richardwonghk/albums/72157623065161577/) | 모든 권리 보유. 참고만 함 |
@@ -90,5 +91,7 @@
 | 먼 배경: 산의 높이 | NASA SRTM 1초 격자, [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)의 N22E114 | 퍼블릭 도메인 |
 | 먼 배경: 고층 아파트의 방향과 높이, 산 빛깔 | Wikimedia Commons WM001, WM022(1989년 3월) | 참고만 함 |
 | 먼 배경: 단지와 높은 건물의 완공 연도, 높이 | 위키백과 [Chuk Yuen Estate](https://en.wikipedia.org/wiki/Chuk_Yuen_Estate), [Public housing estates in Wong Tai Sin](https://en.wikipedia.org/wiki/Public_housing_estates_in_Wong_Tai_Sin), [Lok Fu Estate](https://en.wikipedia.org/wiki/Lok_Fu_Estate), [List of tallest buildings in Hong Kong](https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Hong_Kong), Midland의 [Lung Poon Court](https://www.midland.com.hk/en/estate/Kowloon-Diamond-Hill-Lung-Poon-Court-E00278) | 글만 참고함 |
+| 옥상의 집, 빨래, 풀의 자리와 지붕 색 | [Kowloon Walled City 九龍城寨 - Photos - 80年代-城寨鳥瞰(近)](https://www.flickr.com/photos/44343967@N00/7243379908), 準建築人手札網站 Forgemind ArchiMedia (드라이브의 fl_7c52766f) | CC BY 2.0. 자리와 색만 읽고 사진은 저장소에 두지 않음 |
+| 옥상의 안테나, 물탱크와 관, 쓰레기, 놀이와 쉼 | M+ [九龍寨城 사진 이야기](https://www.mplus.org.hk/en/magazine/exploring-kowloon-walled-city-photographic-journey/), [City of Darkness](https://cityofdarkness.co.uk/category/the_city), [Metropolis](https://metropolismag.com/projects/how-hong-kongs-vertical-village-came-be/), [Rare Historical Photos](https://rarehistoricalphotos.com/kowloon-walled-city-photos/) | 글만 참고함 |
 | 길가 물건의 모양 | Gwulo GW22835, GW22836, GW44692(1987), 드라이브 fl_bc1fcfc1, fl_2680fdaa | 권리 있음. 모양만 참고하고 상호와 상표는 쓰지 않음 |
 | 거리 이름판, 도로 표지, 쓰레기통 | 香港01의 [쓰레기통](https://www.hk01.com/article/35610), [도로 표지](https://www.hk01.com/article/360521), [표지 글씨](https://www.hk01.com/article/671563), [T자 이름판](https://www.hk01.com/article/925879) 기사 | 글만 참고함 |

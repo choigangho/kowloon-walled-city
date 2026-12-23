@@ -380,7 +380,6 @@ new_lanes = unary_union([v for k, v in lanes.items() if not (MAIN and k == "큰 
 WAY = unary_union(list(lanes.values())).buffer(0.3)  # 사람이 지나갈 자리
 
 
-recent = []
 KIN = {  # 서로 바꿔 놓을 수 있는 것. 사진마다 다르게 생긴 문과 창이 가까이서 되풀이되지 않게 고른다
     "gate_slat": ["gate_slat", "gate_slat_top", "gate_pleated", "gate_timber", "gate_white"],
     "gate_scissor": ["gate_scissor", "gate_scissor_rust", "gate_folded"],
@@ -404,12 +403,38 @@ def apart(prop, face, s, z=0.0):
     return prop
 
 
-def fresh(names):
-    """가까운 골목에서 같은 간판이 되풀이되지 않게 한동안 안 쓴 것을 고른다."""
-    waiting = sorted(names, key=lambda k: recent[::-1].index(k) if k in recent else 99, reverse=True)
-    name = waiting[int(rng.integers(0, max(1, len(names) // 3)))]
-    recent.append(name)
-    return name
+# 간판의 업종. 번호가 붙은 간판은 tools/props/signs_alley.py의 업종 차례를 따른다
+CRAFT = ["魚蛋", "五金", "膠花", "織造", "麵廠", "糖果", "理髮", "士多", "燒臘", "藥材", "牙科", "診所", "跌打", "洋服", "橡膠", "木器", "電器", "餐室"]
+NAMED = {"fish": "魚蛋", "metal": "五金", "flower": "膠花", "knit": "織造", "noodle": "麵廠", "barber": "理髮", "store": "士多", "roast": "燒臘", "herbs": "藥材", "dentist": "牙科", "teeth": "牙科", "clinic": "診所", "bones": "跌打", "tailor": "洋服"}
+SMALL_KIN = [("rubbish", 2, 1, 3), ("repair", 5, 7), ("keys", 5, 9), ("rent", 0, 11), ("candy", 6), ("buy", 4, 10)]
+NEIGHBOUR = [{"洋服", "織造", "電器", "木器", "理髮"}, {"藥材", "診所", "跌打"}, {"牙科"}, {"魚蛋", "燒臘", "麵廠", "餐室"}, {"士多", "糖果", "餐室"}, {"五金", "膠花", "橡膠", "木器"}]
+
+
+def craft(name):
+    key, code = name.split("_")[1:]
+    return NAMED[code] if code in NAMED else CRAFT[(int(code) + (7 if key == "v" else 0)) % 18]
+
+
+def cousins(name):
+    """같은 자리에 걸 수 있는 간판. 앞의 것이 더 가깝다: 자신, 같은 업종, 비슷한 업종"""
+    kind = name[:7]
+    if kind == "sign_s_":
+        codes = next(q for q in SMALL_KIN if q[0] == name[7:])[1:] if not name[7:].isdigit() else ()
+        return {name: 0} | {f"sign_s_{i:02d}": 1 for i in codes}
+    mine = craft(name)
+    near = set().union(*(q for q in NEIGHBOUR if mine in q))
+    return {k: 0 if k == name else 1 if craft(k) == mine else 2 for k in (SIGN_V if kind == "sign_v_" else SIGN_H) if craft(k) == mine or craft(k) in near}
+
+
+def fresh(names, face, s, z):
+    """골목 성격에 맞는 간판 가운데, 가까이에 같은 것이 없는 것을 고른다. 목록이 짧으면 비슷한 업종까지 넓힌다."""
+    here, first = (*spot(face, s), z), names[int(rng.integers(len(names)))]
+    pool = {}
+    for name in names:
+        for k, step in cousins(name).items():
+            pool[k] = min(pool.get(k, 9), step)
+    gap_to = lambda k: min((math.dist(here, p) for q, p in seen if q == k), default=99)
+    return max(pool, key=lambda k: min(gap_to(k), 16) - 1.5 * pool[k] + 0.5 * (k == first))
 
 
 def pick(options):
@@ -499,7 +524,7 @@ for f in faces:
         prop = pick(groups[turn % 3])
         turn += 1
         if prop == "sign_s":
-            prop = fresh(mine.get("작은간판", SIGN_S))
+            prop = fresh(mine.get("작은간판", SIGN_S), f, s, g1(spot(f, s)))
         if prop is None:
             s += rng.uniform(0.4, 1.0)
             continue
@@ -535,12 +560,12 @@ for f in faces:
             if tall[prop] < 2.5 and roll < mine.get("차양", 0.4):
                 put(pick(options(mine, "차양종류", None)) if "차양종류" in mine else "awning_zinc" if roll < 0.625 * mine.get("차양", 0.4) else "awning_bent", f, at, over, solid=False)
             elif tall[prop] < 2.5 and roll < mine.get("차양", 0.4) + mine.get("간판", 0.35) and clear > 3.3:
-                put(fresh(mine.get("가로간판", SIGN_H)), f, at, over)
+                put(fresh(mine.get("가로간판", SIGN_H), f, at, over), f, at, over)
             if all(math.dist((x, y), q) > 4.6 for q in lit):
                 put("lamp_tube", f, max(0.66, min(f["length"] - 0.66, at + width / 2 + 0.1)), foot + min(2.38, roof - 0.5), 0.02)
                 lit.append((x, y))
             elif roof > 4.2 and rng.random() < 0.5 and s + width + 0.2 < f["length"]:
-                put(fresh(mine.get("세로간판", SIGN_V)), f, s + width + 0.12, foot + 2.15)
+                put(fresh(mine.get("세로간판", SIGN_V), f, s + width + 0.12, foot + 2.15), f, s + width + 0.12, foot + 2.15)
         elif kind in ("window_steel", "switch_boxes") and rng.random() < 0.35:
             put("cable_coil", f, at, foot + min(2.7, ceiling(x, y) - 0.65))
         floor_wait -= 1
@@ -587,8 +612,10 @@ for f in faces:
                 above = False
                 continue
             pipe = one("위층배관", "pipe_soil")
+            if not put(pipe, f, y, z, out, False):  # 간판이나 문에 막힌 층은 건너뛰고 그 위에서 다시 시작한다
+                above = False
+                continue
             fresh_run, above = not above, True
-            put(pipe, f, y, z, out, False)
             if not fresh_run:
                 continue
             width, depth, _ = size[pipe]

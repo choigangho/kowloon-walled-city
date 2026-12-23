@@ -121,6 +121,8 @@ func _surfaces() -> void:
 	var materials := {}  # 집마다, 계단실은 건물마다 하나씩
 	for part: Dictionary in index:
 		var pieces := {}
+		var base := values[int(part.start) * 4 + 1] - values[int(part.start) * 4 + 3]
+		var level := int(part.home) >= 0  # 바닥이 평평한 방은 높이를 점마다 적지 않아 버퍼를 아낀다(엔진 한도 262,144개)
 		for i in range(int(part.start), int(part.start) + int(part.count), 3):
 			var p: Array[Vector3] = []
 			var heights: Array[Vector2] = []
@@ -128,6 +130,7 @@ func _surfaces() -> void:
 				var o := (i + j) * 4
 				p.append(Vector3(values[o], values[o + 1], values[o + 2]))
 				heights.append(Vector2(values[o + 3], 0))
+				level = level and absf(values[o + 1] - values[o + 3] - base) < 0.002
 			var middle := (p[0] + p[1] + p[2]) / 3.0
 			var key := Vector2i(floori(middle.x / PIECE), floori(middle.z / PIECE))
 			if key not in pieces:
@@ -139,24 +142,29 @@ func _surfaces() -> void:
 				pieces[key][2].append(heights[j])
 		var home := int(part.home)
 		var key_of: String = part.id if home < 0 else str(home)
-		if key_of not in materials:
+		var look := key_of + (" %.2f" % base if level else "")
+		if look not in materials:
 			var made := ShaderMaterial.new()
 			made.shader = shader
 			Surfaces.fill(made)
 			_finish(made, hash(key_of), data.paint[part.id] if home < 0 else data.homes[home].paint, "stairs" if home < 0 else uses.get(home, "home"))
-			materials[key_of] = made
+			if level:
+				made.set_shader_parameter("level", true)
+				made.set_shader_parameter("base", base)
+			materials[look] = made
 		var layer := 1 << (2 + int(part.level) % 3)
 		for key: Vector2i in pieces:
 			var arrays := []
 			arrays.resize(Mesh.ARRAY_MAX)
 			arrays[Mesh.ARRAY_VERTEX] = pieces[key][0]
 			arrays[Mesh.ARRAY_NORMAL] = pieces[key][1]
-			arrays[Mesh.ARRAY_TEX_UV2] = pieces[key][2]
+			if not level:
+				arrays[Mesh.ARRAY_TEX_UV2] = pieces[key][2]
 			var mesh := ArrayMesh.new()
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 			var node := MeshInstance3D.new()
 			node.mesh = mesh
-			node.material_override = materials[key_of]
+			node.material_override = materials[look]
 			node.layers = layer if home >= 0 else 1 | layer << 3
 			add_child(node)
 

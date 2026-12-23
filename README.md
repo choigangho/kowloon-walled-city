@@ -38,15 +38,15 @@
 
 ## 실행
 
-Godot 4.8에서 `game/project.godot`을 열고 F5를 누릅니다. WASD로 걷고 마우스로 봅니다. Shift는 달리기, F는 손전등, R은 처음 자리, Esc는 마우스 풀기입니다.
+Godot 4.8에서 `game/project.godot`을 열고 F5를 누릅니다. WASD로 걷고 마우스로 봅니다. Shift는 달리기, F는 손전등, R은 처음 자리, Esc는 마우스 풀기입니다. 옥상 사다리는 그쪽으로 걸으면 오르고 물러나면 내려옵니다.
 
 - 모형 다시 만들기: `python3 tools/graybox/plan.py` (NumPy, Shapely 2.1 이상)
-- 성채 바깥: `tools/street/build.py`. 東頭村道와 동쪽 길, 보도, 1층 치과와 가게 61칸, 매단 간판 189개, 쉼터, 작은 사당, 임시 건물, 운동장. 자리는 `data/street.json`에 있고, 간판 그림은 `python3 tools/street/signs.py`가 그립니다. 가게 이름은 모두 지어낸 것입니다. 바깥에서 찍는 시점은 `zo01`~`zo12`입니다.
+- 성채 바깥: `tools/street/build.py`. 東頭村道와 동쪽 길, 보도, 1층 치과와 가게 61칸, 매단 간판 189개, 남쪽과 서쪽의 1층 91칸, 쉼터, 작은 사당, 임시 건물, 운동장. 자리는 `data/street.json`에 있고, 간판 그림은 `python3 tools/street/signs.py`가 그립니다. 가게 이름은 모두 지어낸 것입니다. 바깥에서 찍는 시점은 `zo01`~`zo12`, 남쪽과 서쪽 1층은 `zu01`~`zu12`입니다.
 - 東頭村道 북쪽: `tools/around/north.py`. 단지 뒷길과 놀이터, 육교, 깎은 비탈, 산과 공동묘지, 培民村 집 230채, 공장과 학교, 美寶樓, 공사 중인 길. 자리는 `data/around/north.json`에 있고, 시점은 `zn01`~`zn10`(`zn10`은 항공사진 fl_96a7a83c와 같은 자리)입니다. 길이나 턱을 고치면 먼저 `python3 tools/around/north.py --땅`을 실행합니다.
 - 차: `python3 tools/vehicles/models.py`가 1980년대 홍콩 차 12종을 만들고, `python3 tools/vehicles/build.py`가 성채 앞길에 세웁니다. 지금은 모두 서 있습니다. 자리를 더하는 법과 근거는 [docs/vehicles.md](docs/vehicles.md)에 있습니다.
 - 남쪽과 서쪽 동네: `tools/around/south.py`. 賈炳達道 남쪽 상가 거리와 聯合道의 집 약 700칸, 1층 가게, 노점, 공사 터, 공원, 임시 시장, 운동장. 길과 집의 자리는 측량도와 항공사진에서 읽었고(`data/around/south.json`, `data/around/south_buildings.csv`), 외벽의 창과 가게는 추정입니다. 간판 그림은 `python3 tools/street/signs_south.py`가 그리며 상호는 모두 지어냈습니다. 확인과 추정의 구분은 [docs/crosscheck.md](docs/crosscheck.md)에 있습니다
 - 먼 배경: `tools/around/far.py`. 주변 동네 바깥의 산, 바다, 啟德 공항, 고층 아파트 단지, 낮은 동네. 건물에는 충돌이 없고 동네와 맞붙은 땅에만 바닥 충돌이 있습니다. 자리는 `data/around/far.json`과 `data/around/far_blocks.csv`, 지형은 `data/around/far_dem.npz`(`tools/far/dem.py`로 만듦), 읽는 코드는 `game/around/backdrop.gd`입니다. 시점은 `zb01`(북)~`zb04`(서), `zb05`(1989년 사진 WM001과 같은 자리)입니다. 동네의 `땅`을 넓히면 배경은 저절로 물러납니다
-- 보행 검사: `tools/graybox/walk.sh`. 계단실 383곳, 위층 연결 16곳, 건물 안 복도와 이웃 건물로 가는 복도 624곳, 성채 전체를 잇는 골목 길 23개, 실제 모습으로 만든 골목 193구간, 옥상 길 377개, 성채 바깥 길 32개, 집과 공장 4,046곳, 관아 안팎의 길 4개, 天后廟 길 1개를 실제 충돌로 왕복합니다. 한 종류만 걸으려면 `walk.sh home`처럼 종류를 적습니다.
+- 보행 검사: `tools/graybox/walk.sh`. 계단실 383곳, 위층 연결 16곳, 건물 안 복도와 이웃 건물로 가는 복도 624곳, 성채 전체를 잇는 골목 길 23개, 실제 모습으로 만든 골목 193구간, 옥상 길 770개(널로 건너는 37곳과 사다리 98곳 포함), 성채 바깥 길 32개, 집과 공장 4,046곳, 관아 안팎의 길 4개, 天后廟 길 1개를 실제 충돌로 왕복합니다. 한 종류만 걸으려면 `walk.sh home`처럼 종류를 적습니다.
 
 ## 자료
 
@@ -65,6 +65,8 @@ Godot 4.8에서 `game/project.godot`을 열고 F5를 누릅니다. WASD로 걷�
 - `data/props.csv`: 골목 소품 44종의 크기와 근거. 설명은 [docs/props.md](docs/props.md)
 - [docs/surfaces.md](docs/surfaces.md): 벽, 바닥, 천장 재질 18종과 본 사진. 그림은 `python3 tools/surface/textures.py`로 다시 그림
 - `data/props_indoor.csv`: 계단실, 집 안, 공장, 가게, 옥상 소품 53종의 크기와 근거
+- `data/props_roof.csv`: 항공사진과 글을 보고 만든 옥상 소품 15종의 크기와 근거
+- `data/roof_marks.csv`, `data/roof_grid.csv`: 항공사진에서 읽은 옥상의 집, 빨래, 풀 270곳과 4m 칸마다의 어수선한 정도. `tools/survey/roofs.py`가 색과 칸을 씀
 - `data/props_facade.csv`: 사진대로 새로 만든 창, 철창, 발코니, 에어컨, 배관, 문 53종의 크기와 근거
 - `data/props_rooms.csv`: 집, 가게, 작은 공장 안 소품 둘째 묶음 77종의 크기와 근거
 - `data/promote.json`: 계단실까지 만든 구역 밖 건물과 계단 자리, 근거. `자동`이 붙은 것은 `tools/graybox/assign.py`가 씀
