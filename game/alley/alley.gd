@@ -156,9 +156,18 @@ func _floor(zone: String, index: int) -> ShaderMaterial:
 	material.shader = load("res://alley/floor.gdshader")
 	Surfaces.fill(material)
 	material.set_shader_parameter("baked", load("res://alley/floor%s_%d.jpg" % [zone, index]))
-	material.set_shader_parameter("baked_n", load("res://alley/floor_n%s_%d.jpg" % [zone, index]))
+	material.set_shader_parameter("baked_n", _slim("res://alley/floor_n%s_%d.jpg" % [zone, index]))
 	material.set_shader_parameter("baked_r", load("res://alley/floor_r%s_%d.jpg" % [zone, index]))
 	return material
+
+
+## 요철 그림은 두 색만 쓰므로 나머지를 버려 메모리를 반으로 줄인다.
+func _slim(path: String) -> Texture2D:
+	if DisplayServer.get_name() == "headless":
+		return load(path)
+	var image: Image = (load(path) as Texture2D).get_image()
+	image.convert(Image.FORMAT_RG8)
+	return ImageTexture.create_from_image(image)
 
 
 func _prop(item: Dictionary) -> void:

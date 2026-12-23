@@ -49,6 +49,13 @@ PropKit.hose(self, PackedVector3Array([Vector3(0, 3.2, 0), Vector3(0, 3.1, -2), 
 - 근거는 사진 13종, 도면 33종, 기록 1종, 추정 6종입니다. **도면**은 『大図解 九龍城』 단면도에 그 물건이 있었다는 것만 확인하고 모양은 새로 만들었다는 뜻입니다. 그림을 옮겨 그리지 않았습니다.
 - 치수는 모두 추정입니다. 상표와 달력 글자는 지어냈습니다.
 
+### 옥상 소품 둘째 묶음
+
+철거 전 항공사진과 글을 보고 새로 만든 15종입니다. 목록과 근거는 [data/props_roof.csv](../data/props_roof.csv), 모델은 `tools/props/roof.py`가 만듭니다. 사진으로 확인한 것은 `poles_laundry`, `poles_pile`, `roof_weeds`, `planter_long`이고 치수는 모두 추정입니다.
+
+- `antenna_parapet`, `antenna_blown`은 원점이 난간 안쪽 면이고 옥상 안쪽이 +z입니다.
+- `plank_bridge`는 길이 1m라 틈에 맞춰 z로 늘여 씁니다. 부딪히는 바닥은 `tools/roof/build.py`가 따로 넣습니다.
+
 ## 건물 겉면 소품
 
 창, 철창, 발코니, 에어컨, 배관, 문이 한두 종씩 수천 번 되풀이되어 보여서, 철거 전 사진에 찍힌 서로 다른 물건을 53종 새로 만들었습니다. 색만 바꾼 것은 없습니다. 목록과 치수, 물건마다 본 사진은 [data/props_facade.csv](../data/props_facade.csv), 모델은 `tools/props/facade.py`가 만듭니다.
@@ -91,7 +98,7 @@ PropKit.hose(self, PackedVector3Array([Vector3(0, 3.2, 0), Vector3(0, 3.1, -2), 
 
 ![견본 방 둘째 묶음](props_sets.jpg)
 
-견본 방은 소품을 확인하려고 지어낸 배치입니다. 실제 방에는 아직 놓지 않았습니다.
+견본 방은 소품을 확인하려고 지어낸 배치입니다. 실제 방에는 `tools/interior/build.py`가 쓰임새별로 놓습니다.
 
 ![둘째 묶음 목록](props_rooms_b.jpg)
 
@@ -128,7 +135,7 @@ PropKit.hose(self, PackedVector3Array([Vector3(0, 3.2, 0), Vector3(0, 3.1, -2), 
 | `dentist_chair_drill`(고침) | 둥근 검은 등받이, 머리 받침 둘, 흰 틀과 검은 팔걸이 | 드릴 기둥(단면도의 꺾인 팔) |
 
 - 빵집에는 `oven_brick`보다 `oven_deck`이 사진에 가깝습니다. `oven_brick`은 단면도에 불 때는 화덕이 있어 남겨 둡니다.
-- 새 소품은 아직 방에 놓지 않았습니다. 놓을 곳은 빵집(`oven_deck`), 국수 공장(`bench_noodle`, `pots_burner`), 만두와 찐빵 작업장(`mill_wet`, `pots_burner`), 치과(`dentist_unit_round`), 부동산과 가게(`shelf_office`)입니다.
+- 새 소품은 `tools/interior/build.py`가 방에 놓습니다. 놓는 곳은 빵집(`oven_deck`), 국수 공장(`bench_noodle`, `pots_burner`), 만두와 찐빵 작업장(`mill_wet`, `pots_burner`), 치과(`dentist_unit_round`), 부동산과 가게(`shelf_office`)입니다.
 
 ### 박물관 기록과 견준 크기
 

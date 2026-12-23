@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
-// 계단실, 복도, 집 안의 벽과 바닥과 천장. UV2.x는 바닥(계단은 디딤판)에서 잰 높이(m).
+// 계단실, 복도, 집 안의 벽과 바닥과 천장. rise는 바닥(계단은 디딤판)에서 잰 높이(m). 바닥이 평평한 방은 base에서 재고, 나머지는 UV2.x에 적혀 있다.
 // 어떤 재질을 쓰는지는 interior.gd가 방의 쓰임새를 보고 정한다. 재질마다 본 사진은 docs/surfaces.md에 있다.
 #include "res://surface/surface.gdshaderinc"
 uniform vec3 upper = vec3(0.70, 0.70, 0.62);
@@ -14,10 +14,14 @@ uniform int ground = 14;
 uniform float wear = 0.5; // 0 새로 칠함, 1 많이 벗겨짐
 uniform float soot = 0.0; // 바닥과 벽 아래에 앉은 검은 때
 uniform float seed = 0.0;
+uniform bool level = false; // 바닥이 평평한 방
+uniform float base = 0.0; // 그 바닥의 높이
+varying float rise;
 varying flat vec3 face;
 
 void vertex() {
 	face = NORMAL;
+	rise = level ? VERTEX.y - base : UV2.x;
 	vec3 along = abs(NORMAL.y) > 0.7 ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), NORMAL));
 	TANGENT = along;
 	BINORMAL = cross(NORMAL, along);
@@ -46,7 +50,7 @@ void fragment() {
 	vec3 blot = texture(grime, UV * 0.23 + slide).rgb;
 	vec3 speck = texture(grime, UV * 0.97 + slide).rgb;
 	Layer s;
-	bool raw = UV2.x < -20.0; // 계단 옆과 챌면은 칠하지 않은 시멘트
+	bool raw = rise < -20.0; // 계단 옆과 챌면은 칠하지 않은 시멘트
 	if (face.y > 0.7) {
 		if (tiled(ground)) {
 			s = take(ground, UV);
@@ -76,7 +80,7 @@ void fragment() {
 		}
 		s.color *= mix(vec3(1.0), vec3(0.50, 0.42, 0.30), smoothstep(0.62, 0.92, blot.b) * 0.8);
 	} else {
-		float h = mod(UV2.x + 0.002, 2.7);
+		float h = mod(rise + 0.002, 2.7);
 		float side = random(floor(atan(face.x, face.z) * 2.0 + 0.27) + seed * 3.0);
 		int high = wall_high;
 		int low = wall_low;
