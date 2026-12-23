@@ -1160,7 +1160,7 @@ def _(m):
 def main():
     only, rows = sys.argv[1:], []
     for i, (name, p) in enumerate(PROPS.items()):
-        m = Mesh(400 + i)
+        m = Mesh(400 + i, fine=True)
         p["fn"](m)
         lo, hi = m.bounds()
         if not only or name in only:

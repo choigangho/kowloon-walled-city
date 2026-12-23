@@ -295,7 +295,9 @@ def fillet(points, r, n=4):
     for a, b, c in zip(points, points[1:], points[2:]):
         k = min(r, np.linalg.norm(a - b) * 0.49, np.linalg.norm(c - b) * 0.49)
         p, q = b + unit(a - b) * k, b + unit(c - b) * k
-        out += [(1 - t) ** 2 * p + 2 * t * (1 - t) * b + t * t * q for t in np.linspace(0, 1, n + 1)]
+        turn = np.arccos(np.clip(unit(b - a).dot(unit(c - b)), -1, 1))
+        steps = max(n, int(np.ceil(turn / 0.16))) if k > 0.04 else n  # 크게 굽은 관은 한 단에 9도쯤씩 꺾는다
+        out += [(1 - t) ** 2 * p + 2 * t * (1 - t) * b + t * t * q for t in np.linspace(0, 1, steps + 1)]
     return out + [points[-1]]
 
 

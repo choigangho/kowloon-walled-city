@@ -23,11 +23,11 @@ def main():
     for name, p in facade.PROPS.items():
         if only and name not in only:
             continue
-        m = Mesh(zlib.crc32(name.encode()))
+        m = Mesh(zlib.crc32(name.encode()), fine=True)
         p["fn"](m)
         if p["mount"] == "바닥":  # 원점이 정확히 바닥 가운데에 오게 옮겨 다시 만든다
             lo, hi = m.bounds()
-            m = Mesh(zlib.crc32(name.encode()))
+            m = Mesh(zlib.crc32(name.encode()), fine=True)
             with m.at((-(lo[0] + hi[0]) / 2, 0, -(lo[2] + hi[2]) / 2)):
                 p["fn"](m)
             m.press()

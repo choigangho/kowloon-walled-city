@@ -57,6 +57,7 @@ class Part:
         s = np.cross(d, (0, 1, 0) if abs(d[1]) < 0.9 else (1, 0, 0))
         s /= np.linalg.norm(s)
         thin = r <= THIN
+        sides = max(sides, 10) if sides > 4 and not thin else sides  # 굵은 관은 거리에서도 각이 보인다
         v, i, slot = (self.bar_v, self.bar_i, slot + r * 10) if thin else (self.v, self.i, slot)
         u, b0 = np.cross(d, s), len(v)
         for k in range(sides):
@@ -270,7 +271,7 @@ def w_breeze(m, x0, x1, y0, y1, z):
     for i in range(nx):
         for j in range(ny):
             cx, cy = x0 + w * (i + 0.5), y0 + h * (j + 0.5)
-            t = np.linspace(0, 2 * math.pi, 13 if round_ else 5)
+            t = np.linspace(0, 2 * math.pi, 21 if round_ else 5)
             r = 0.72 if round_ else 1.0
             ring = [(cx + math.cos(a) * w / 2 * r, cy + math.sin(a) * h / 2 * r, z - 0.03) for a in t]
             for a, b in zip(ring, ring[1:]):

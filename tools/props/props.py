@@ -833,7 +833,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     only, rows = sys.argv[1:], []
     for i, (name, p) in enumerate(PROPS.items()):
-        m = Mesh(i + 1)
+        m = Mesh(i + 1, fine=True)
         p["fn"](m)
         lo, hi = m.bounds()
         if not only or name in only:
