@@ -13,7 +13,7 @@ var data: Dictionary
 
 
 func _ready() -> void:
-	for place: String in ["yamen", "temple", "shrine", "street"]:
+	for place: String in ["yamen", "temple", "shrine", "shrine_west", "street"]:
 		if FileAccess.file_exists("res://data/%s.json" % place):
 			_build(place)
 
