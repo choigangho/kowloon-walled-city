@@ -1,0 +1,101 @@
+﻿시작_x,시작_y,끝_x,끝_y,벽_색,위에서_아래로,근거
+17.93,173.41,16.9,171.16,k,Ek Cb Pc Cb Pc Pc Cb Py Bk,추정: 1989년 항공사진 WM017을 벽면에 펴서 읽음
+16.9,171.16,17.55,168.15,k,Pk Cb Cb Pc Cb Cg Pc Cb Bk,추정: 1989년 항공사진 WM017을 벽면에 펴서 읽음
+17.55,168.15,18.16,165.1,k,Pk Cb Cb Pc Pc Cg Cb Py Mk,추정: 1989년 항공사진 WM017을 벽면에 펴서 읽음
+18.16,165.1,18.76,162.04,k,Ek Pw Cb Pc Cr Pc Cb Pc Mk,추정: 1989년 항공사진 WM017을 벽면에 펴서 읽음
+18.76,162.04,19.37,158.98,k,Cg Cb Pc Pc Cb Pc Cg Cb Bk,추정: 1989년 항공사진 WM017을 벽면에 펴서 읽음
+19.37,158.98,19.98,155.92,k,Pk Cb Cb Cb Py Cb Pc Cg Mk,추정: 1989년 항공사진 WM017을 벽면에 펴서 읽음
+19.98,155.92,21.04,152.99,k,Ck Pw Cb Cb Cr Pc Cb Cb Bk,추정: 1989년 항공사진 WM017을 벽면에 펴서 읽음
+21.04,152.99,19.95,151.6,w,Pk Cb Pw Cb Pc Cb Pc Cg Cb Mk,추정: 1989년 항공사진 WM017을 벽면에 펴서 읽음
+19.95,151.6,18.95,150.1,w,Ck Cb Cb Pw Cb Pc Cb Cb Cg Bk,추정: 1989년 항공사진 WM017을 벽면에 펴서 읽음
+18.95,150.1,19.56,147.75,w,Cb Pk Cb Cb Pc Cb Pc Cg Cb Mk,추정: 1989년 항공사진 WM017을 벽면에 펴서 읽음
+19.56,147.75,22.18,146.67,w,Sk Sk Pw Sw Sw Pw Sw Pw Sw Sw,확인: 1987년 서쪽 사진 GW22837
+22.18,146.67,23.82,144.13,w,Sk Sw Sw Sw Sw Ew Sw Sw Sw Sw,확인: 1987년 서쪽 사진 GW22837
+23.82,144.13,26.05,143.76,k,Sk Pk Pg Pw Sw Cb Pw Pw Cg Bk,확인: 1987년 서쪽 사진 GW22837
+26.05,143.76,27.77,140.98,w,Wk Ek Ww Cg Pw Wc Cb Ww Ww Ww,확인: 1987년 서쪽 사진 GW22837
+27.77,140.98,29.29,138.08,w,Wk Wk Ww Pg Pw Wc Cb Ww Ww Ww,확인: 1987년 서쪽 사진 GW22837
+29.29,138.08,30.68,135.42,c,Wc Ww Cy Py Cy Wc Ck Cb Cg Mk,확인: 1987년 서쪽 사진 GW22837
+30.68,135.42,32.19,132.83,c,Wc Ww Ey Ey Cy Wc Cb Cb Cg Cg,확인: 1987년 서쪽 사진 GW22837
+32.19,132.83,33.79,130.11,k,Wk Wc Pw Pc Cb Cb Cr Cb Cg Ck,확인: 1987년 서쪽 사진 GW22837
+33.79,130.11,35.39,127.4,k,Wk Wc Ck Pc Cb Cb Cb Cg Cg Cb,확인: 1987년 서쪽 사진 GW22837
+35.39,127.4,37.01,124.75,k,Wk Wc Cc Wc Cb Cr Cb Cb Ck Cg,확인: 1987년 서쪽 사진 GW22837
+37.01,124.75,39.64,120.39,c,Wk Pt Cg Ey Cb Cb Ck Ck,확인: 1987년 서쪽 사진 GW22837
+39.64,120.39,42.18,116.41,y,Sy Sy Sy Wy Sy Sy Wy Sy,확인: 1987년 서쪽 사진 GW22837
+42.18,116.41,43.58,114.28,y,Sy Sy Wy Sy Sy Wy Sy Sy,확인: 1987년 서쪽 사진 GW22837
+43.58,114.28,45.75,110.98,w,Ew Ew Ew Ew Ew Cw Cb Cb,확인: 1987년 서쪽 사진 GW22837
+44.09,113.51,47.43,108.42,w,Ew Ew Ew Ew Ew Cw Cb Cb,확인: 1987년 서쪽 사진 GW22837
+47.43,108.42,49.59,104.5,k,Wk Ck Eu Cg Cg Pu Cy Cb Cb Cb,확인: 1987년 서쪽 사진 GW22837
+49.59,104.5,50.64,102.74,k,Bk Bk Bk Bk Bk Bk Bk Bk Bk Bk,확인: 1980년대 남서쪽 사진 fl_d987365f
+50.64,102.74,52.7,99.61,c,Wc Ec Wc Wc Ck Cg Cb Cg Cb Cb,확인: 1987년 서쪽 사진 GW22837
+52.7,99.61,55.25,95.47,c,Wk Pg Pg Pt Wc Ek Cb Cb Cg Cg Cb Mk,확인: 1980년대 남서쪽 사진 fl_d987365f
+55.25,95.47,56.51,93.42,y,Wk Sk Sy Sy Sy Sy Sy Sy Sy Sy Sy Bk,확인: 1987년 서쪽 사진 GW22837
+56.51,93.42,58.42,90.33,c,Wk Cb Cb Cb Ck Cb Cb Cb Cg Cb Cr Mk,확인: 1980년대 남서쪽 사진 fl_d987365f
+58.42,90.33,60.37,87.15,c,Wk Cb Wy Cr Cb Cr Pt Cb Pt Ct Cb Mk,확인: 1980년대 남서쪽 사진 fl_d987365f
+60.37,87.15,64.01,85.52,c,Ec Pw Wc Ck Cb Pw Pg Ec Cb Ck Ck Wy,확인: 1980년대 남서쪽 사진 fl_d987365f
+64.01,85.52,66.38,81.86,w,Sw Sw Sw Sw Sw Sw Sw,확인: 1980년대 남서쪽 사진 fl_d987365f
+66.38,81.86,67.58,80.06,k,Ck Ck Cb Ck Cb Ck Bk,확인: 1980년대 남서쪽 사진 fl_d987365f
+67.58,80.06,70.61,78.15,w,Ct Pg Pg Cb Pg Pt Cg Cb Cb Cb Cb Wg,확인: 1980년대 남서쪽 사진 fl_d987365f
+70.61,78.15,73.61,75.21,w,Ct Pg Pg Ec Ec Ec Cb Cb Cb Cu Pt Wy,확인: 1980년대 남서쪽 사진 fl_d987365f
+73.61,75.21,76.52,72.02,w,Ct Pt Pt Ec Pg Pt Pg Cb Cb Cu Pt Wy,확인: 1980년대 남서쪽 사진 fl_d987365f
+76.52,72.02,79.43,68.83,c,Cr Pg Ck Cg Ew Pt Pg Cb Ey Ey Ew Ww,확인: 1980년대 남서쪽 사진 fl_d987365f
+79.43,68.83,81.35,66.71,c,Wc Wc Wc Wc Tr Tk Tk Tk Tk Tk Tk Tk,확인: 1980년대 남서쪽 사진 fl_d987365f
+81.35,66.71,78.71,64.34,k,Sk Sk Sk Sk Sk Sk Sk,확인: 1980년대 남서쪽 사진 fl_d987365f
+78.71,64.34,79.67,61.84,k,Sk Wk Sk Wk Sk Sk Sk,확인: 1980년대 남서쪽 사진 fl_d987365f
+79.65,61.84,83.39,61.15,k,Sk Sc Sc Sk Sc Sc Sc,확인: 1980년대 남서쪽 사진 fl_d987365f
+83.39,61.15,87.75,62.98,c,Wk Ec Ec Cy Ec Ec Ec,확인: 1980년대 남서쪽 사진 fl_d987365f
+87.75,62.98,92.17,64.66,c,Wk Ck Wc Wc Cr Ck Ck Wy Wy Wy Wy,확인: 1980년대 남서쪽 사진 fl_d987365f
+92.17,64.66,96.31,65.67,c,Cg Cb Cg Cg Cb Ec Cr Wc Cb Ec Wc,확인: 1980년대 남서쪽 사진 fl_d987365f
+96.31,65.67,97.77,66.29,c,Bc Bc Bc Bc Bc Bc Bc Bc Bc Bc Bc,확인: 1980년대 남서쪽 사진 fl_d987365f
+97.77,66.29,103.34,68.23,c,Wc Cc Cb Ec Ec Cg Cy Cb Cy Cb Wc,확인: 1980년대 남서쪽 사진 fl_d987365f
+103.34,68.23,106.81,69.0,c,Sc Cc Ww Cr Cg Pg Ec Cb Cb Cg Pg Cg,확인: 1980년대 남서쪽 사진 fl_d987365f
+106.81,69.0,110.2,70.3,c,Sc Cb Cg Cr Cb Cb Cb Cg Cg Cb Cb Wc,확인: 1980년대 남서쪽 사진 fl_d987365f
+110.2,70.3,113.6,71.61,c,Sc Cb Cg Cb Cg Cb Cb Cg Cb Cg Cg Wc,확인: 1980년대 남서쪽 사진 fl_d987365f
+113.6,71.61,116.99,72.91,c,Sc Cg Cb Cg Cg Cg Cg Cb Cg Cb Cg Wy,확인: 1980년대 남서쪽 사진 fl_d987365f
+116.99,72.91,120.39,74.21,c,Sc Cb Cg Cg Cr Cb Cg Cg Cb Cg Cb Wy,확인: 1980년대 남서쪽 사진 fl_d987365f
+120.39,74.21,123.35,75.71,c,Sc Cg Cg Cb Cg Cg Cb Cg Cg Cb Cg Wc,확인: 1980년대 남서쪽 사진 fl_d987365f
+123.35,75.71,127.12,77.18,k,Cg Cb Cg Cb Cg Cb Cg Cg Cb Cg Cg Wc,확인: 1980년대 남서쪽 사진 fl_d987365f
+127.12,77.18,130.89,78.65,k,Cg Cg Cb Cg Cb Cg Cb Cg Cg Cb Cg Wc,확인: 1980년대 남서쪽 사진 fl_d987365f
+130.89,78.65,134.66,80.12,k,Cb Cg Cg Cb Cg Cg Cb Cb Cg Cg Cb Wc,확인: 1980년대 남서쪽 사진 fl_d987365f
+131.83,79.02,135.19,80.33,k,Cg Cg Cb Cg Cg Cb Cg Cg Cb Cg Cg Wk,확인: 1980년대 남서쪽 사진 fl_d987365f
+135.19,80.33,138.55,81.64,k,Cb Cg Cg Cg Cb Cg Cg Cb Cg Cg Cb Wk,확인: 1980년대 남서쪽 사진 fl_d987365f
+138.55,81.64,141.91,82.95,k,Cg Cb Cg Cb Cg Cb Cg Cg Cb Cg Cg Wc,확인: 1980년대 남서쪽 사진 fl_d987365f
+141.91,82.95,143.89,81.84,c,Bk Bk Bk Bk Bk Bk Bk Bk,확인: 1980년대 남서쪽 사진 fl_d987365f
+143.89,81.84,146.81,83.02,c,Pc Cr Pc Cg Cb Ec Ec Ww,확인: 1980년대 남서쪽 사진 fl_d987365f
+146.81,83.02,147.17,85.4,c,Pc Cb Pc Cg Cb Ec Cb Ww,확인: 1980년대 남서쪽 사진 fl_d987365f
+147.17,85.4,151.2,87.09,k,Pk Cg Ck Pc Cg Cb Cg Wk,"추정: GW22838과 항공사진의 어두운 철창을 옮김, 칸마다 확인하지 못함"
+151.2,87.09,155.42,88.78,k,Cg Ck Cg Cg Cb Cg Cg Wk,"추정: GW22838과 항공사진의 어두운 철창을 옮김, 칸마다 확인하지 못함"
+155.42,88.78,159.87,90.78,k,Ck Cg Cb Cg Pg Cg Cg Wk,"추정: GW22838과 항공사진의 어두운 철창을 옮김, 칸마다 확인하지 못함"
+159.87,90.78,163.16,92.72,k,Ek Cg Cb Cg Cg Ck Cg Cb Cg Cg Cg Wk,"추정: GW22838과 항공사진의 어두운 철창을 옮김, 칸마다 확인하지 못함"
+163.16,92.72,166.46,94.65,k,Ek Cg Pg Cr Cg Cg Cb Cg Cg Ck Cg Wc,"추정: GW22838과 항공사진의 어두운 철창을 옮김, 칸마다 확인하지 못함"
+166.46,94.65,169.99,96.64,k,Wk Ek Cg Cb Pc Cg Cg Cr Cg Cg Cb Cg Wk,"추정: GW22838과 항공사진의 어두운 철창을 옮김, 칸마다 확인하지 못함"
+169.99,96.64,173.54,98.62,k,Sk Wk Cg Cg Cg Ck Cg Cb Cg Cg Cg Cb Wc,"추정: GW22838과 항공사진의 어두운 철창을 옮김, 칸마다 확인하지 못함"
+173.54,98.62,174.66,101.43,k,Wk Cc Wc Cb Cg Cg Pg Cg Cb Cg Cg Cg Wk,"추정: GW22838과 항공사진의 어두운 철창을 옮김, 칸마다 확인하지 못함"
+175.01,101.55,179.05,102.95,k,Wk Ec Cg Cg Ck Cg Cg Cb Cg Cg Cg Wk,"추정: GW22838과 항공사진의 어두운 철창을 옮김, 칸마다 확인하지 못함"
+179.05,102.95,180.62,105.58,k,Ek Cg Cg Cb Cg Pg Cg Cg Ck Cg Cg Wc,"추정: GW22838과 항공사진의 어두운 철창을 옮김, 칸마다 확인하지 못함"
+180.62,105.58,183.98,106.87,k,Cg Ck Cg Cg Cb Cg Cg Cg Cg Wk,"추정: GW22838과 항공사진의 어두운 철창을 옮김, 칸마다 확인하지 못함"
+183.98,106.87,187.37,108.03,k,Cg Cg Cb Cg Cg Ck Cg Cb Cg Wk,"추정: GW22838과 항공사진의 어두운 철창을 옮김, 칸마다 확인하지 못함"
+187.37,108.03,190.66,109.29,k,Ek Cg Cg Cg Cb Cg Cg Cg Ck Wk,"추정: GW22838과 항공사진의 어두운 철창을 옮김, 칸마다 확인하지 못함"
+190.66,109.29,193.86,110.62,k,Cg Cb Cg Ck Cg Cg Cg Cb Cg Wk,"추정: GW22838과 항공사진의 어두운 철창을 옮김, 칸마다 확인하지 못함"
+193.86,110.62,197.8,112.29,c,Wc Cg Ec Cb Ec Cg Wc Wk,추정: 1989년 항공사진 WM017을 벽면에 펴서 읽음
+197.8,112.29,201.18,114.76,c,Ek Pc Cb Pc Cg Ec Ec Wc,추정: 1989년 항공사진 WM017을 벽면에 펴서 읽음
+201.18,114.76,205.26,116.31,c,Cg Ec Cr Cg Pg Cb Ec Wc,추정: 1989년 항공사진 WM017을 벽면에 펴서 읽음
+205.26,116.31,208.45,118.28,c,Ec Cg Wc Cb Pc Cg Wc Wk,추정: 1989년 항공사진 WM017을 벽면에 펴서 읽음
+208.45,118.28,212.51,119.72,c,Et Eb Ec Ec Ec Ec Ec,확인: 1980년대 운동장 쪽 정면 사진 LOC pmru06594
+212.51,119.72,215.98,122.33,c,Ec Eb Ec Ec Ec Ec Eb,확인: 1980년대 운동장 쪽 정면 사진 LOC pmru06594
+215.98,122.33,219.96,123.61,c,Ct Ct Ct Cg Et Ct Cb Cb Ec,확인: 1980년대 운동장 쪽 정면 사진 LOC pmru06594
+220.05,123.64,224.23,124.83,w,Pt Ew Ew Cy Cg Ew Cb Cr,확인: 1980년대 운동장 쪽 정면 사진 LOC pmru06594
+224.23,124.83,227.11,125.67,k,Wk Ek Cw Cr Cb Ct Ct Ey Ey Wy,확인: 1980년대 운동장 쪽 정면 사진 LOC pmru06594
+227.11,125.67,232.05,127.37,k,Ek Ct Cw Pt Pg Ct Cg Cc Cr Cg Cg,확인: 1980년대 운동장 쪽 정면 사진 LOC pmru06594
+232.05,127.37,234.94,128.83,c,Pk Pk Ec Ek Ek Ec Pt Cu Ec Cg,확인: 1980년대 운동장 쪽 정면 사진 LOC pmru06594
+234.94,128.83,238.01,129.95,k,Sk Cg Cg Cr Wc Wc Wc Wc,확인: 1980년대 운동장 쪽 정면 사진 LOC pmru06594
+238.01,129.95,241.69,131.35,k,Ek Ek Ek Ek Cw Ek Ec,확인: 1980년대 운동장 쪽 정면 사진 LOC pmru06594
+241.69,131.35,246.3,133.04,c,Ec Ec Ck Pt Ct Ct Pt Cr Ct Cg Cg Cg Ey Wc,확인: 1980년대 운동장 쪽 정면 사진 LOC pmru06594
+246.3,133.04,250.75,134.66,y,Pt Cw Ct Cb Ey Ey Ct Pc Cr Pt Ey Cg Wc,확인: 1980년대 운동장 쪽 정면 사진 LOC pmru06594
+250.75,134.66,254.97,136.29,p,Ep Ep Ep Ep Ep Ep Ep Ep Ep Ep Ep Ep,확인: 1980년대 운동장 쪽 정면 사진 LOC pmru06594
+254.97,136.29,259.05,137.73,k,Ek Ck Cc Aw Cb Cb Cg Cg Cr Cb Pr Cr Ec,확인: 1980년대 운동장 쪽 정면 사진 LOC pmru06594
+259.05,137.73,262.61,139.06,w,Ck Ew Ew Aw Ew Cy Ct Ct Pt Ct Ek Ew Wc,확인: 1980년대 운동장 쪽 정면 사진 LOC pmru06594
+262.61,139.06,265.12,140.01,k,Ek Ek Ew Cg Cg Cr Ct Ct Cu Cg Cg Cg Cr,확인: 1980년대 운동장 쪽 정면 사진 LOC pmru06594
+265.12,140.01,268.07,143.03,w,Cb Cb Ew Ew Ew Ew Ew Cw Cg Ew Ew Cg Ew,확인: 1980년대 운동장 쪽 정면 사진 LOC pmru06594
+270.44,145.29,273.96,147.48,c,Ek Et Ek Cr Ec Ct Ct Ct Ct,확인: 1980년대 운동장 쪽 정면 사진 LOC pmru06594
+273.96,147.48,277.47,149.66,c,Ck Ec Ec Ec Ec Ec Ct Ct Ct,확인: 1980년대 운동장 쪽 정면 사진 LOC pmru06594
+277.47,149.66,280.53,151.96,c,Ck Ec Ek Ec Ec Ec Ct Cg Cg,확인: 1980년대 운동장 쪽 정면 사진 LOC pmru06594
