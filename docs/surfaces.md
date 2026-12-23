@@ -28,6 +28,7 @@
 - **골목**: 벽 한 면마다 위의 여섯 벽 재질 가운데 하나를 고른다. 비율은 `game/surface/surfaces.gd`에 있고 추정이다. 벽의 평면과 건물 색으로 정하므로 배치 자료를 바꾸지 않아도 새 구역에 그대로 적용된다.
 - **치과, 만두·국수 작업장, 사탕 작업장**: 방의 쓰임새(route.json)를 보고 그곳을 찍은 사진의 재질을 쓴다. 국수 작업장은 만두 작업장 사진을 따른 추정이다.
 - **이발소, 가게, 플라스틱 공장, 살림집, 계단실**: 실내 사진이 없어 추정으로 섞는다.
+- **남쪽 동네의 길가 가게**: 업종마다 벽 위아래, 띠의 높이, 바닥을 고른다(`tools/around/south.py`의 `WALLS`, 그리는 곳은 `game/street/shop.gdshader`). 식당은 꽃무늬·잔·흰 타일, 고기와 생선 가게는 흰 타일, 잡화점은 두 색 칠, 약재와 금은방은 널과 돌무늬 판, 이발소는 타일 띠다. 확인한 것은 글뿐이다: 1950~60년대부터 작은 네모 타일(紙皮石)이 널리 쓰였고 짙은 녹색이 가장 흔했으며 옛 찻집 바닥에도 깔렸다([蘋果日報](https://collection.news/appledaily/articles/YLWUVKK5DNDJ3B77VD47R22WPE)). 旺角의 中國冰室은 벽과 바닥이 모두 색 타일이었다([Zolima](https://zolimacitymag.com/hong-kong-traditional-cafe-tai-on-coffee-tea/)). 가게마다의 재질, 색, 비율은 모두 추정이다. 당시 이 거리의 가게 안을 찍은 사진은 찾지 못했다.
 - 전체 밝기는 재질을 바꾸기 전과 비슷하게 맞췄다.
 
 다시 그리려면 `python3 tools/surface/textures.py [이름]`을 실행한다. 이름은 함수 이름이다(`broken`, `worn`, `white_tile` 등).

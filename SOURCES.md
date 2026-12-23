@@ -74,6 +74,7 @@
 | 남쪽과 서쪽 동네: 집 윤곽, 턱, 가로등, 공원 화단, 표고점 | 1:1000 측량도 11-NE-11A(1987년 5월판), 1:600 측량도 180-NW-1(1974년 4월판). Lands Department, HKSAR Government, via DATA.GOV.HK | 출처 표기 |
 | 남쪽과 서쪽 동네: 서쪽 거리의 구획, 집 높이 | 1982년 정사 항공사진 네 장(11-NE-11A, 11-NW-15B, 11-NE-A, 11-NW-B). Lands Department, HKSAR Government, via DATA.GOV.HK | 출처 표기 |
 | 남쪽과 서쪽 동네: 공사 터, 공원, 임시 시장, 화물차 터, 호텔의 색 | 九龍城寨鳥瞰(遠), Forgemind ArchiMedia, [Flickr](https://www.flickr.com/photos/44343967@N00/7243380804) | CC BY 2.0 |
+| 남쪽과 서쪽 동네: 가게 안의 타일 | 蘋果日報의 紙皮石 기사([보관본](https://collection.news/appledaily/articles/YLWUVKK5DNDJ3B77VD47R22WPE)), Zolima CityMag의 [Tai On Coffee & Tea](https://zolimacitymag.com/hong-kong-traditional-cafe-tai-on-coffee-tea/) | 글만 참고함 |
 | 차의 모양과 거리에 선 모습 | Gwulo GW22835, GW22836(1987), Wikimedia Commons WM017, 드라이브 fl_bc1fcfc1 | WM은 원래 표기대로. 나머지는 권리 있음. 참고만 하고 상표와 상호, 번호판은 쓰지 않음 |
 | 차의 도색, 번호판, 소형버스의 띠 | 위키백과 [Taxis of Hong Kong](https://en.wikipedia.org/wiki/Taxis_of_Hong_Kong), [Public light bus](https://en.wikipedia.org/wiki/Public_light_bus), South China Morning Post의 택시 도색 기사 | 글만 참고함 |
 | 승합차와 이층버스의 크기 | CarsGuide의 1981년 승합차 제원, 위키백과의 Leyland Victory Mark 2 | 숫자만 참고함 |

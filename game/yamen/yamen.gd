@@ -81,6 +81,12 @@ func _material(key: String) -> Material:
 		var wire := ShaderMaterial.new()
 		wire.shader = load("res://street/mesh.gdshader")
 		return wire
+	if key.begins_with("shop_"):  # 가게 안. shop_ 뒤가 재질 이름이다
+		var room := ShaderMaterial.new()
+		room.shader = load("res://street/shop.gdshader")
+		Surfaces.fill(room)
+		room.set_shader_parameter("layer", Surfaces.NAMES.find(key.trim_prefix("shop_")))
+		return room
 	if key.begins_with("sign"):  # sign은 성채 둘레, sign_south는 남쪽 상가 거리
 		var board := StandardMaterial3D.new()
 		board.albedo_texture = load("res://street/%s.jpg" % key.replace("sign", "signs"))
