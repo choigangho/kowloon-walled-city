@@ -63,7 +63,7 @@ Godot 4.8에서 `game/project.godot`을 열고 F5를 누릅니다. WASD로 걷�
 - `data/facade.csv`: 사진을 보고 옮겨 적은 바깥 외벽 1,400칸의 창, 발코니, 색과 근거. 설명은 [docs/facade.md](docs/facade.md)
 - `data/ground_points.csv`, `data/ground_buildings.csv`: 1961년 표고점과 건물별 땅 높이·층수 상한
 - `data/props.csv`: 골목 소품 44종의 크기와 근거. 설명은 [docs/props.md](docs/props.md)
-- [docs/surfaces.md](docs/surfaces.md): 벽, 바닥, 천장 재질 18종과 본 사진. 그림은 `python3 tools/surface/textures.py`로 다시 그림
+- [docs/surfaces.md](docs/surfaces.md): 벽, 바닥, 천장 재질 18종과 본 사진. 그림은 `python3 tools/surface/textures.py`로 다시 그림. 벽에 덧붙이는 얼룩과 종이는 `tools/surface/decals.py`(그림), `tools/surface/place.py`(자리)
 - `data/props_indoor.csv`: 계단실, 집 안, 공장, 가게, 옥상 소품 53종의 크기와 근거
 - `data/props_roof.csv`: 항공사진과 글을 보고 만든 옥상 소품 15종의 크기와 근거
 - `data/roof_marks.csv`, `data/roof_grid.csv`: 항공사진에서 읽은 옥상의 집, 빨래, 풀 270곳과 4m 칸마다의 어수선한 정도. `tools/survey/roofs.py`가 색과 칸을 씀

@@ -39,7 +39,7 @@
 | 실내 소품 셋째 묶음 188종: 어묵·고무·직조·나무 자 공장이 있었다는 것 | 위의 City of Darkness, 你早, Industrial History of Hong Kong | 글만 참고함. 물건의 모양과 치수는 모두 추정이고 본 사진이 없음 |
 | 실내 소품의 크기 비교 | The Henry Ford [머리 말리는 기계](https://www.thehenryford.org/collections-and-research/digital-collections/artifact/545125), 캐나다 하원 [이발 의자](https://ourcommons.ca/heritage/en/collection/17178), Science Museum Group [치과 기구대](https://collection.sciencemuseumgroup.org.uk/objects/co97425/dental-unit-model-d52), [세탁기](https://collection.sciencemuseumgroup.org.uk/objects/co8408485/twin-tub-washing-machine-made-washing-machine), Museum Wales [재봉틀](https://museum.wales/collections/online/object/f7a9be57-ed0a-316d-8b4d-b0297bc635f2), Roots.gov.sg [책상](https://www.roots.gov.sg/Collection-Landing/listing/1076664), [찬장](https://www.roots.gov.sg/Collection-Landing/listing/1073058) | 숫자만 참고함 |
 | 실내·옥상 소품: 물건 종류 | 『大図解 九龍城』(岩波書店, 1997) 단면도 | 저작권 있음. 어떤 물건이 있었는지만 확인하고 옮겨 그리지 않음 |
-| 간판 글씨 | AR PL UKai(Arphic Public License), Noto CJK(OFL) | 글꼴 파일은 넣지 않고 그림만 넣음 |
+| 간판과 벽에 붙은 종이의 글씨 | AR PL UKai(Arphic Public License), Noto CJK(OFL) | 글꼴 파일은 넣지 않고 그림만 넣음 |
 | 계단실과 복도: 좁은 계단, 벗겨진 벽, 새는 관 | [M+ 매거진](https://www.mplus.org.hk/en/magazine/exploring-kowloon-walled-city-photographic-journey/), [Asian Geographic](https://asiangeo.com/?p=25425), [The News Lens](https://www.thenewslens.com/article/98485) | 글만 참고함 |
 | 옛 관아: 자리와 크기 | 1:1000 측량도 11-NE-11A(1999년 7월판), 정사 항공사진 DOP1000(1963, 1976, 1982년). Lands Department, HKSAR Government, via DATA.GOV.HK | 출처 표기 |
 | 옛 관아: 1980년대 지붕과 마당 | 準建築人手札網站 Forgemind ArchiMedia, Flickr [80年代 城寨內望](https://www.flickr.com/photos/44343967@N00/7243374968) | CC BY 2.0 표시. 책을 스캔한 것처럼 보여 모양만 참고함 |
