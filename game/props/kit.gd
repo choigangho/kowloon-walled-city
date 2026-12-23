@@ -1,7 +1,7 @@
 class_name PropKit
 extends RefCounted
 ## 골목 소품을 놓고, 두 점 사이에 전선 다발과 호스를 늘어뜨린다.
-## 소품 목록과 치수는 data/props.csv, props_indoor.csv, props_facade.csv, 모델은 tools/props 의 props.py, indoor.py, facade.py 가 만든다.
+## 소품 목록과 치수는 data/props.csv, props_indoor.csv, props_facade.csv, props_rooms.csv, 모델은 tools/props 의 props.py, indoor.py, facade.py, rooms.py 가 만든다.
 
 const FOLDER := "res://props/"
 ## 몸이 부딪히는 소품. 벽에 얇게 붙은 것은 벽 충돌로 충분해 뺐다.
@@ -16,7 +16,17 @@ const SOLID := ["pipe_soil", "pipe_soil_branch", "pipe_bundle", "cage_balcony", 
 	# 건물 겉면(data/props_facade.csv)
 	"pipe_soil_wires", "pipe_pair_slim", "pipe_cross", "pipe_soil_mended", "gate_white", "gate_folded", "shutter_brown",
 	"gate_leaf_dark", "home_door_perf", "home_door_teal", "home_door_bars", "home_door_planks", "balcony_heart",
-	"balcony_arch", "balcony_tarp", "balcony_room", "balcony_slab"]
+	"balcony_arch", "balcony_tarp", "balcony_room", "balcony_slab",
+	# 집, 가게, 공장 둘째 묶음(data/props_rooms.csv)
+	"bed_iron", "bed_loft", "bed_board", "crib", "sofa_print", "armchair_wood", "chair_rattan", "chair_folding",
+	"table_round", "table_tea", "desk_study", "sewing_treadle", "wardrobe_arch", "closet_steel", "chest_tall",
+	"cabinet_glass", "cupboard_mesh", "tv_legs", "fridge_home", "washer_tub", "kitchen_slab", "kitchen_stand",
+	"toilet_tank", "basin_mirror", "bathtub", "wash_tub", "altar_floor", "barber_station", "barber_chair_old",
+	"hair_dryer", "dentist_chair_drill", "exam_couch", "doctor_desk", "eatery_table", "noodle_counter", "roast_window",
+	"counter_wood", "drinks_cooler", "herb_jars", "bird_stand", "office_desk", "school_desk", "bench_wrap",
+	"sacks_plastic", "bench_candy_long", "roast_oven", "pig_rail", "sausage_rack", "sausage_stuffer", "steamer_stack",
+	"oven_brick", "dough_mixer", "press_wheel", "bench_metal", "spinning_frame", "yarn_shelf", "paper_winder",
+	"paper_stack", "bench_toys", "grinder_plastic"]
 
 
 ## 벽에 붙는 소품은 원점이 벽면이고 +Z가 골목 쪽이다. yaw는 도 단위.
