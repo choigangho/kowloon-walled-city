@@ -73,6 +73,7 @@ Godot 4.8에서 `game/project.godot`을 열고 F5를 누릅니다. WASD로 걷�
 - `data/temple.json`: 天后廟의 자리, 바닥과 지붕 높이, 근거
 - `data/around/east.json`: 성채 동쪽 동네의 길, 아파트, 공사 터, 운동장 자리와 `차로`, `차_자리`. 만드는 스크립트는 `tools/around/east.py`
 - `data/vehicles.csv`: 차 12종의 크기와 근거
+- 길가 물건: `tools/dress/build.py`. 주변 동네의 표지판, 정류장, 난간, 노점, 상자, 쓰레기. 자리는 `data/around/dress.json`(건널목 말고는 추정), 모델은 `tools/props/roadside.py`와 `data/props_roadside.csv`, 시점은 `ar_`로 시작합니다
 - `data/props_trees.csv`: 주변 동네에 되풀이해 놓는 나무 3종과 산울타리의 크기(모양은 추정)
 - `data/props_north.csv`: 북쪽 산의 나무 3종과 덤불, 무덤 4종의 크기(모양은 추정)
 - `data/props_south.csv`: 남쪽 구역의 가게와 공장에만 놓는 소품 9종(이발소 앞면, 공동 수도, 나무 자 작업대 등)의 크기와 근거
