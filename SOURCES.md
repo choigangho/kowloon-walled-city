@@ -42,6 +42,9 @@
 | 옛 관아: 1980년대 지붕과 마당 | 準建築人手札網站 Forgemind ArchiMedia, Flickr [80年代 城寨內望](https://www.flickr.com/photos/44343967@N00/7243374968) | CC BY 2.0 표시. 책을 스캔한 것처럼 보여 모양만 참고함 |
 | 옛 관아: 벽돌, 문, 창, 계단 | Wikimedia Commons [Former Yamen Building](https://commons.wikimedia.org/wiki/Category:Former_Yamen_Building)의 Mk2010(2014), Millevache(2009), 姒姓賢寧(2025) 사진 | CC BY-SA 3.0, CC0. 모양만 참고함 |
 | 옛 관아: 크기 | 드라이브 documents의 somanhing_walledcity_1.pdf 2쪽 | 참고만 함 |
+| 옛 관아 둘레: 청소년 센터 안, 老人街 | The News Lens [我的城寨童年回憶(上)](https://www.thenewslens.com/article/98485), [(下)](https://www.thenewslens.com/article/98486) | 사실만 참고함(요약으로 읽음) |
+| 옛 관아 둘레: 길과 건물, 가게 | [重繪九龍城寨的地圖](https://lichokiu.blogspot.com/2005/09/blog-post_112754459002873396.html) | 사실만 참고함(요약으로 읽음) |
+| 옛 관아 둘레: 노인 센터, 골목의 밝기 | City of Darkness [The People](https://cityofdarkness.co.uk/category/the_people/), [The City](https://cityofdarkness.co.uk/category/the_city) | 사실만 참고함(요약으로 읽음) |
 | 天后廟: 마당 위 철망 | [Hong Kong: Kowloon Walled City](https://laboratoireurbanismeinsurrectionnel.blogspot.com/2012/02/hong-kong-kowloon-walled-city.html), [十八區: 九龍寨城](http://had18.huluhk.org/article-detail.php?id=654) | 글만 참고함 |
 | 안쪽 건물 높이 | 정사 항공사진 DOP1000과 DOP5000(둘 다 1982년 10월). Lands Department, HKSAR Government, via DATA.GOV.HK | 출처 표기 |
 | 社公街 사당과 우물의 옛 모양 | 1:600 측량도 137-NE-3(1922년), 180-NW-1(1961년 5월, 1974년 4월판). Lands Department, HKSAR Government, via DATA.GOV.HK | 출처 표기 |

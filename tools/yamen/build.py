@@ -369,10 +369,82 @@ place("barrel_red", 8.7, 39.0, FLOOR["뒷마당"], (-1, 0))
 for u, v in ((4.7, 9.6), (4.7, 13.7), (9.6, 13.0), (4.9, 33.0), (8.6, 35.0), (8.6, 31.0)):
     place("plant_pot", u, v, FLOOR["앞마당" if v < 20 else "뒷마당"], (1 if u < 7 else -1, 0))
 place("laundry_across", 6.8, 36.0, FLOOR["뒷마당"] + 2.35, (0, 1))
-place("basket_pile", 1.4, 46.8, FLOOR["뒤채"], (1, 0))
+
+
+# --- 뒤채의 청소년 센터(青年中心) ---------------------------------------------------
+# 확인: 골목 지도의 青年中心, 주민 회고(thenewslens 98486)의 입구 오른쪽 탁구대, 정면 카운터, 안쪽 장난감과 책과 장기방,
+# 거리 기록(lichokiu)의 신문 보는 방, 康樂棋, 놀이방. 추정: 1987년에도 그대로였다는 것, 크기와 생김새, 자리
+def legs(u0, u1, v0, v1, z, top, color, r=0.03):
+    for u in (u0 + 0.12, u1 - 0.12):
+        for v in (v0 + 0.1, v1 - 0.1):
+            block("wood", u - r, u + r, v - r, v + r, z, top, color, False)
+
+
+def stool(u, v, z):
+    block("wood", u - 0.15, u + 0.15, v - 0.15, v + 0.15, z + 0.41, z + 0.45, (0.2, 0.09, 0.05))
+    legs(u - 0.23, u + 0.23, v - 0.21, v + 0.21, z, z + 0.41, (0.16, 0.08, 0.05), 0.018)
+
+
+f = FLOOR["뒤채"]
+pu, pv, top = 10.75, 46.2, f + 0.76  # 탁구대 2.74 x 1.525m
+block("wood", pu - 1.37, pu + 1.37, pv - 0.7625, pv + 0.7625, top - 0.03, top, (0.025, 0.085, 0.055))
+legs(pu - 1.37, pu + 1.37, pv - 0.7625, pv + 0.7625, f, top - 0.03, (0.12, 0.09, 0.06))
+for a in (-0.7625, 0.7425):  # 가장자리와 가운데의 흰 줄
+    block("render", pu - 1.37, pu + 1.37, pv + a, pv + a + 0.02, top, top + 0.002, (1.2,) * 3, False)
+for a in (-1.37, 1.35):
+    block("render", pu + a, pu + a + 0.02, pv - 0.7625, pv + 0.7625, top, top + 0.002, (1.2,) * 3, False)
+block("render", pu - 1.37, pu + 1.37, pv - 0.002, pv + 0.002, top, top + 0.002, (1.2,) * 3, False)
+block("wood", pu - 0.006, pu + 0.006, pv - 0.88, pv + 0.88, top + 0.01, top + 0.14, (0.05, 0.08, 0.07), False)
+block("render", pu - 0.009, pu + 0.009, pv - 0.88, pv + 0.88, top + 0.14, top + 0.155, (1.2,) * 3, False)
+for a, b2 in ((-0.9, -0.25), (0.8, 0.3)):  # 놓아 둔 라켓
+    block("wood", pu + a - 0.08, pu + a + 0.08, pv + b2 - 0.075, pv + b2 + 0.075, top + 0.002, top + 0.014, (0.24, 0.03, 0.02), False)
+    block("wood", pu + a + 0.08, pu + a + 0.18, pv + b2 - 0.014, pv + b2 + 0.014, top + 0.002, top + 0.02, (0.3, 0.2, 0.11), False)
+block("wood", 5.0, 8.6, 47.75, 48.2, f, f + 1.02, (0.075, 0.12, 0.095))  # 놀이 기구를 빌려주는 카운터
+block("wood", 4.95, 8.65, 47.68, 48.24, f + 1.02, f + 1.06, (0.27, 0.17, 0.09))
+block("render", 5.5, 5.8, 47.8, 48.05, f + 1.06, f + 1.075, (1.1, 1.08, 0.95), False)  # 빌려 간 사람을 적는 장부
+place("clock_calendar", 7.6, 48.42, f + 1.75, (0, -1))
+for i, u in enumerate((2.1, 3.5)):  # 康樂棋: 구멍 뚫린 네모 판
+    v, c2 = (45.4, 47.0)[i], f + 0.78
+    block("boards", u - 0.45, u + 0.45, v - 0.45, v + 0.45, c2 - 0.04, c2, (0.75, 0.6, 0.4))
+    legs(u - 0.45, u + 0.45, v - 0.45, v + 0.45, f, c2 - 0.04, (0.14, 0.08, 0.05))
+    for a, w, b2, d in ((0, 0.45, -0.43, 0.02), (0, 0.45, 0.43, 0.02), (-0.43, 0.02, 0, 0.45), (0.43, 0.02, 0, 0.45)):
+        block("wood", u + a - w, u + a + w, v + b2 - d, v + b2 + d, c2, c2 + 0.05, (0.18, 0.07, 0.04), False)
+    for a in (-0.35, 0.35):
+        for b2 in (-0.35, 0.35):
+            block("wood", u + a - 0.035, u + a + 0.035, v + b2 - 0.035, v + b2 + 0.035, c2, c2 + 0.002, (0.01,) * 3, False)
+    for _ in range(9):
+        a, b2 = rng.uniform(-0.28, 0.28, 2)
+        block("wood", u + a - 0.018, u + a + 0.018, v + b2 - 0.018, v + b2 + 0.018, c2, c2 + 0.012, (0.3, 0.03, 0.02) if rng.random() < 0.5 else (0.03, 0.08, 0.05), False)
+    stool(u - 0.75, v, f)
+    stool(u + 0.72, v, f)
+for z in (0.05, 0.5, 0.95, 1.4, 1.8):  # 서쪽 벽의 책과 장난감 선반
+    block("wood", 0.33, 0.63, 44.5, 46.9, f + z, f + z + 0.03, (0.25, 0.15, 0.08), False)
+for v in (44.5, 45.7, 46.88):
+    block("wood", 0.33, 0.63, v, v + 0.025, f, f + 1.83, (0.25, 0.15, 0.08))
+for z in (0.53, 0.98, 1.43):
+    v = 44.56
+    while v < 46.8:
+        w = rng.uniform(0.015, 0.045)
+        if abs(v - 45.7) > 0.07 and rng.random() < 0.9:
+            block("wood", 0.36, 0.36 + rng.uniform(0.14, 0.2), v, v + w, f + z, f + z + rng.uniform(0.2, 0.29), [(0.3, 0.05, 0.04), (0.05, 0.1, 0.22), (0.4, 0.35, 0.2), (0.06, 0.18, 0.1), (0.42, 0.42, 0.38)][int(rng.integers(5))], False)
+        v += w + 0.004
+for v in (44.8, 45.2, 46.0, 46.5):
+    block("wood", 0.38, 0.6, v, v + 0.26, f + 0.08, f + 0.3, [(0.35, 0.2, 0.04), (0.05, 0.13, 0.25), (0.3, 0.05, 0.04)][int(rng.integers(3))], False)
+place("lamp_tube", 0.45, 45.7, f + 2.9, (1, 0))
+place("lamp_tube", 12.95, 46.2, f + 2.9, (-1, 0))
+place("lamp_tube", 6.8, 48.42, f + 2.6, (0, -1))
 
 # --- 마당을 둘러싼 높은 건물의 창살, 빨래, 차양(사진). 자리는 지어낸 것이고 외벽 그림(facade.gdshader)의 칸에 맞춘다 ----
 many = {}
+CAGES = ("cage_heart", "cage_mesh", "cage_lattice", "cage_arch", "cage_blue", "cage_white", "cage_shut", "rack_plants")
+
+
+def habit(name):
+    """건물마다 다른 철창의 비율"""
+    w = np.random.default_rng(sum(map(ord, name)) * 31).random(len(CAGES)) ** 3 + 0.03
+    return w / w.sum()
+
+
 tops = {r["id"]: float(r["옥상_해발"]) for path in ("data/city_heights.csv", "data/graybox_floors.csv") for r in csv.DictReader(open(path, encoding="utf-8-sig"))}
 cells |= {b["id"]: Polygon([back(*p) for p in b["poly"]]).buffer(0) for b in promoted()}  # 계단실까지 만드는 건물
 reach = site.buffer(1.2)
@@ -406,19 +478,20 @@ for k, cell in cells.items():
                 pick = rng.random()
                 yaw = round(math.degrees(math.atan2(m[0], m[2])), 2)
                 put = lambda prop, h, side=0.0: many.setdefault(prop, []).append([round(c, 3) for c in world((spot[0] + d[0] * side + n[0] * 0.02, spot[1] + d[1] * side + n[1] * 0.02, z + h))] + [yaw])
-                if pick < 0.5:
-                    put("cage_window", 0.9)
-                elif pick < 0.68:
-                    put("window_steel", 0.95)
-                    put("awning_zinc", 2.15)
+                # 사진 fl_2575b13f: 층마다 이어 단 철창에 골판 차양, 넘칠 듯한 화분과 빨래. 건물마다 많이 쓰는 철창이 다르다(고르는 비율은 추정)
+                if pick < 0.56:
+                    put(str(rng.choice(CAGES, p=habit(k))), 0.9)
                 elif pick < 0.76:
-                    put("ac_window", 1.35, 0.3)
-                if rng.random() < 0.22:
-                    put("laundry_line", 1.75 if pick >= 0.5 else 2.35)
+                    put(str(rng.choice(("win_teal_open", "win_floral", "win_cream", "win_rust"))), 0.95)
+                    put(str(rng.choice(("awning_long", "awning_zinc", "awning_stripe"), p=(0.55, 0.35, 0.1))), 2.2)
+                elif pick < 0.84:
+                    put(str(rng.choice(("ac_slots", "ac_brown", "ac_cross"))), 1.35, 0.3)
+                if rng.random() < 0.3:
+                    put(str(rng.choice(("rack_shirts", "laundry_line"))), 1.75 if pick >= 0.76 else 2.45)
 
 # --- 걷는 길 --------------------------------------------------------------------
 A, M, Y1, Y2, B = FLOOR["앞채"], FLOOR["가운데채"], FLOOR["앞마당"], FLOOR["뒷마당"], FLOOR["뒤채"]
-main = way([(6.8, -9.2, land(6.8, -9.2)), (6.95, -5, land(6.95, -5)), (6.95, -1.6, land(6.95, -1.6)), (6.95, 0.6, A), (6.95, 4.5, A), (6.95, 9.0, Y1), (6.95, 13, Y1), (7.0, 18.9, Y1), (7.0, 21.6, M), (7.0, 26.8, M), (7.0, 29.6, Y2), (6.8, 35, Y2), (6.8, 41.8, Y2), (6.8, 45.0, B), (6.8, 47.6, B)])
+main = way([(6.8, -9.2, land(6.8, -9.2)), (6.95, -5, land(6.95, -5)), (6.95, -1.6, land(6.95, -1.6)), (6.95, 0.6, A), (6.95, 4.5, A), (6.95, 9.0, Y1), (6.95, 13, Y1), (7.0, 18.9, Y1), (7.0, 21.6, M), (7.0, 26.8, M), (7.0, 29.6, Y2), (6.8, 35, Y2), (6.8, 41.8, Y2), (6.8, 45.0, B), (6.8, 46.9, B)])
 side = way([(7.0, 18.2, Y1), (3.0, 19.97, Y1), (-0.8, 19.97, lane(20)), (-0.85, 10, lane(10)), (-0.85, 1.0, lane(1)), (-1.2, -1.2, land(-1.2, -1.2)), (4.4, -1.7, land(4.4, -1.7)), (6.9, -2.2, land(6.9, -2.2))])
 north = way([(-0.85, 19.97, lane(20)), (-0.85, 30, lane(30)), (-0.85, 42.6, lane(42.6))])
 hall = way([(5.3, -1.9, land(5.3, -1.9)), (0, -1.6, land(0, -1.6)), (-4.0, -4.0, land(-4, -4)), (mid, -4.6, land(mid, -4.6)), (mid, 0.35, FLOOR["학교"])])
