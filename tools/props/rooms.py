@@ -1,7 +1,7 @@
 """집, 가게, 공장 소품 둘째 묶음을 만든다.
 
 python3 tools/props/rooms.py [이름 ...]  →  game/props/*.gltf 와 data/props_rooms.csv
-모양은 homes.py, shops.py, works.py에 있다. 기준점은 indoor.py와 같다.
+모양은 homes.py, shops.py, works.py, photos.py에 있다. 기준점은 indoor.py와 같다.
 근거: 사진(모양 확인), 도면(『大図解 九龍城』 단면도에 있던 물건. 모양은 새로 만듦), 추정.
 """
 import csv
@@ -13,7 +13,7 @@ from mesh import Mesh
 from parts import PROPS
 from props import OUT, ROOT
 
-for part in ("homes", "shops", "works"):
+for part in ("homes", "shops", "works", "photos"):
     importlib.import_module(part)
 
 
