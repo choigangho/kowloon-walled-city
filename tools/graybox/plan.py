@@ -107,6 +107,7 @@ def path(s,goal,ground=False,only=None,shy=False):     # shy: 손으로 놓은 �
                 if nd<D.get(e,1e9): D[e]=nd; pr[e]=c; heapq.heappush(hq,(nd,e))
 # --- 층 눈금: 구역 건물은 모두 Z0+층*H 에 바닥을 둔다. 맨 아래층만 높이를 2.2~3.2m로 바꿔 골목 높이에 맞추고, 남는 차이(최대 약 0.9m)는 문 안쪽 경사로로 잇는다 ---
 GP=dict(zip(SH,fork(lambda k:path(SH[k][4],None,True,shy=k in AUTO),list(SH))))
+SHAFTS=unary_union([quad(k,LA,SL,-wide(k)/2,wide(k)/2) for k in SH])
 HOMES=[]     # 들어갈 수 있는 집: 층계참이나 복도 벽에 문을 내고 2.8 x 4m 안팎의 방을 판다
 def rectangle(a,d,n,u0,u1,v0,v1): return Polygon([(a[0]+d[0]*u+n[0]*v,a[1]+d[1]*u+n[1]*v) for u,v in((u0,v0),(u1,v0),(u1,v1),(u0,v1))])
 def homes():
@@ -115,7 +116,7 @@ def flats(found,space,floor,busy,pipes,skin):     # 네모난 방이 안 들어�
     for g in sorted(polys(space),key=lambda g:-g.area):
         for r in polys(g.buffer(-.5,join_style='mitre').buffer(.5,join_style='mitre').intersection(g).simplify(.01)):
             if r.area<4.2 or r.interiors: continue
-            best=None; stand=floor.buffer(.02)      # 문 앞에 설 자리
+            best=None; stand=floor.buffer(.02).difference(SHAFTS)      # 문 앞에 설 자리
             for p in polys(floor.buffer(.01,join_style='mitre').buffer(-.01,join_style='mitre').simplify(.02)):
                 c=list(shapely.geometry.polygon.orient(p,1).exterior.coords)
                 for a,b in zip(c,c[1:]):
@@ -125,7 +126,7 @@ def flats(found,space,floor,busy,pipes,skin):     # 네모난 방이 안 들어�
                     if r.distance(LineString([a,b]))>.25: continue
                     for s in np.arange(.45,L-.44,.1):
                         mid=Point(a[0]+d[0]*s,a[1]+d[1]*s); door=rectangle(a,d,n,s-.42,s+.42,-.03,skin)
-                        if not r.contains(rectangle(a,d,n,s-.42,s+.42,skin+.04,.75)) or busy.intersection(rectangle(a,d,n,s-.42,s+.42,.03,.12)).area>1e-3 or any(q.distance(mid)<.7 for q in pipes) or not stand.contains(rectangle(a,d,n,s-.25,s+.25,-.5,-.03)): continue
+                        if not r.contains(rectangle(a,d,n,s-.42,s+.42,skin+.04,.75)) or busy.intersection(rectangle(a,d,n,s-.42,s+.42,.03,.12)).area>1e-3 or any(q.distance(mid)<.7 for q in pipes) or not stand.contains(rectangle(a,d,n,s-.25,s+.25,-.72,-.03)): continue
                         reach=-abs(s-L/2)
                         if best is None or reach>best[0]: best=(reach,a,d,n,s,None,0,0,r,door)
             if best: found.append(best)
@@ -137,7 +138,7 @@ def homes_of(k):
             core=unary_union([LD[k],quad(k,0,LA,-w2,w2)]) if own else Polygon(); hall=[a.intersection(P[k]) for lv,a,_ in HALL if lv==l] if own else [a for lv,a in GUEST[k] if lv==l]
             busy=unary_union([q for q,a,b in void[k] if a<top+.12 and b>z-.12]); free=body.difference(busy.buffer(.12,join_style='mitre')); key=(round(free.area,2),sum(h.area for h in hall)>.01); loose=k in AUTO and P[k].area<45
             if key not in memo:
-                memo[key]=[]; pipes=[Point(loc(k,.6,v*w2)) for v in(-1,1)] if own else []; floor=unary_union([core,*hall]); space=free; stand=floor.buffer(.02)
+                memo[key]=[]; pipes=[Point(loc(k,.6,v*w2)) for v in(-1,1)] if own else []; floor=unary_union([core,*hall]); space=free; stand=floor.buffer(.02).difference(SHAFTS)
                 for limit,zone in((2,core),(max(5,min(9,int(P[k].area/16))),floor)):
                     while len(memo[key])<limit and not loose:
                         best=None
@@ -151,7 +152,7 @@ def homes_of(k):
                                 d=((b[0]-a[0])/L,(b[1]-a[1])/L); n=(d[1],-d[0])      # n은 벽 속으로
                                 for s in np.arange(.47,L-.46,.15):
                                     door=rectangle(a,d,n,s-.42,s+.42,-.03,.15); mid=Point(a[0]+d[0]*s,a[1]+d[1]*s)
-                                    if busy.intersection(rectangle(a,d,n,s-.42,s+.42,.03,.12)).area>1e-3 or any(q.distance(mid)<.75 for q in pipes) or zone.distance(mid)>.05 or k in AUTO and not stand.contains(rectangle(a,d,n,s-.25,s+.25,-.5,-.03)): continue
+                                    if busy.intersection(rectangle(a,d,n,s-.42,s+.42,.03,.12)).area>1e-3 or any(q.distance(mid)<.75 for q in pipes) or zone.distance(mid)>.05 or k in AUTO and not stand.contains(rectangle(a,d,n,s-.25,s+.25,-.72,-.03)): continue
                                     for w in(3.2,2.8,2.4,2.1):
                                         for dp in(5.2,4.6,4.0,3.4,2.8,2.4):
                                             if best and w*dp<=best[0]+.01: break
@@ -436,7 +437,7 @@ def steps(k):
 emit(steps,list(SH))
 WAYS={}
 for lv,_,L in HALL: WAYS.setdefault(lv,[]).append(L.buffer(.5,cap_style='flat')); WAYS[lv].append(L.buffer(.49))
-for h in HOMES: o,d,n=h['origin'],h['d'],h['n']; WAYS.setdefault(h['level'],[]).append(rectangle(o,d,n,h['door']-.42,h['door']+.42,-.62,.1))      # 틈에 바로 난 집 문
+for h in HOMES: o,d,n=h['origin'],h['d'],h['n']; WAYS.setdefault(h['level'],[]).append(rectangle(o,d,n,h['door']-.42,h['door']+.42,-.85,.1))      # 틈에 바로 난 집 문
 WAYS={lv:unary_union(v) for lv,v in WAYS.items()}     # 다른 복도가 지나는 자리에는 옆벽을 세우지 않는다
 for lv,b,L in seals:      # 맞붙은 두 건물 사이의 틈을 바닥, 옆, 천장까지 막는다
     z,up=FL(lv),FL(lv+1)-T; prism('bridges',b,z-T,z); prism('bridges',b,up,up+T); prism('bridges',b.difference(L.buffer(.5,cap_style='flat')).difference(WAYS[lv]),z,up)
