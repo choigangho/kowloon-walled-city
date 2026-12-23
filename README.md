@@ -54,6 +54,7 @@ Godot 4.8에서 `game/project.godot`을 열고 F5를 누릅니다. WASD로 걷�
 - `data/ground_points.csv`, `data/ground_buildings.csv`: 1961년 표고점과 건물별 땅 높이·층수 상한
 - `data/props.csv`: 골목 소품 44종의 크기와 근거. 설명은 [docs/props.md](docs/props.md)
 - `data/props_indoor.csv`: 계단실, 집 안, 공장, 가게, 옥상 소품 53종의 크기와 근거
+- `data/props_facade.csv`: 사진대로 새로 만든 창, 철창, 발코니, 에어컨, 배관, 문 53종의 크기와 근거
 - `data/promote.json`: 계단실까지 만든 구역 밖 건물과 계단 자리
 - `data/yamen.json`: 옛 관아와 학교의 자리, 바닥과 지붕 높이, 근거
 - `data/temple.json`: 天后廟의 자리, 바닥과 지붕 높이, 근거
