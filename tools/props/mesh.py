@@ -162,20 +162,20 @@ class Mesh:
         self.tube(mat, [a, b], r, sides)
 
     def lathe(self, mat, profile, sides=20, center=(0, 0, 0), double=False):
-        """(반지름, 높이) 목록을 y축으로 돌린다. 꺾인 모서리는 각지게 남긴다."""
+        """(반지름, 높이) 목록을 y축으로 돌린다. 꺾인 모서리는 각지게 남기고, fine이면 35도보다 완만히 휜 곳은 위아래 음영을 잇는다."""
         profile = np.array(profile, float)
+        profile = profile[np.r_[True, np.linalg.norm(np.diff(profile, axis=0), axis=1) >= 1e-6]]
+        slope = [unit(V(b[1] - a[1], a[0] - b[0])) for a, b in zip(profile[:-1], profile[1:])]  # 토막마다 바깥을 보는 방향
+        meet = lambda i, j: unit(slope[i] + slope[j]) if self.fine and 0 <= j < len(slope) and slope[i] @ slope[j] > 0.82 else slope[i]
         sides = self.sides(profile[:, 0].max(), sides)
         off, along = self._shift(), 0.0
         around = max(1, round(2 * np.pi * profile[:, 0].max() * 2)) / 2
-        for (r0, y0), (r1, y1) in zip(profile[:-1], profile[1:]):
+        for i, ((r0, y0), (r1, y1)) in enumerate(zip(profile[:-1], profile[1:])):
             step = np.hypot(r1 - r0, y1 - y0)
-            if step < 1e-6:
-                continue
             a = np.linspace(0, 2 * np.pi, sides + 1)
             c, s = np.cos(a), np.sin(a)
-            ny, nr = -(r1 - r0) / step, (y1 - y0) / step
             pos = np.vstack([np.c_[c * r0, np.full_like(a, y0), s * r0], np.c_[c * r1, np.full_like(a, y1), s * r1]]) + center
-            nrm = np.tile(np.c_[c * nr, np.full_like(a, ny), s * nr], (2, 1))
+            nrm = np.vstack([np.c_[c * nr, np.full_like(a, ny), s * nr] for nr, ny in (meet(i, i - 1), meet(i, i + 1))])
             u = a / (2 * np.pi) * around + off[0]
             uvs = np.vstack([np.c_[u, np.full_like(a, -along)], np.c_[u, np.full_like(a, -along - step)]])
             along += step

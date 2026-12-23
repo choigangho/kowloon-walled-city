@@ -33,6 +33,7 @@ const SOLID := ["pipe_soil", "pipe_soil_branch", "pipe_bundle", "cage_balcony", 
 	"antenna_mast", "tank_brick", "tank_stand", "tank_drums", "poles_laundry", "poles_pile", "planter_long",
 	"junk_furniture", "junk_bags", "junk_rubble",
 	# 종류를 늘린 셋째 묶음(data/props_variety.csv)
+	"pipe_soil_flanged", "pipe_soil_loop", "pipe_soil_comb", "pipe_soil_hatch", "pipe_soil_wye", "pipe_soil_clay", "pipe_soil_spiked", "pipe_soil_encased", "pipe_soil_flex", "pipe_gas", "pipe_hoses", "pipe_flue", "pipe_zigzag",
 	"pipe_soil_offset", "pipe_soil_vent", "pipe_soil_twin", "pipe_soil_trap", "pipe_soil_pvc", "pipe_soil_boxed",
 	"pipe_soil_clamped", "pipe_rain", "pipe_water_maze", "pipe_lagged", "gate_grille", "gate_glazed", "gate_tin",
 	"gate_accordion", "door_half", "door_riveted", "door_curtained", "shutter_mesh", "shutter_boards",

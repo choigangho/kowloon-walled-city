@@ -272,7 +272,7 @@ func _belong(node: Node3D, layer: int) -> void:
 		mesh.layers = layer
 	for lamp: OmniLight3D in node.find_children("*", "OmniLight3D", true, false):
 		lamp.light_cull_mask = layer | layer << 3
-		if lamp.position.z > 0.1:  # 형광등: 벽 한 곳만 하얗게 타지 않게 방 쪽으로 내고 조금 낮춘다
+		if lamp.position.z > 0.1 and lamp.light_color.b > lamp.light_color.r:  # 형광등: 벽 한 곳만 하얗게 타지 않게 방 쪽으로 내고 조금 낮춘다
 			lamp.position += Vector3(0, -0.12, 0.38)
 			lamp.light_energy = 1.15
 			lamp.omni_attenuation = 0.9
