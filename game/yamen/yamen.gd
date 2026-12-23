@@ -5,8 +5,8 @@ extends Node3D
 const FLOATS := 11
 const KINDS := {
 	"brick": 0, "render": 1, "cement_sheet": 2, "paving": 3, "granite": 4, "tile": 5, "tile_row": 6,
-	"floor_brick": 7, "boards": 8, "soil": 9, "wood": 10, "iron": 10, "bark": 10,
-	"asphalt": 11, "grass": 12, "tilewall": 13, "estate": 14, "footway": 15,
+	"floor_brick": 7, "boards": 8, "soil": 9, "wood": 10, "iron": 10, "line": 10, "bark": 10,
+	"asphalt": 11, "grass": 12, "tilewall": 13, "estate": 14, "footway": 15, "painted": 16, "clay": 17, "hoarding": 18,
 }
 
 var data: Dictionary
