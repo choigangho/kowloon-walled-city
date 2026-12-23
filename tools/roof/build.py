@@ -225,6 +225,17 @@ def middle(prop):
     return tuple((min(s["min"][k] for s in spans) + max(s["max"][k] for s in spans)) / 2 for k in (0, 2))
 
 
+masts = []  # 이미 세운 안테나의 자리와 높이
+
+
+def clear(at, z):
+    """안테나 살이 서로 얽히지 않을 만큼 떨어졌으면 자리를 적고 참을 돌려준다."""
+    if any(math.dist(at, m[:2]) < 1.3 and abs(z - m[2]) < 3 for m in masts):
+        return False
+    masts.append((*at, z))
+    return True
+
+
 def furnish(poly, z, near, keep, way, homes=(), marks=(), seen=False, rail=None):
     """옥상 한 곳을 채운다. keep은 비워 둘 곳, way는 걷는 길, homes는 먼저 자리를 잡은 집, marks는 사진에서 읽은 나머지 물건, rail은 난간."""
     free = poly.buffer(-0.2).difference(keep.buffer(0.1)).difference(way.buffer(0.38))
@@ -267,7 +278,8 @@ def furnish(poly, z, near, keep, way, homes=(), marks=(), seen=False, rail=None)
                     break
 
     for f, w, h, tint in homes:
-        taken += [(f, hut(f, w, h, z, near, tint))] * (1 + int(w * h / 14))
+        high, n = hut(f, w, h, z, near, tint), 1 + int(w * h / 14)
+        taken += [(f, high, w, h, (k + 0.5) / n - 0.5) for k in range(n)]
         used += w * h
         free = free.difference(unary_union([f.rect(w + 0.4, h + 0.4), f.rect(w, 0.9, 0, -h / 2 - 0.45)]))
     for m in marks:
@@ -309,9 +321,12 @@ def furnish(poly, z, near, keep, way, homes=(), marks=(), seen=False, rail=None)
         used += w * h
         free = free.difference(unary_union([f.rect(w + 0.4, h + 0.4), door]))
         if rng.random() < 0.5:
-            taken.append((f, high))
-    for f, high in taken:  # 지붕 위의 안테나
-        add("antenna", f.at(*rng.uniform(-0.6, 0.6, 2)), high + 0.02, rng.uniform(0, 360), near)
+            taken.append((f, high, w, h, 0.0))
+    for f, high, w, h, share in taken:  # 지붕 위의 안테나. 긴 쪽을 따라 나눠 세운다
+        u, v = rng.uniform(-0.6, 0.6, 2)
+        at, yaw = f.at(share * w * 0.9 + u * (0.3 if share else 1), v) if w >= h else f.at(u, share * h * 0.9 + v * (0.3 if share else 1)), rng.uniform(0, 360)
+        if clear(at, high):
+            add("antenna", at, high + 0.02, yaw, near)
 
     if rail is not None:  # 난간에 수도관으로 세운 안테나
         for line in getattr(rail, "geoms", [rail]):
@@ -322,7 +337,7 @@ def furnish(poly, z, near, keep, way, homes=(), marks=(), seen=False, rail=None)
                     f = Frame(a[0] + (b[0] - a[0]) * at / n, a[1] + (b[1] - a[1]) * at / n, math.atan2(b[1] - a[1], b[0] - a[0]))
                     side = 1 if poly.contains(Point(f.at(0, 0.3))) else -1
                     foot = f.rect(size[prop][0], 0.25, 0, side * 0.27)
-                    if free.buffer(0.15).contains(foot):
+                    if free.buffer(0.15).contains(foot) and clear(f.at(0, side * 0.5), z + 1):
                         add(prop, f.at(0, side * 0.125), z, math.degrees(f.angle) + (180 if side > 0 else 0), near)
                         free = free.difference(foot)
                     at += rng.uniform(3.0, 11.0)
@@ -348,7 +363,7 @@ def furnish(poly, z, near, keep, way, homes=(), marks=(), seen=False, rail=None)
         if w * h < 0.8 and free.boundary.distance(p) > 0.55:  # 작은 물건은 난간, 집, 다른 물건 곁에 둔다
             continue
         got = fit(Frame(p.x, p.y, beside(poly, p.x, p.y) + rng.integers(4) * math.pi / 2), w, h, free)
-        if got is None:
+        if got is None or prop.startswith("antenna") and not clear(got[0].at(0, 0), z + 1):
             continue
         if prop == "laundry":
             laundry(got[0], length, z, near)
@@ -440,7 +455,8 @@ for index, roof in enumerate(d["roofs"]):
         doors.append(f.rect(LA + 1.1, wide, -SL / 2 + (LA - 1.1) / 2, 0))  # 나온 자리
         if rng.random() < 0.7:  # 계단실 지붕 위
             prop = str(rng.choice(["tank_steel", "tank_round", "antenna", "antenna_cluster", "junk_bags"], p=[0.3, 0.2, 0.3, 0.1, 0.1]))
-            add(prop, f.at(LA / 2, 0), z + 2.37, a, True)
+            if not prop.startswith("antenna") or clear(f.at(LA / 2, 0), z + 2.37):
+                add(prop, f.at(LA / 2, 0), z + 2.37, a, True)
     doors += [f.rect(1.1, 1.2, 0, (1 if (f.at(0, 1)[0] - f.x) * (e[0] - f.x) + (f.at(0, 1)[1] - f.y) * (e[1] - f.y) > 0 else -1) * (math.dist(e, (f.x, f.y)) - 0.15)) for e, f in gates[index]]
     stairs = unary_union(boxes) if boxes else Polygon()
     keep = unary_union([stairs, *doors])

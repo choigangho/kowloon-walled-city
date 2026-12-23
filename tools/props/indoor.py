@@ -1026,9 +1026,10 @@ def _(m):
     for i in range(2):
         for j in range(2):
             x, y0, hh = -w / 4 + i * w / 2, 0.1 + j * 0.98, 0.93
-            m.color(0.045, 0.047, 0.047)
-            m.box("plain", (w / 2 - 0.04, hh, 0.06), (x, y0 + hh / 2, d - 0.02), 0.01)
+            m.color(0.05, 0.05, 0.05)  # 문틀과 문 사이의 고무
+            m.box("rubber", (w / 2 - 0.03, hh + 0.01, 0.03), (x, y0 + hh / 2, d - 0.035), 0.004)
             m.color()
+            m.box("paint_black", (w / 2 - 0.04, hh, 0.045), (x, y0 + hh / 2, d - 0.0125), 0.012)
             for a in (y0 + 0.03, y0 + hh - 0.03):
                 m.box("steel", (w / 2 - 0.04, 0.045, 0.008), (x, a, d + 0.012), 0.002)
             hx = x + (w / 4 - 0.06) * (1 if i == 0 else -1)

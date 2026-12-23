@@ -45,6 +45,21 @@ def surfaces():
     save("wood_paint", mix(flat([0.30, 0.42, 0.38]) * (0.8 + 0.25 * f[..., None]), flat([0.33, 0.22, 0.13]) * (0.7 + 0.5 * g[..., None]), chip), (1 - chip) * 0.4 + g * 0.2, 0.55 + 0.3 * chip)
 
 
+def black():
+    """검은 칠을 한 냉장고 문. 손때와 닦은 자국이 뿌옇게 남고 군데군데 긁혔다(fl_29e947bf 왼쪽).
+
+    비칠 풍경이 없어 번들거림이 생기지 않으므로 뿌연 자국을 그림에 넣는다."""
+    fine, haze = noise(1), step(noise(26, 60) * 0.6 + noise(9, 22) * 0.4, 0.38, 0.95)
+    wipe = step(noise(2, 34), 0.62, 1.0) * step(fractal(60), 0.35, 0.8)  # 위아래로 닦은 자국
+    scratch = step(noise(0.6, 5), 0.93, 1.0) * step(noise(30), 0.55, 0.9)
+    chip = step(fractal(26) + (fine - 0.5) * 0.14, 0.86, 0.9)
+    color = flat([0.180, 0.180, 0.165]) * (0.85 + 0.3 * fractal(50)[..., None])
+    color = mix(color, flat([0.42, 0.42, 0.38]), np.clip(haze * 0.38 + wipe * 0.4, 0, 0.7))
+    color = mix(color, flat([0.52, 0.52, 0.49]), scratch * 0.3)
+    color = mix(color, flat([0.27, 0.19, 0.14]), chip * 0.8)
+    save("paint_black", color, (1 - chip) * 0.3 + fine * 0.03, 0.34 + 0.22 * haze + 0.3 * chip)
+
+
 INK = (38, 42, 40)
 
 
@@ -162,3 +177,5 @@ if __name__ == "__main__":
     t.rng = np.random.default_rng(1989)
     surfaces()
     art()
+    t.rng = np.random.default_rng(1990)  # 다른 그림이 바뀌지 않게 따로 뽑는다
+    black()
