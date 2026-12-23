@@ -608,8 +608,10 @@ for f in faces:
                 above = False
                 continue
             pipe = one("위층배관", "pipe_soil")
+            if not put(pipe, f, y, z, out, False):  # 간판이나 문에 막힌 층은 건너뛰고 그 위에서 다시 시작한다
+                above = False
+                continue
             fresh_run, above = not above, True
-            put(pipe, f, y, z, out, False)
             if not fresh_run:
                 continue
             width, depth, _ = size[pipe]
