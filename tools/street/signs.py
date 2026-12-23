@@ -93,10 +93,10 @@ def weather(atlas):
 
 
 def main():
-    size, rects = 4096, {"h": [], "v": [], "업종": [t for t, n in FRONT for _ in range(n)]}
+    size, rects = 4096, {"h": [], "v": [], "업종": [t for t, n in FRONT for _ in range(n)], "세로업종": [pick.choice(trades) for _ in range(72)]}
     assert len(rects["업종"]) == 48
     atlas = Image.new("RGB", (size, size), (90, 86, 76))
-    for key, count, columns, w, h, top, make in (("h", 48, 6, 682, 256, 0, lambda i: wide([rects["업종"][i]])), ("v", 72, 24, 170, 682, 2048, lambda i: tall(boxed=True))):
+    for key, count, columns, w, h, top, make in (("h", 48, 6, 682, 256, 0, lambda i: wide([rects["업종"][i]])), ("v", 72, 24, 170, 682, 2048, lambda i: tall([rects["세로업종"][i]], boxed=True))):
         for i in range(count):
             x, y = (i % columns) * w, top + (i // columns) * h
             atlas.paste(make(i), (x, y))
