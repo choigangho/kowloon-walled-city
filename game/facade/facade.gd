@@ -1,6 +1,6 @@
 class_name Facade
 extends Node3D
-## 성채 바깥에서 보이는 외벽의 2층 이상. 데이터는 tools/facade/build.py 가 만든다. 아직 굽지 않았으면 그림 외벽만 보인다.
+## 성채 바깥에서 보이는 외벽의 2층 이상. 데이터는 tools/facade/build.py 가 만들고, 같은 칸을 쓰는 주변 동네 건물의 자리는 around_*_facade.bin 에서 읽는다. 아직 굽지 않았으면 그림 외벽만 보인다.
 
 const FLOATS := 13  # 꼭짓점: 자리 3, 방향 3, UV 2, 색 3, 재질, 색 자리
 const ITEM := 11  # 칸: 모양 번호, 자리 3, 벽 방향 2, 폭과 높이 배율, 벽 색, 철물 색, 난수
@@ -15,6 +15,9 @@ func _ready() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/facade.json"))
 	var meshes := _meshes(data.meshes)
 	var values := FileAccess.get_file_as_bytes("res://data/facade.bin").to_float32_array()
+	for file: String in DirAccess.get_files_at("res://data"):
+		if file.begins_with("around_") and file.ends_with("_facade.bin"):
+			values.append_array(FileAccess.get_file_as_bytes("res://data/" + file).to_float32_array())
 	var groups := {}
 	for o in range(0, values.size(), ITEM):
 		var key := Vector3i(int(values[o]), floori(values[o + 1] / CHUNK), floori(values[o + 3] / CHUNK))
