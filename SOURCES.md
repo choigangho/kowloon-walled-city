@@ -49,5 +49,8 @@
 | 天后廟의 기와지붕과 철망, 福德廟, 같이 쓰는 계단 | Jefferson Duan, [Hak Nam](https://www.hak-nam.city/) (2021). City of Darkness Revisited를 옮긴 글 | 글만 참고함 |
 | 天后廟를 지은 해 | [TOFU: kowloon wall city](http://tofu-magazine.net/newVersion/pages/KWC.html) | 글만 참고함 |
 | 계단실과 골목의 모습 | M+ 소장 사진 2017.411(Ian Lambot), 2018.3(Greg Girard), 2018.216·2018.217(宮本隆司)의 사진 설명 | 저작권 있음. 설명 글만 참고함 |
+| 북동쪽 골목: 공장 자리 | 1980년대 골목 지도(드라이브 WM047) | 공장 표시(초록 점)와 글씨의 자리만 참고함 |
+| 북동쪽 골목: 국수, 어묵, 고무 공장, 식료품점, 치과 | [City of Darkness, The People](https://cityofdarkness.co.uk/category/the_people), [你早](https://lichokiu.blogspot.com/2005/09/blog-post_112754459002873396.html), [Hak Nam](https://www.hak-nam.city/), [Industrial History of Hong Kong](https://industrialhistoryhk.org/kowloon-walled-city-2) | 글만 참고함(요약으로 읽음) |
+| 북동쪽 골목: 龍城路의 腸粉 공장과 가게 | The News Lens [98486](https://www.thenewslens.com/article/98486), [98607](https://www.thenewslens.com/article/98607) | 글만 참고함(요약으로 읽음) |
 | 성채 바깥: 도로, 가로등, 소화전, 쉼터, 사당, 임시 건물, 운동장의 자리 | 1:1000 측량도 11-NE-11A(1987년 5월판). Lands Department, HKSAR Government, via DATA.GOV.HK | 출처 표기 |
 | 성채 바깥: 1층 치과와 가게, 간판, 차양, 보도 턱 | Wikimedia Commons WM019, WM039(1991), Gwulo GW44692, GW22835, GW22836(1987) | WM은 CC BY 2.0. Gwulo는 참고만 하고 사진 속 실제 이름과 상표는 쓰지 않음 |
