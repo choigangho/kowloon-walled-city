@@ -60,7 +60,8 @@ for shape, kind, step, color in ((paved, "footway", 2.0, WHITE), (play, "asphalt
     shape = shape.difference(gone)
     lawn(shape.intersection(detail), g, kind, step, color)
     lawn(shape.intersection(area).difference(detail), g, kind, 12.0, color)
-lawn(lip.intersection(free), lambda x, y: g(x, y) - 0.012, "footway", 2.0)
+lawn(lip.intersection(free), lambda x, y: g(x, y) - 0.012, "footway", 0.5)
+lawn(edge.boundary.buffer(0.3).difference(town.buffer(0)).difference(gone), lambda x, y: g(x, y) - 0.05, "footway", 0.5)  # 골목 바닥과 보도의 높이가 조금 달라도 이음매가 비치지 않게 밑에 깐다
 lawn(road.intersection(detail).difference(gone), lambda x, y: g(x, y) - KERB, "asphalt", 2.0)
 lawn(road.difference(detail).difference(gone), lambda x, y: g(x, y) - KERB, "asphalt", 12.0)
 # area 밖의 먼 땅은 tools/around/far.py가 만든다
@@ -451,13 +452,35 @@ for x, y in filter(lambda p: ours(p), conf["소화전"]):
     for a in (0.4, 2.0, 4.2):
         pole((x, y, z + 0.48), (x + 0.2 * math.cos(a), y + 0.2 * math.sin(a), z + 0.48), 0.09, c)
 
+# --- 길에서 골목으로 내려가는 계단(1961년, 1974년 측량도) ------------------------------------
+# 걷는 판정은 땅의 비탈 그대로 두고, 보이는 단만 그 위에 얹는다
+flights = []
+for name, (a, b) in conf["골목_계단"].items():
+    a, b = np.array(a), np.array(b)
+    long = np.linalg.norm(b - a)
+    d = (b - a) / long
+    n = max(3, round((g(*a) - g(*b)) / 0.155))
+    run, side = long / n, np.array([-d[1], d[0]])
+    cement = np.array([0.62, 0.61, 0.57]) * rng.uniform(0.9, 1.05)
+    for i in range(n):
+        o, m = a + d * run * i, a + d * run * (i + 0.5)
+        cut = LineString([m - side * 1.4, m + side * 1.4]).difference(town.buffer(0.01))
+        cut = min(getattr(cut, "geoms", [cut]), key=lambda q: q.distance(Point(m)))
+        s0, s1 = sorted(float(np.dot(np.array(q) - m, side)) for q in cut.coords)
+        s0, s1 = max(s0, -1.0) - 0.05, min(s1, 1.0) + 0.05
+        z = g(*o) + 0.012
+        slab("render", (*(o + side * s0), z - 0.55), (*(side * (s1 - s0)), 0), (*(d * run), 0), (0, 0, 0.55), cement * rng.uniform(0.94, 1.04))
+        slab("granite", (*(o + side * s0 + d * (run - 0.045)), z - 0.03), (*(side * (s1 - s0)), 0), (*(d * 0.05), 0), (0, 0, 0.034), (0.55, 0.54, 0.5))  # 닳은 단 끝
+    flights.append(LineString([a - d * 0.4, b + d * 0.4]).buffer(1.0))
+    print("골목 계단", name, n, "단, 높이", round(g(*a) - g(*b), 2))
+
 # 가게 앞 살림과 쓰레기
 gutter = lambda o: (lambda t: (lambda p, q: (p.x + (q.y - p.y) / max(p.distance(q), 0.01) * o, p.y - (q.x - p.x) / max(p.distance(q), 0.01) * o))(main_road.interpolate(t), main_road.interpolate(t + 0.3)))
 goods = ["bin_broom", "rubbish_heap", "carton_stack", "sack_stack", "crates_basins", "bicycle", "plant_pot", "tub_blue", "barrel_red", "basket_pile", "cartons_folded", "bin_steel", "bags_pile"]
 built = unary_union(fronts)
 parked = [rotate(box(x - 2.9, y - 1.2, x + 2.9, y + 1.2), turned, (x, y)) for x, y, turned, _ in conf["차_자리"]]  # tools/vehicles가 차를 세울 자리
 east_way = LineString([kerb_way.interpolate(kerb_way.length), (197.5, 279.3), (204.5, 277.3), (216, 268), (228.5, 258.2), (233.6, 253.0), (236.0, 248.3), (238.6, 240), (242, 229), (249.4, 216.8), (259.6, 195.2), (266.2, 183.2), (269.6, 176.8)])  # 동쪽 길을 걷는 선
-clear = unary_union([kerb_way.buffer(0.36), east_way.buffer(0.4), keep, *parked])
+clear = unary_union([kerb_way.buffer(0.36), east_way.buffer(0.4), keep, *parked, *flights])
 spots = []
 
 
