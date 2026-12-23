@@ -44,6 +44,7 @@ func _label(route: Dictionary) -> String:
 		"home": return "%s %s %s" % [route.use, route.id, route.house]
 		"yamen": return "관아 %s" % route.id
 		"temple": return "天后廟 %s" % route.id
+		"street": return "바깥 %s" % route.id
 		"roof": return "옥상 %s %s-%s" % [route.id, route.a, route.b]
 	return "골목 %s" % route.id
 

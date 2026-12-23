@@ -39,6 +39,7 @@
 Godot 4.8에서 `game/project.godot`을 열고 F5를 누릅니다. WASD로 걷고 마우스로 봅니다. Shift는 달리기, F는 손전등, R은 처음 자리, Esc는 마우스 풀기입니다.
 
 - 모형 다시 만들기: `python3 tools/graybox/plan.py` (NumPy, Shapely 2.1 이상)
+- 성채 바깥: `tools/street/build.py`. 東頭村道와 동쪽 길, 보도, 1층 치과와 가게 61칸, 매단 간판 189개, 쉼터, 작은 사당, 임시 건물, 운동장. 자리는 `data/street.json`에 있고, 간판 그림은 `python3 tools/street/signs.py`가 그립니다. 가게 이름은 모두 지어낸 것입니다. 바깥에서 찍는 시점은 `zo01`~`zo12`입니다.
 - 보행 검사: `tools/graybox/walk.sh`. 계단실 130곳, 위층 연결 16곳, 성채 전체를 잇는 골목 길 23개, 실제 모습으로 만든 골목 193구간, 옥상 길 128개, 집과 공장 983곳, 관아 안팎의 길 4개, 天后廟 길 1개를 실제 충돌로 왕복합니다.
 
 ## 자료

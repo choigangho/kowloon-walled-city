@@ -6,9 +6,12 @@ import json
 import math
 
 import numpy as np
+import shapely
+from shapely.geometry import box
 
 rng = np.random.default_rng(1847)
 parts, solid, props = {}, [], []
+RED, SOOT = (0.36, 0.035, 0.025), (0.13, 0.11, 0.10)
 GOLD = (0.62, 0.40, 0.09)
 WHITE = (1, 1, 1)
 WOOD, IRON, GREEN = (0.085, 0.040, 0.026), (0.055, 0.045, 0.04), (0.045, 0.095, 0.07)
@@ -207,6 +210,92 @@ def lantern(u, v, z):
         block("wood", u - 0.07, u + 0.07, v - 0.07, v + 0.07, z + h - 0.02, z + h + 0.03, GOLD, False)
     rod((u, v, z + 0.3), (u, v, z + 0.62), 0.012)
     rod((u, v, z - 0.22), (u, v, z), 0.02, (0.5, 0.05, 0.03))
+
+
+def lawn(shape, height, kind, step=1.0, color=WHITE):
+    """평면 shape를 높이 함수로 덮는다."""
+    if shape.is_empty:
+        return
+    u0, v0, u1, v1 = shape.bounds
+    shapely.prepare(shape)
+    for u in np.arange(u0, u1, step):
+        for v in np.arange(v0, v1, step):
+            cell = shape.intersection(box(u, v, min(u + step, u1), min(v + step, v1)))
+            for g in getattr(cell, "geoms", [cell]):
+                if g.geom_type != "Polygon" or g.area < 1e-4:
+                    continue
+                for t in shapely.constrained_delaunay_triangles(g).geoms:
+                    c = [q[:2] for q in t.exterior.coords[:3]]
+                    tri(kind, [(*q, height(*q)) for q in c], c, color, True, (0, 0, 1))
+
+
+def leaf(p, d, up, length, width, color):
+    d, side = np.array(d), np.cross(d, up)
+    side = side / (np.linalg.norm(side) or 1) * width / 2
+    a, b, t = np.array(p), np.array(p) + d * length * 0.5, np.array(p) + d * length + np.array([0, 0, -0.25 * length])
+    n = np.cross(side, d)
+    n = n if n[2] > 0 else -n
+    tri("leaf", [tuple(a), tuple(b + side), tuple(b - side)], [(0, 0), (1, 0.5), (0, 0.5)], color, normal=n)
+    tri("leaf", [tuple(b + side), tuple(t), tuple(b - side)], [(1, 0.5), (0.5, 1), (0, 0.5)], color, normal=n)
+
+
+def tube(a, b, ra, rb, color):
+    a, b = np.array(a, float), np.array(b, float)
+    d = (b - a) / np.linalg.norm(b - a)
+    x = np.cross(d, (0.3, 1, 0.1))
+    x /= np.linalg.norm(x)
+    y = np.cross(d, x)
+    ring = [(math.cos(q) * x + math.sin(q) * y) for q in np.linspace(0, math.tau, 8)]
+    for p, q in zip(ring, ring[1:]):
+        quad("bark", [tuple(a + p * ra), tuple(a + q * ra), tuple(b + q * rb), tuple(b + p * rb)], [(0, 0), (0.1, 0), (0.1, 1), (0, 1)], color, normal=p + q)
+
+
+def tree(u, v, z, height, spread, count, size=1.0):
+    top = np.array([u + rng.uniform(-0.4, 0.4), v + rng.uniform(-0.4, 0.4), z + height * 0.55])
+    tube((u, v, z - 0.1), top, 0.05 * height * 0.45, 0.03 * height * 0.45, (0.23, 0.19, 0.15))
+    for u2, v2 in ((u, v),):
+        block("bark", u2 - 0.12, u2 + 0.12, v2 - 0.12, v2 + 0.12, z - 0.1, z + 0.3, (0.23, 0.19, 0.15))
+    for _ in range(7):
+        q = rng.normal(size=3)
+        q[2] = abs(q[2]) * 0.8 + 0.3
+        q /= np.linalg.norm(q)
+        tip = top + q * spread * rng.uniform(0.6, 1.0)
+        tube(top, tip, 0.03 * height * 0.35, 0.012, (0.23, 0.19, 0.15))
+        for _ in range(count // 7 * 3):
+            o = rng.normal(size=3) * spread * 0.30
+            d = rng.normal(size=3)
+            d[2] = d[2] * 0.5
+            d /= np.linalg.norm(d)
+            shade = float(rng.uniform(0.55, 1.15)) * (0.6 + 0.4 * min(1, max(0, 0.5 + o[2] / spread)))
+            leaf(tip + o, d, (0, 0, 1), rng.uniform(0.08, 0.15) * size, rng.uniform(0.04, 0.07) * size, (0.065 * shade, 0.105 * shade, 0.032 * shade))
+
+
+def shrine(u, back, z, w, deep, high):
+    """벽돌 턱 위의 작은 사당. 앞은 -v를 본다. 신상은 알 수 없어 붉은 신위만 둔다."""
+    front = back - deep
+    base = 0.24 * high
+    block("granite", u - w / 2 - 0.12, u + w / 2 + 0.12, front - 0.28, back, z - 0.4, z + base, (0.62, 0.6, 0.56))
+    for e in (-1, 1):
+        block("brick", u + e * (w / 2 - 0.05) - 0.05, u + e * (w / 2 - 0.05) + 0.05, front, back, z + base, z + high * 0.8, (0.75, 0.42, 0.36))
+    block("brick", u - w / 2, u + w / 2, back - 0.1, back, z + base, z + high * 0.8, SOOT)
+    for k in range(2):  # 앞으로 기운 두 겹 지붕
+        o, y = 0.13 - 0.07 * k, z + high * (0.8 + 0.09 * k)
+        quad("tile", [(u - w / 2 - o, front - o, y), (u + w / 2 + o, front - o, y), (u + w / 2 + o, back, y + 0.16), (u - w / 2 - o, back, y + 0.16)], [(0, 0), (w, 0), (w, deep), (0, deep)], (0.55, 0.6, 0.55), True, (0, -0.2, 1))
+        block("wood", u - w / 2 - o, u + w / 2 + o, front - o - 0.02, front - o + 0.03, y - 0.05, y + 0.03, GOLD if k else RED, False)
+        quad("wood", [(u - w / 2 - o, front - o, y - 0.02), (u + w / 2 + o, front - o, y - 0.02), (u + w / 2 + o, back, y + 0.13), (u - w / 2 - o, back, y + 0.13)], [(0, 0), (w, 0), (w, deep), (0, deep)], SOOT, normal=(0, 0.2, -1))
+    top = z + base
+    t = min(0.34, w * 0.32)
+    block("wood", u - t / 2 - 0.04, u + t / 2 + 0.04, back - 0.2, back - 0.1, top, top + high * 0.42, GOLD, False)
+    block("wood", u - t / 2, u + t / 2, back - 0.22, back - 0.19, top + 0.03, top + high * 0.39, RED, False)
+    for e in (-1, 1):  # 붉은 초와 등
+        rod((u + e * w * 0.3, front + 0.12, top), (u + e * w * 0.3, front + 0.12, top + 0.16), 0.03, (0.5, 0.04, 0.03))
+        block("wood", u + e * w * 0.3 - 0.012, u + e * w * 0.3 + 0.012, front + 0.108, front + 0.132, top + 0.17, top + 0.2, (1.0, 0.6, 0.2), False)
+    block("iron", u - 0.1, u + 0.1, front - 0.02, front + 0.14, top, top + 0.12, (0.3, 0.2, 0.06), False)
+    for _ in range(12):
+        x, y = u + rng.uniform(-0.07, 0.07), front + 0.06 + rng.uniform(-0.05, 0.05)
+        rod((x, y, top + 0.1), (x, y, top + rng.uniform(0.2, 0.32)), 0.006, (0.4, 0.08, 0.05))
+    for x in (-0.2, -0.13, 0.17, 0.24):  # 귤
+        block("wood", u + x * w - 0.03, u + x * w + 0.03, front - 0.16, front - 0.1, top, top + 0.055, (0.75, 0.28, 0.03), False)
 
 
 def place(prop, u, v, z, face):
