@@ -1,11 +1,12 @@
 """옥상의 판잣집, 빨래, 물탱크, 안테나를 놓고 옥상을 걷는 길을 만든다. tools/interior/build.py 다음에 실행한다.
 
-입력: tools/graybox/work/rooms.json(plan.py가 만든 옥상 모양), data/props.csv, data/props_indoor.csv
+입력: tools/graybox/work/rooms.json(plan.py가 만든 옥상 모양과 널을 걸친 틈), data/props*.csv,
+      data/roof_marks.csv(항공사진에서 읽은 집, 빨래, 풀의 자리), data/roof_grid.csv(4m 칸마다의 어수선함, 풀, 천)
 결과: game/data/roof.bin, roof.json, route.json의 H01부터
-1989년 항공사진(위키미디어 Kowloon_Walled_City_-_1989_Aerial.jpg)에서 옥상마다 작은 집, 널린 빨래, 풀, 잡동사니가 보인다.
-종류와 빽빽함만 사진을 따르고 자리와 크기는 지어낸 것이다. x는 동쪽, y는 북쪽(m).
+사진에서 읽은 것을 먼저 놓고(자리 오차 2~4m), 나머지는 그 칸의 어수선한 정도에 맞춰 규칙으로 채운다. x는 동쪽, y는 북쪽(m).
 """
 import csv
+import functools
 import json
 import math
 
@@ -17,11 +18,16 @@ from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 from skimage.graph import MCP, route_through_array
 
+from cross import REST, WIDE
+
 d = json.load(open("tools/graybox/work/rooms.json"))
 SL, SW, LA = d["SL"], d["SW"], d["LA"]
-size = {r["이름"]: (float(r["폭_m"]), float(r["깊이_m"])) for name in ("props", "props_indoor") for r in csv.DictReader(open(f"data/{name}.csv", encoding="utf-8-sig"))}
+size = {r["이름"]: (float(r["폭_m"]), float(r["깊이_m"])) for name in ("props", "props_indoor", "props_roof") for r in csv.DictReader(open(f"data/{name}.csv", encoding="utf-8-sig"))}
 routes = json.load(open("game/data/route.json"))
 heads = {r["id"]: r["pts"][-1] for r in routes["routes"] if r["kind"] == "stair"}
+rows = lambda name: csv.DictReader(open(f"data/{name}.csv", encoding="utf-8-sig"))
+GRID = {(float(r["x"]), float(r["y"])): (float(r["어수선함"]), float(r["풀"]), float(r["천"])) for r in rows("roof_grid")}
+TYPICAL = tuple(np.mean(list(GRID.values()), axis=0))  # 사진이 닿지 않는 곳
 rng = np.random.default_rng(1989)
 CHUNK = 14.0  # 이 크기로 나눠 담아 보이지 않는 곳은 그리지 않는다
 HUT = {"sheet": [[0.62, 0.64, 0.62], [0.42, 0.52, 0.50], [0.60, 0.42, 0.30], [0.45, 0.50, 0.58]], "wood": [[0.60, 0.55, 0.48], [0.45, 0.40, 0.35]], "cement": [[0.74, 0.72, 0.64], [0.62, 0.68, 0.64], [0.78, 0.78, 0.74], [0.70, 0.62, 0.52]]}
@@ -75,8 +81,17 @@ def block(material, f, u, v, w, h, z0, z1, color):
     quad(material, [f.at(*p, z0) for p in c[::-1]], c[::-1], color)
 
 
-def hut(f, w, h, z, near):
-    """판자나 함석으로 지은 옥상 집. 앞(-b 쪽)이 높고 뒤가 낮다."""
+def photo(code):
+    """사진에서 읽은 색(#rrggbb)을 빛의 세기에 비례하는 값으로 바꾼다."""
+    c = [int(code[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    return [round(v ** 2.2, 3) for v in c]
+
+
+SEEN = [photo(m["색"]) for m in rows("roof_marks") if m["종류"] == "집"]
+
+
+def hut(f, w, h, z, near, tint=None):
+    """판자나 함석으로 지은 옥상 집. 앞(-b 쪽)이 높고 뒤가 낮다. tint는 사진에서 읽은 지붕 색."""
     material = str(rng.choice(["sheet", "wood", "cement"], p=[0.45, 0.15, 0.4]))
     color = HUT[material][int(rng.integers(len(HUT[material])))]
     front, back = z + float(rng.uniform(2.35, 2.6)), z + float(rng.uniform(2.1, 2.3))
@@ -84,15 +99,19 @@ def hut(f, w, h, z, near):
     for p, q in zip(c, c[1:] + c[:1]):
         n = math.dist(p[:2], q[:2])
         quad(material, [f.at(*p[:2], z), f.at(*q[:2], z), f.at(*q), f.at(*p)], [(0, -z), (n, -z), (n, -q[2]), (0, -p[2])], color)
-    over, tint = 0.18, HUT["sheet"][int(rng.integers(3))]
+    over, cover = 0.18, "tin"
+    if tint is None and rng.random() < 0.6:  # 사진에서 읽은 지붕 색 가운데 하나
+        tint = SEEN[int(rng.integers(len(SEEN)))]
+    if tint is None:
+        cover, tint = "sheet", HUT["sheet"][int(rng.integers(3))]
     slope = (back - front) / h
     top = [(u, v, front + (v + h / 2) * slope + 0.05) for u, v in ((-w / 2 - over, -h / 2 - over), (w / 2 + over, -h / 2 - over), (w / 2 + over, h / 2 + over), (-w / 2 - over, h / 2 + over))]
     uv = [(p[0], p[1]) for p in top]
-    quad("sheet", [f.at(*p) for p in top], uv, tint)
+    quad(cover, [f.at(*p) for p in top], uv, tint)
     quad("sheet", [f.at(*p[:2], p[2] - 0.03) for p in top[::-1]], uv[::-1], [v * 0.7 for v in tint])
     for p, q in zip(top, top[1:] + top[:1]):
         quad("wood", [f.at(*p[:2], p[2] - 0.05), f.at(*q[:2], q[2] - 0.05), f.at(*q), f.at(*p)], [(0, 0), (1, 0), (1, 0.05), (0, 0.05)], [0.4, 0.36, 0.3])
-    for _ in range(int(rng.integers(1, 5))):  # 바람에 날리지 않게 눌러 둔 벽돌
+    for _ in range(int(rng.integers(1, 5) + w * h / 5)):  # 바람에 날리지 않게 눌러 둔 벽돌
         u, v = rng.uniform(-w / 2, w / 2), rng.uniform(-h / 2, h / 2)
         at = front + (v + h / 2) * slope + 0.04
         block("cement", f, u, v, 0.22, 0.11, at, at + 0.09, [0.5, 0.3, 0.24] if rng.random() < 0.5 else [0.55, 0.55, 0.52])
@@ -147,8 +166,67 @@ def laundry(f, length, z, near):
             u += w + rng.uniform(0.03, 0.3)
 
 
-def furnish(poly, z, near, keep, way):
-    """옥상 한 곳을 채운다. keep은 비워 둘 곳, way는 걷는 길."""
+def frame(f, w, h, z):
+    """지붕 없이 서 있는 녹슨 쇠틀."""
+    rust, high = [0.42, 0.17, 0.12], z + 2.3
+    across, along = max(2, round(w / 2.2) + 1), max(2, round(h / 2.2) + 1)
+    for u in np.linspace(-w / 2, w / 2, across):
+        for v in (-h / 2, h / 2):
+            block("wood", f, u, v, 0.06, 0.06, z, high, rust)
+        block("wood", f, u, 0, 0.05, h, high, high + 0.06, rust)
+    for v in np.linspace(-h / 2, h / 2, along):
+        block("wood", f, 0, v, w, 0.05, high + 0.06, high + 0.11, rust)
+
+
+def cell_of(x, y):
+    """그 자리의 (어수선함, 풀, 천). 사진이 닿지 않으면 평균."""
+    i, j = 2 + 4 * round((x - 2) / 4), 2 + 4 * round((y - 2) / 4)
+    return GRID.get((float(i), float(j)), TYPICAL)
+
+
+def beside(poly, x, y):
+    """가장 가까운 난간과 나란한 방향. 폭이 동서에 가깝게 놓인다."""
+    p = Point(x, y)
+    a, b = min(zip(poly.exterior.coords, poly.exterior.coords[1:]), key=lambda e: LineString(e).distance(p) + (0 if math.dist(*e) > 1.2 else 5))
+    angle = math.atan2(b[1] - a[1], b[0] - a[0])
+    return angle - math.pi / 2 * round(angle / (math.pi / 2))
+
+
+MOVES = sorted(((u, v) for u in np.arange(-3, 3.1, 0.5) for v in np.arange(-3, 3.1, 0.5)), key=lambda t: math.hypot(*t))
+
+
+def fit(f, w, h, free, least=None):
+    """그 자리에 놓되, 옥상 안의 빈 곳에 들어갈 때까지 조금 옮기거나 줄인다. (자리, 폭, 깊이) 또는 None.
+    least는 줄일 수 있는 가장 짧은 변이고, 없으면 줄이지 않는다."""
+    free = free.intersection(Point(f.x, f.y).buffer(3 * 1.5 + math.hypot(w, h) / 2))
+    if free.area < (least * least if least else w * h):
+        return None
+    shapely.prepare(free)
+    for scale in (1.0, 0.9, 0.8, 0.7, 0.6, 0.5) if least else (1.0,):
+        sizes = [(w * scale, h * scale), (w * scale, h), (w, h * scale)]
+        for a, b in sorted({s for s in sizes if min(s) >= (least or 0)}, key=lambda s: -s[0] * s[1]):
+            for u, v in MOVES:
+                g = Frame(*f.at(u, v), f.angle)
+                if free.contains(g.rect(a, b)):
+                    return g, a, b
+    return None
+
+
+TANKS = ["tank_steel", "tank_round", "tank_brick", "tank_stand", "tank_drums"]
+JUNK = ["roof_junk", "junk_furniture", "junk_bags", "junk_rubble", "rubbish_heap"]
+FROM_PHOTO = {"풀": ["roof_weeds", "roof_weeds", "roof_garden"], "화단": ["planter_long"], "장대": ["poles_pile", "poles_laundry"], "잡동사니": JUNK, "물탱크": TANKS}
+
+
+@functools.cache
+def middle(prop):
+    """모형 원점에서 가운데까지의 (x, z). 벽 앞에 놓는 소품은 원점이 뒤쪽에 있다."""
+    gltf = json.load(open(f"game/props/{prop}.gltf"))
+    spans = [gltf["accessors"][p["attributes"]["POSITION"]] for m in gltf["meshes"] for p in m["primitives"]]
+    return tuple((min(s["min"][k] for s in spans) + max(s["max"][k] for s in spans)) / 2 for k in (0, 2))
+
+
+def furnish(poly, z, near, keep, way, homes=(), marks=(), seen=False, rail=None):
+    """옥상 한 곳을 채운다. keep은 비워 둘 곳, way는 걷는 길, homes는 먼저 자리를 잡은 집, marks는 사진에서 읽은 나머지 물건, rail은 난간."""
     free = poly.buffer(-0.2).difference(keep.buffer(0.1)).difference(way.buffer(0.38))
     x0, y0, x1, y1 = poly.bounds
     edges = [(a, b) for a, b in zip(poly.exterior.coords, poly.exterior.coords[1:]) if math.dist(a, b) > 1.2]
@@ -168,12 +246,63 @@ def furnish(poly, z, near, keep, way):
                 return f
         return None
 
-    for _ in range(int(poly.area / 5) + 1):  # 판잣집. 사진에서 옥상의 절반 가까이가 지붕이다
-        if used > poly.area * 0.36:
+    def put(prop, f):
+        nonlocal free
+        w, h = size[prop]
+        u, v = middle(prop)
+        add(prop, f.at(-u, v), z, math.degrees(f.angle), near)
+        free = free.difference(f.rect(w + 0.1, h + 0.1))
+        if near and prop in ("antenna", "antenna_cluster", "antenna_mast"):  # 안테나에서 난간으로 내려오는 선
+            edge = poly.exterior.interpolate(poly.exterior.project(Point(f.x, f.y)))
+            cables.append([rounded(f.x, f.y, z + 2.2), rounded(edge.x, edge.y, z + 1.0), 3, 0.05, 0.25])
+        if prop in TANKS:  # 탱크에서 집집으로 내려가는 관
+            side = 1 if rng.random() < 0.5 else -1
+            for way_out in (side, -side):
+                runs = [Frame(*f.at(way_out * (w / 2 + size["pipe_run"][0] * (k + 0.5) + 0.05), 0.2), f.angle) for k in range(int(rng.integers(1, 4)))]
+                runs = [g for i, g in enumerate(runs) if all(free.contains(r.rect(*size["pipe_run"])) for r in runs[:i + 1])]
+                for g in runs:
+                    add("pipe_run", (g.x, g.y), z, math.degrees(g.angle), near)
+                    free = free.difference(g.rect(*size["pipe_run"]))
+                if runs:
+                    break
+
+    for f, w, h, tint in homes:
+        taken += [(f, hut(f, w, h, z, near, tint))] * (1 + int(w * h / 14))
+        used += w * h
+        free = free.difference(unary_union([f.rect(w + 0.4, h + 0.4), f.rect(w, 0.9, 0, -h / 2 - 0.45)]))
+    for m in marks:
+        kind, w, h = m["종류"], float(m["폭"]), float(m["깊이"])
+        f = Frame(float(m["x"]), float(m["y"]), math.radians(float(m["각도"])) if m["각도"] else beside(poly, float(m["x"]), float(m["y"])))
+        if h > w and kind != "빈":  # 긴 쪽을 폭으로
+            f, w, h = Frame(f.x, f.y, f.angle + math.pi / 2), h, w
+        if kind == "빈":
+            free = free.difference(f.rect(w, h))
+        elif kind == "뼈대":
+            got = fit(f, w, h, free, 1.2)
+            if got:
+                frame(*got, z)
+                free = free.difference(got[0].rect(got[1] + 0.3, got[2] + 0.3))
+        else:  # 적힌 넓이를 물건 여러 개로 채운다
+            for k in range(max(1, round(w * h / 4.5))):
+                prop = str(rng.choice(FROM_PHOTO.get(kind, ["poles_laundry", "laundry"])))
+                g = Frame(*(f.at(0, 0) if k == 0 else f.at(rng.uniform(-w / 2, w / 2), rng.uniform(-h / 2, h / 2))), f.angle)
+                a, b = (min(w, 4.4), 0.7) if prop == "laundry" else size[prop]
+                got = fit(g, max(a, 2.4) if prop == "laundry" else a, b, free)
+                if got is None:
+                    continue
+                if prop == "laundry":
+                    laundry(got[0], got[1], z, near)
+                    free = free.difference(got[0].rect(got[1] + 0.2, 0.9))
+                else:
+                    put(prop, got[0])
+
+    share = 0.24 if seen else 0.32  # 집이 차지하는 넓이. 사진에서 가려내지 못한 낡은 지붕이 더 있다
+    for _ in range(int(poly.area / 5) + 1):
+        if used > poly.area * share:
             break
         w, h = rng.uniform(1.9, 4.2), rng.uniform(1.6, 3.0)
         f = spot(w + 0.3, h + 0.3, 25)
-        if f is None:
+        if f is None or rng.random() > cell_of(f.x, f.y)[0] + 0.15:
             continue
         door = f.rect(w, 0.9, 0, -h / 2 - 0.45)
         high = hut(f, w, h, z, near)
@@ -181,30 +310,54 @@ def furnish(poly, z, near, keep, way):
         free = free.difference(unary_union([f.rect(w + 0.4, h + 0.4), door]))
         if rng.random() < 0.5:
             taken.append((f, high))
-    for f, high in taken:  # 지붕 위의 안테나와 물통
+    for f, high in taken:  # 지붕 위의 안테나
         add("antenna", f.at(*rng.uniform(-0.6, 0.6, 2)), high + 0.02, rng.uniform(0, 360), near)
-    wanted = [("laundry", 0.30), ("tank_steel", 0.10), ("tank_round", 0.08), ("antenna_cluster", 0.12), ("roof_junk", 0.14), ("roof_garden", 0.12), ("antenna", 0.08), ("roof_seat", 0.02), ("rubbish_heap", 0.03)]
+
+    if rail is not None:  # 난간에 수도관으로 세운 안테나
+        for line in getattr(rail, "geoms", [rail]):
+            for a, b in zip(line.coords, line.coords[1:]) if line.geom_type == "LineString" else []:
+                n, at = math.dist(a, b), rng.uniform(0.7, 4.0)
+                while at < n - 0.7:
+                    prop = "antenna_blown" if rng.random() < 0.2 or min(at, n - at) < 1.4 and rng.random() < 0.6 else "antenna_parapet"
+                    f = Frame(a[0] + (b[0] - a[0]) * at / n, a[1] + (b[1] - a[1]) * at / n, math.atan2(b[1] - a[1], b[0] - a[0]))
+                    side = 1 if poly.contains(Point(f.at(0, 0.3))) else -1
+                    foot = f.rect(size[prop][0], 0.25, 0, side * 0.27)
+                    if free.buffer(0.15).contains(foot):
+                        add(prop, f.at(0, side * 0.125), z, math.degrees(f.angle) + (180 if side > 0 else 0), near)
+                        free = free.difference(foot)
+                    at += rng.uniform(3.0, 11.0)
+
+    wanted = [("laundry", 0.16), ("poles_laundry", 0.15), ("poles_pile", 0.14), ("antenna_cluster", 0.09), ("antenna_mast", 0.06), ("antenna", 0.08), ("roof_garden", 0.07), ("planter_long", 0.03), ("roof_weeds", 0.03), ("roof_seat", 0.02)]
+    wanted += [(t, 0.045) for t in TANKS] + [(j, 0.045) for j in JUNK]
+    large = len(wanted)
     if near:
-        wanted += [("carton_stack", 0.05), ("plant_pot", 0.08), ("water_cans", 0.05), ("tub_blue", 0.05), ("crates_basins", 0.04), ("bicycle", 0.03), ("sack_stack", 0.03)]
+        wanted += [("carton_stack", 0.03), ("plant_pot", 0.05), ("water_cans", 0.03), ("tub_blue", 0.03), ("crates_basins", 0.03), ("bicycle", 0.015), ("sack_stack", 0.02)]
     names, weight = [w[0] for w in wanted], np.array([w[1] for w in wanted])
-    for i in range(int(poly.area / (2.6 if near else 6)) + 1):
-        prop = names[i] if near and i < 5 and poly.area > 60 else str(rng.choice(names, p=weight / weight.sum()))
+    green = np.array([n in ("roof_weeds", "planter_long", "roof_garden") for n in names])
+    hung = np.array([n in ("laundry", "poles_laundry") for n in names])
+    left = int(free.area / (2.4 if near else 6)) + 1
+    for step in range(left * 40):
+        p = Point(rng.uniform(x0, x1), rng.uniform(y0, y1))
+        messy, grass, cloth = cell_of(p.x, p.y)
+        if not free.contains(p) or rng.random() > 0.1 + messy:
+            continue
+        local = weight * np.where(green, 0.6 + grass / TYPICAL[1] * 0.4, 1) * np.where(hung, 0.4 + cloth / TYPICAL[2] * 0.6, 1) * (np.arange(len(names)) < (large if step < left * 20 else len(names)))  # 큰 것부터 놓는다
+        prop = str(rng.choice(names, p=local / local.sum()))
+        length = rng.uniform(2.4, 4.6)
+        w, h = (length, 0.7) if prop == "laundry" else size[prop]
+        if w * h < 0.8 and free.boundary.distance(p) > 0.55:  # 작은 물건은 난간, 집, 다른 물건 곁에 둔다
+            continue
+        got = fit(Frame(p.x, p.y, beside(poly, p.x, p.y) + rng.integers(4) * math.pi / 2), w, h, free)
+        if got is None:
+            continue
         if prop == "laundry":
-            length = rng.uniform(2.4, 4.6)
-            f = spot(length, 0.7, 25)
-            if f:
-                laundry(f, length, z, near)
-                free = free.difference(f.rect(length + 0.2, 0.9))
-            continue
-        w, h = size[prop]
-        f = spot(w, h, 25)
-        if f is None:
-            continue
-        add(prop, (f.x, f.y), z, math.degrees(f.angle), near)
-        free = free.difference(f.rect(w + 0.1, h + 0.1))
-        if near and prop.startswith("antenna"):  # 안테나에서 난간으로 내려오는 선
-            edge = poly.exterior.interpolate(poly.exterior.project(Point(f.x, f.y)))
-            cables.append([rounded(f.x, f.y, z + 2.2), rounded(edge.x, edge.y, z + 1.0), 3, 0.05, 0.25])
+            laundry(got[0], length, z, near)
+            free = free.difference(got[0].rect(length + 0.2, 0.9))
+        else:
+            put(prop, got[0])
+        left -= 1
+        if left == 0:
+            break
 
 
 def add(prop, at, z, yaw, near):
@@ -217,36 +370,114 @@ def add(prop, at, z, yaw, near):
 # --- 구역 옥상 -------------------------------------------------------------
 CELL = 0.1
 walks = []
-for roof in d["roofs"]:
-    poly, z = from_wkt(roof["poly"]), roof["z"]
+shapes = [from_wkt(r["poly"]) for r in d["roofs"]]
+tree = shapely.STRtree(shapes)
+halls = {k: Frame(*h["at"][1:3], math.radians(h["at"][0])).rect(SL + 1.6, h.get("wide", SW) + 0.6, -0.3, 0) for k, h in d["houses"].items() if "at" in h}
+bare = [s.buffer(-0.12).difference(unary_union([halls[k] for k in r["houses"] if k in halls])) for s, r in zip(shapes, d["roofs"])]
+read = [[] for _ in shapes]
+for m in rows("roof_marks"):
+    p = Point(float(m["x"]), float(m["y"]))
+    order = sorted((i for i in tree.query(p, predicate="dwithin", distance=4)), key=lambda i: shapes[i].distance(p))
+    if m["종류"] == "집":  # 자리 오차가 있으므로 그만한 집이 들어가는 가까운 옥상을 고른다
+        w, h = float(m["폭"]), float(m["깊이"])
+        kept = {}
+        for i in order:
+            got = fit(Frame(p.x, p.y, math.radians(float(m["각도"])) if m["각도"] else beside(shapes[i], p.x, p.y)), w, h, bare[i], 1.5)
+            kept[i] = round(got[1] * got[2] / (w * h) * 3) if got else -1
+        order.sort(key=lambda i: -kept[i])
+    read[order[0]].append(m)
+covered = shapely.multipoints([Point(p) for p in GRID])
+gates = [[] for _ in shapes]
+for c in d["crossings"]:  # 틈에 걸친 널
+    n = c["gap"]
+    a = ((c["to"][0] - c["from"][0]) / n, (c["to"][1] - c["from"][1]) / n)
+    f = Frame((c["from"][0] + c["to"][0]) / 2, (c["from"][1] + c["to"][1]) / 2, math.atan2(a[1], a[0]) - math.pi / 2)
+    long = n + 2 * REST
+    props.append({"prop": "plank_bridge", "at": rounded(f.x, f.y, c["z"]), "yaw": round(math.degrees(f.angle), 2), "long": round(long, 3)})
+    solids.append([rounded(f.x, f.y, c["z"] - 0.02), [WIDE, 0.12, round(long, 3)], round(math.degrees(f.angle), 2)])
+    for side in (-1, 1):  # 널 옆으로 떨어지지 않게 막는 보이지 않는 벽
+        solids.append([rounded(*f.at(side * (WIDE / 2 + 0.05), 0), c["z"] + 0.5), [0.1, 1.0, round(n + 0.2, 3)], round(math.degrees(f.angle), 2)])
+    ends = [f.at(0, side * (n / 2 + 0.75)) for side in (-1, 1)]
+    gates[c["a"]].append((ends[0], f))
+    gates[c["b"]].append((ends[1], f))
+    name = lambda i: d["roofs"][i]["houses"][0]
+    walks.append({"kind": "roof", "a": name(c["a"]), "b": name(c["b"]), "pts": [[round(x, 3), round(y, 3), c["z"]] for x, y in (ends[0], f.at(0, -n / 2), f.at(0, n / 2), ends[1])]})
+
+
+def ground(poly, blocked):
+    """걸을 수 있는 칸의 값. 벽에서 멀수록 싸고, 못 가는 칸은 -1."""
+    x0, y0, x1, y1 = poly.bounds
+    gx, gy = np.meshgrid(np.arange(x0, x1, CELL), np.arange(y0, y1, CELL))
+    p = shapely.points(gx, gy)
+    open_ = poly.difference(blocked)
+    shapely.prepare(open_)
+    near = shapely.distance(open_.boundary, p) * shapely.contains(open_, p)
+    return gx, gy, np.where(near > 0.38, 1 + 0.4 / near.clip(0.3), -1)
+
+
+dropped = 0
+for index, roof in enumerate(d["roofs"]):
+    poly, z = shapes[index], roof["z"]
     here = [k for k in roof["houses"] if k in heads]
-    boxes, doors = [], []
+    boxes, doors, posts = [], [], []
     for k in here:
         a, x, y = d["houses"][k]["at"]
-        f = Frame(x, y, math.radians(a))
-        boxes.append(f.rect(SL - LA + 0.4, d["houses"][k].get("wide", SW) + 0.4, LA / 2, 0))
-        doors.append(f.rect(LA + 1.1, d["houses"][k].get("wide", SW), -SL / 2 + (LA - 1.1) / 2, 0))  # 나온 자리
-    huts = unary_union(boxes) if boxes else Polygon()
+        f, wide = Frame(x, y, math.radians(a)), d["houses"][k].get("wide", SW)
+        boxes.append(f.rect(SL - LA + 0.4, wide + 0.4, LA / 2, 0))
+        doors.append(f.rect(LA + 1.1, wide, -SL / 2 + (LA - 1.1) / 2, 0))  # 나온 자리
+        if rng.random() < 0.7:  # 계단실 지붕 위
+            prop = str(rng.choice(["tank_steel", "tank_round", "antenna", "antenna_cluster", "junk_bags"], p=[0.3, 0.2, 0.3, 0.1, 0.1]))
+            add(prop, f.at(LA / 2, 0), z + 2.37, a, True)
+    doors += [f.rect(1.1, 1.2, 0, (1 if (f.at(0, 1)[0] - f.x) * (e[0] - f.x) + (f.at(0, 1)[1] - f.y) * (e[1] - f.y) > 0 else -1) * (math.dist(e, (f.x, f.y)) - 0.15)) for e, f in gates[index]]
+    stairs = unary_union(boxes) if boxes else Polygon()
+    keep = unary_union([stairs, *doors])
+    ends = [(heads[k][:2], k) for k in here] + [(e, "널") for e, _ in gates[index]]
+    # 사진에서 읽은 집을 먼저 놓는다. 드나드는 곳 사이의 길을 막는 집은 줄이거나 뺀다
+    homes, free = [], poly.buffer(-0.12).difference(keep.buffer(0.1))
+    for m in sorted((m for m in read[index] if m["종류"] == "집"), key=lambda m: -float(m["폭"]) * float(m["깊이"])):
+        x, y, w, h = (float(m[k]) for k in ("x", "y", "폭", "깊이"))
+        got = fit(Frame(x, y, math.radians(float(m["각도"])) if m["각도"] else beside(poly, x, y)), w, h, free, 1.5)
+        if got is None:
+            dropped += 1
+            continue
+        homes.append([*got, photo(m["색"])])
+        free = free.difference(got[0].rect(got[1] + 0.2, got[2] + 0.2))
+    body = lambda: unary_union([stairs, *[f.rect(w, h) for f, w, h, _ in homes]])
     way = Polygon()
-    if here:
-        x0, y0, x1, y1 = poly.bounds
-        gx, gy = np.meshgrid(np.arange(x0, x1, CELL), np.arange(y0, y1, CELL))
-        near = shapely.distance(unary_union([poly.boundary, huts]), shapely.points(gx, gy)) * shapely.contains(poly.difference(huts), shapely.points(gx, gy))
-        cost = np.where(near > 0.38, 1 + 0.4 / near.clip(0.3), -1)
-        cell = lambda p: tuple(np.unravel_index(np.argmin(np.where(cost > 0, np.hypot(gx - p[0], gy - p[1]), 1e9)), cost.shape))
-        order, left = [here[0]], here[1:]
-        pairs = []
+    if ends:
+        gx, gy, empty = ground(poly, stairs)
+        cell = lambda p, cost: tuple(np.unravel_index(np.argmin(np.where(cost > 0, np.hypot(gx - p[0], gy - p[1]), 1e9)), cost.shape))
+        order, left, pairs = [ends[0]], ends[1:], []
         while left:
-            a, b = min(((a, b) for a in order for b in left), key=lambda t: math.dist(heads[t[0]][:2], heads[t[1]][:2]))
-            pairs.append((cell(heads[a]), cell(heads[b]), a, b))
+            a, b = min(((a, b) for a in order for b in left), key=lambda t: math.dist(t[0][0], t[1][0]))
+            pairs.append((a, b))
             order.append(b)
             left.remove(b)
-        reach, _ = MCP(cost, fully_connected=True).find_costs([cell(heads[here[0]])])
+        cost = ground(poly, body())[2]
+        for a, b in pairs:  # 집이 길을 막으면 가장 적게 지나는 길을 찾아 그 길에 걸린 집을 옮긴다
+            p, q = cell(a[0], empty), cell(b[0], empty)
+            soft = np.where(empty > 0, np.where(cost > 0, cost, 40), -1)
+            if p == q or not np.isfinite(MCP(soft, fully_connected=True).find_costs([p])[0][q]):
+                continue
+            cells = route_through_array(soft, p, q, fully_connected=True)[0]
+            if all(cost[c] > 0 for c in cells[4:-4]):
+                continue
+            lane = LineString([(gx[c], gy[c]) for c in cells]).buffer(0.48)
+            for home in [t for t in homes if t[0].rect(t[1], t[2]).intersects(lane)]:
+                homes.remove(home)
+                room = poly.buffer(-0.12).difference(unary_union([keep.buffer(0.1), lane, *[f.rect(w + 0.2, h + 0.2) for f, w, h, _ in homes]]))
+                got = fit(*home[:3], room, 1.5)
+                if got:
+                    homes.append([*got, home[3]])
+                else:
+                    dropped += 1
+            cost = ground(poly, body())[2]
+        first = cell(ends[0][0], cost)
+        reach, _ = MCP(cost, fully_connected=True).find_costs([first])
         far = np.unravel_index(np.argmax(np.where(np.isfinite(reach), reach, -1)), cost.shape)
-        pairs.append((cell(heads[here[0]]), tuple(int(v) for v in far), here[0], "끝"))
-        for p, q, a, b in pairs:
+        for p, q, a, b in [(cell(a[0], cost), cell(b[0], cost), a[1], b[1]) for a, b in pairs] + [(first, tuple(int(v) for v in far), ends[0][1], "끝")]:
             if not (np.isfinite(reach[p]) and np.isfinite(reach[q])) or p == q:
-                print("옥상 길이 이어지지 않음", a, b)
+                print("옥상 길이 이어지지 않음", a, b, roof["houses"][0])
                 continue
             cells = route_through_array(cost, p, q, fully_connected=True)[0]
             if len(cells) < 6:
@@ -254,10 +485,12 @@ for roof in d["roofs"]:
             line = LineString([(gx[c], gy[c]) for c in cells]).simplify(0.04).segmentize(0.8)
             walks.append({"kind": "roof", "a": a, "b": b, "pts": [[round(x, 3), round(y, 3), round(z, 3)] for x, y in line.coords]})
             way = way.union(line)
-    furnish(poly, z, True, unary_union([huts, *doors]), way)
-    # 더 높은 옆 건물로 오르는 사다리
-    for other in d["roofs"]:
-        shared = poly.boundary.intersection(from_wkt(other["poly"]).buffer(0.15)) if other["z"] > z else LineString()
+    above = unary_union([s.buffer(0.2) for s, r in zip(shapes, d["roofs"]) if r["z"] > z and s.distance(poly) < 1])
+    rail = poly.exterior.difference(above).difference(unary_union([f.rect(1.4, 6) for _, f in gates[index]]))
+    furnish(poly, z, True, keep, way, homes, [m for m in read[index] if m["종류"] != "집"], poly.buffer(1).intersects(covered), rail)
+    # 한 층 높은 옆 건물로 오르는 사다리
+    for other, higher in zip(shapes, d["roofs"]):
+        shared = poly.boundary.intersection(other.buffer(0.15)) if 0 < higher["level"] - roof["level"] < 2 else LineString()
         if shared.length > 1.5:
             pieces = [g for g in getattr(shared, "geoms", [shared]) if g.geom_type == "LineString"]
             p = max(pieces, key=lambda g: g.length).interpolate(0.5, normalized=True)
@@ -265,6 +498,7 @@ for roof in d["roofs"]:
             n = np.array([q.x - p.x, q.y - p.y]) / (p.distance(q) or 1)
             if way.is_empty or way.distance(p) > 0.8:
                 props.append({"prop": "ladder_wood", "at": rounded(p.x + n[0] * 0.03, p.y + n[1] * 0.03, z), "yaw": round(math.degrees(math.atan2(n[0], -n[1])), 2), "tall": 1.55})
+print("사진에서 읽은 집 가운데 못 놓은 것", dropped)
 zone_props = len(props)
 
 # --- 성채의 나머지 옥상 ------------------------------------------------------
