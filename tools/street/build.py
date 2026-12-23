@@ -54,6 +54,9 @@ play = unary_union([court, west_court]).intersection(free)
 paved = paved.difference(play)
 dirt = free.intersection(works).difference(paved).difference(play)
 grass = free.difference(unary_union([paved, play, dirt]))
+scraps = [q for q in getattr(grass, "geoms", [grass]) if q.area < 12]  # 보도 사이에 낀 자투리는 잔디가 아니라 보도다
+print("보도로 돌린 자투리", [(round(q.centroid.x), round(q.centroid.y), round(q.area, 1)) for q in scraps])
+paved, grass = paved.union(unary_union(scraps)), grass.difference(unary_union(scraps))
 paved, dirt, grass = (q.difference(lip) for q in (paved, dirt, grass))
 detail = box(-10, 40, 300, 300)
 for shape, kind, step, color in ((paved, "footway", 2.0, WHITE), (play, "asphalt", 3.0, (1.15, 1.2, 1.1)), (dirt, "soil", 4.0, (2.4, 2.1, 1.7)), (grass, "grass", 4.0, WHITE), (north_side.union(east_side), "footway", 4.0, WHITE), (island, "footway", 2.0, WHITE)):
@@ -479,7 +482,7 @@ gutter = lambda o: (lambda t: (lambda p, q: (p.x + (q.y - p.y) / max(p.distance(
 goods = ["bin_broom", "rubbish_heap", "carton_stack", "sack_stack", "crates_basins", "bicycle", "plant_pot", "tub_blue", "barrel_red", "basket_pile", "cartons_folded", "bin_steel", "bags_pile"]
 built = unary_union(fronts)
 parked = [rotate(box(x - 2.9, y - 1.2, x + 2.9, y + 1.2), turned, (x, y)) for x, y, turned, _ in conf["차_자리"]]  # tools/vehicles가 차를 세울 자리
-east_way = LineString([kerb_way.interpolate(kerb_way.length), (197.5, 279.3), (204.5, 277.3), (216, 268), (228.5, 258.2), (233.6, 253.0), (236.0, 248.3), (238.6, 240), (242, 229), (249.4, 216.8), (259.6, 195.2), (266.2, 183.2), (269.6, 176.8)])  # 동쪽 길을 걷는 선
+east_way = LineString([kerb_way.interpolate(kerb_way.length), (194, 280), (197.5, 280.2), (200.3, 279.4), (202.4, 276.7), (205.5, 275.9), (216, 268), (228.5, 258.2), (233.6, 253.0), (236.0, 248.3), (238.6, 240), (242, 229), (249.4, 216.8), (259.6, 195.2), (266.2, 183.2), (269.6, 176.8)])  # 동쪽 길을 걷는 선
 clear = unary_union([kerb_way.buffer(0.36), east_way.buffer(0.4), keep, *parked, *flights])
 spots = []
 
@@ -528,6 +531,47 @@ for t in np.arange(5, main_road.length, 11.0):  # 턱 옆에 내놓은 쓰레기
         drop(["rubbish_heap", "bags_pile", "bags_pile", "handcart"][int(rng.integers(4))], p, g(*p) - KERB, (1, 0))
 litter(lambda: (lambda p: (*p, g(*p) - KERB + 0.012))(gutter(-abs(rng.normal(0, 0.35)) - 0.05)(rng.uniform(1, main_road.length - 1))), 900, 0.06, 0.8)
 litter(lambda: (lambda p: (*p, g(*p) + 0.014))(gutter(rng.uniform(0.2, 2.0))(rng.uniform(1, main_road.length - 1))), 420, 0.05, 0.6)
+
+# 북동쪽 앞마당: 모퉁이의 파라솔 노점과 임시 건물 앞에 내놓은 짐(1982년 항공사진). 세운 차는 "차_자리"에 있다
+def parasol(x, y, colors, wares):
+    """여덟 폭 천을 번갈아 댄 둥근 파라솔과 그 밑의 팔 것"""
+    z, tilt = g(x, y), rng.uniform(-0.05, 0.05, 2)
+    drum("render", x, y, z - 0.05, z + 0.16, 0.24, 0.2, (0.55, 0.54, 0.5), True)
+    pole((x, y, z + 0.1), (x + tilt[0] * 2, y + tilt[1] * 2, z + 2.3), 0.04, (0.62, 0.62, 0.6))
+    top = np.array([x + tilt[0] * 2, y + tilt[1] * 2, z + 2.28])
+    rim = [top + (math.cos(t), math.sin(t), -0.42 - tilt[0] * math.cos(t) * 3 - tilt[1] * math.sin(t) * 3) for t in np.arange(8) * math.tau / 8 + rng.uniform(0, 0.7)]
+    for i in range(8):
+        a, b = rim[i], rim[(i + 1) % 8]
+        n = np.cross(a - top, b - top)
+        n /= np.linalg.norm(n)
+        for e, k in ((1, 1.0), (-1, 0.45)):
+            shapes.tri("canvas", [tuple(top), tuple(a), tuple(b)], [(0.5, 0), (0, 1), (1, 1)], tuple(c * k for c in colors[i % len(colors)]), False, tuple(n * e))
+            out = np.array([*(a + b)[:2] / 2 - top[:2], 0])
+            quad("canvas", [tuple(a), tuple(b), tuple(b - UP * 0.14), tuple(a - UP * 0.14)], [(0, 0), (0.8, 0), (0.8, 0.14), (0, 0.14)], tuple(c * k for c in colors[(i + 1) % len(colors)]), False, tuple(out / np.linalg.norm(out) * e))
+    for ware, dx, dy, turned in wares:
+        q = (x + dx, y + dy)
+        spots.append((Point(q), SIZE.get(ware, 0.5)))
+        place(ware, *q, g(*q), (math.cos(math.radians(turned)), math.sin(math.radians(turned))))
+
+
+dice_state = rng.bit_generator.state  # 여기서 쓴 난수가 뒤에 만드는 것들의 모양을 바꾸지 않게 되돌린다
+for stall in conf["파라솔_노점"]:
+    parasol(*stall["자리"], stall["빛깔"], stall["물건"])
+yard = conf["앞마당"]
+for line, near, far, step, wares in ((yard["건물_앞"], 0.55, 0.95, 2.1, goods), (yard["턱_앞"], 0.4, 0.9, 3.4, ["handcart", "bin_steel", "barrel_red", "rubbish_heap", "carton_stack", "sack_stack", "basket_pile"])):
+    line = LineString(line)
+    for t in np.arange(0.8, line.length - 0.5, step):
+        if rng.random() < 0.72:
+            t += rng.uniform(-0.6, 0.6)
+            p, q = (np.array(line.interpolate(v).coords[0]) for v in (t, t + 0.1))
+            n = np.array([-(q - p)[1], (q - p)[0]]) / np.linalg.norm(q - p)
+            at = p + n * rng.uniform(near, far)
+            drop(wares[int(rng.integers(len(wares)))], at, g(*at), n)
+ground_yard = Polygon(yard["건물_앞"] + yard["턱_앞"]).buffer(-0.3)
+x0, y0, x1, y1 = ground_yard.bounds
+scrap = [p for p in rng.uniform((x0, y0), (x1, y1), (1400, 2)) if ground_yard.contains(Point(p))]
+litter(lambda: (lambda p: (*p, g(*p) + 0.014))(scrap[int(rng.integers(len(scrap)))]), 260, 0.05, 0.6)
+rng.bit_generator.state = dice_state
 
 # --- 동쪽: 쉼터, 사당, 임시 건물 ------------------------------------------------------------
 CONCRETE = (0.82, 0.8, 0.74)
