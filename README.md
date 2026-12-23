@@ -79,7 +79,7 @@ Godot 4.8에서 `game/project.godot`을 열고 F5를 누릅니다. WASD로 걷�
 
 ## 다시 만들기
 
-모형: 저장소 맨 위에서 `python3 tools/graybox/plan.py`, `python3 tools/alley/build.py`, `python3 tools/interior/build.py`, `python3 tools/roof/build.py`, `python3 tools/yamen/build.py`, `python3 tools/yamen/temple.py`, `python3 tools/yamen/shrine.py`, `godot --headless --path game --import`를 차례로 실행합니다. 윤곽을 고치려면 `data/corrections.csv`, 골목 물건을 옮기려면 `data/alley_props.csv`를 바꿉니다.
+모형: 저장소 맨 위에서 `tools/bake.sh`를 실행합니다(순서는 파일 안에 있습니다). 구운 파일을 올리는 방법은 [작업 규칙](AGENTS.md)에 있습니다. 윤곽을 고치려면 `data/corrections.csv`, 골목 물건을 옮기려면 `data/alley_props.csv`를 바꿉니다.
 
 `tools/survey/ref/`에 측량도 `survey.png`와 골목 지도 `wm047.jpg`를 넣고 `tools/survey`에서 `seg.py`, `warp.py`, `final.py`, `city.py`를 차례로 실행합니다. 항공사진 측정은 `wm017.jpg`를 넣고 `aerial.py`로 다시 할 수 있습니다. 원본 이미지는 저장소에 없습니다. 출처는 [SOURCES.md](SOURCES.md)에 있습니다.
 
