@@ -13,4 +13,5 @@
 - 걷는 길: `route.json`에 `kind`가 `street`인 길은 `street/build.py`가 매번 지우고 다시 만든다. 주변 동네의 길은 `kind`를 `around`로 한다.
 - 굽는 차례: `tools/bake.sh`에서 `street/build` 뒤. `land.py`는 굽지 않는다.
 - 구운 파일은 커밋하지 않는다.
+- 색: 꼭짓점 색은 0~1만 저장된다. 1보다 큰 값은 잘리므로 밝은 흙은 `clay`, 칠한 벽은 `painted`, 공사장 가림막은 `hoarding` 재질을 쓴다.
 - 2층 이상 외벽: `game/data/around_<이름>_facade.bin`에 칸의 자리를 적으면 `game/facade/facade.gd`가 성채 외벽과 같은 창, 철창, 발코니로 그린다. 형식은 `facade.gd`의 `ITEM`과 같고, 쓰는 보기는 `south.py`의 `cell`에 있다.

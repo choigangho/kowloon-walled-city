@@ -68,6 +68,9 @@
 | 서쪽 골목: 직조 공장, 사당, 우물의 자리 | 1:600 측량도 180-NW-1(1961년 5월, 1974년 4월판), 1:1000 측량도 11-NE-11A(1980년 11월, 1987년 5월판). Lands Department, HKSAR Government, via DATA.GOV.HK | 출처 표기 |
 | 서쪽 골목: 西城路의 장갑 천 공장, 大井街 25번 가게 | [City of Darkness, The People](https://cityofdarkness.co.uk/category/the_people/) | 글만 참고함 |
 | 서쪽 골목: 大井五巷의 福德廟, 西城路의 潮州 과자집 | 你早, [重繪九龍城寨的地圖](https://lichokiu.blogspot.com/2005/09/blog-post_112754459002873396.html) (2005) | 글만 참고함 |
+| 동쪽 동네: 길, 아파트, 학교, 공사 터, 주차장, 운동장, 가로등, 소화전의 자리 | 1:1000 측량도 11-NE-11A와 이웃 장(1987년 5월판), 정사 항공사진 DOP1000(1982년). Lands Department, HKSAR Government, via DATA.GOV.HK | 출처 표기 |
+| 동쪽 동네: 벽 색, 공사 터의 흙과 가림막 | 드라이브의 1980년대 항공사진 fl_96a7a83c, Wikimedia Commons WM017(1989) | 참고만 함 |
+| 동쪽 동네: 東頭邨 동의 종류, 층수, 지은 해 | Wikipedia [Tung Tau Estate](https://en.wikipedia.org/wiki/Tung_Tau_Estate), Gwulo [node 61602](https://gwulo.com/node/61602) | 글만 참고함 |
 | 남쪽과 서쪽 동네: 집 윤곽, 턱, 가로등, 공원 화단, 표고점 | 1:1000 측량도 11-NE-11A(1987년 5월판), 1:600 측량도 180-NW-1(1974년 4월판). Lands Department, HKSAR Government, via DATA.GOV.HK | 출처 표기 |
 | 남쪽과 서쪽 동네: 서쪽 거리의 구획, 집 높이 | 1982년 정사 항공사진 네 장(11-NE-11A, 11-NW-15B, 11-NE-A, 11-NW-B). Lands Department, HKSAR Government, via DATA.GOV.HK | 출처 표기 |
 | 남쪽과 서쪽 동네: 공사 터, 공원, 임시 시장, 화물차 터, 호텔의 색 | 九龍城寨鳥瞰(遠), Forgemind ArchiMedia, [Flickr](https://www.flickr.com/photos/44343967@N00/7243380804) | CC BY 2.0 |
