@@ -131,3 +131,16 @@ NEEDS = {"사탕": 9, "만두": 9, "어묵": 9, "국수": 9, "플라스틱": 9, 
 TOILETS = ["toilet_squat", "toilet_squat", "toilet_step", "toilet_seat", "toilet_tank"]
 LAMPS = ["lamp_bulb", "lamp_bulb", "lamp_shade", "lamp_ring", "lamp_milk"]  # 집의 천장 등. 공장과 가게는 lamp_factory와 lamp_bulb
 ONCE = {"blackboard", "신단", "altar_floor", "altar_paper", "그림", "menu_strips", "sign_rates", "map_world", "teacher_desk", "organ_reed", "board_flats", "safe_iron"}  # 넓은 방에도 한 번만
+
+# 창, 문, 하수관, 벽의 등. 창은 방 안에서 보는 것이라 바깥으로 크게 튀어나온 것(철창, 에어컨, 발코니)은 뺐다
+KIND |= {
+    "창": ["window_steel", "window_steel", "win_slide", "win_slide_four", "win_timber", "win_sunburst", "win_wavebars", "win_squares", "win_lattice", "win_louvre", "win_ochre", "win_floral", "win_screen", "win_arched",
+          "win_newspaper", "win_plastic", "win_planks", "win_board", "win_glassblock"],
+    "일터 창": ["window_steel", "win_factory", "win_exhaust", "win_tophung", "win_slide_four", "win_glassblock", "win_breeze", "win_newspaper", "win_plastic", "win_planks", "win_louvre", "win_board"],
+    "벽등": ["lamp_tube", "lamp_tube", "lamp_tube_short", "lamp_tube_shade"],
+    "일터 벽등": ["lamp_tube", "lamp_tube_guard", "lamp_tube_shade", "lamp_tube_short"],
+    "복도 벽등": ["lamp_tube", "lamp_tube", "lamp_tube_short", "lamp_tube_guard", "lamp_tube_shade", "lamp_bulkhead", "lamp_enamel"],
+}
+DOORS = ["wood", "wood", "iron", "iron", "paper", "perf", "teal", "bars", "planks", "louvre", "mesh", "diamond", "glass", "patched"]  # home_door_와 home_open_ 뒤에 붙는다
+SOIL = ["pipe_soil", "pipe_soil", "pipe_soil_vent", "pipe_soil_offset", "pipe_soil_pvc", "pipe_soil_twin"]  # 한 계단실은 위아래로 같은 관
+MENDED = {"pipe_soil": ["pipe_soil_clamped", "pipe_soil_boxed"]}  # 가끔 한 층만 고친 자리

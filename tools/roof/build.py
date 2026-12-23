@@ -9,6 +9,7 @@ import csv
 import functools
 import json
 import math
+import sys
 
 import numpy as np
 import shapely
@@ -19,6 +20,11 @@ from shapely.ops import unary_union
 from skimage.graph import MCP, route_through_array
 
 from cross import REST, WIDE
+
+sys.path.append("tools/interior")
+from catalog import DOORS  # noqa: E402
+
+WINDOWS = ["window_steel", "win_slide", "win_timber", "win_board", "win_plastic", "win_planks", "win_screen", "win_louvre", "win_newspaper", "win_tophung"]  # 판잣집의 창
 
 d = json.load(open("tools/graybox/work/rooms.json"))
 SL, SW, LA = d["SL"], d["SW"], d["LA"]
@@ -117,11 +123,11 @@ def hut(f, w, h, z, near, tint=None):
         block("cement", f, u, v, 0.22, 0.11, at, at + 0.09, [0.5, 0.3, 0.24] if rng.random() < 0.5 else [0.55, 0.55, 0.52])
     if near:
         solids.append([rounded(f.x, f.y, z + 1.2), [round(w, 3), 2.4, round(h, 3)], round(math.degrees(f.angle), 2)])
-        face(["home_door_wood", "home_door_iron", "home_door_paper"][int(rng.integers(3))], f, float(rng.uniform(-w / 2 + 0.6, w / 2 - 0.6)), -h / 2, z)
+        face("home_door_" + DOORS[int(rng.integers(len(DOORS)))], f, float(rng.uniform(-w / 2 + 0.6, w / 2 - 0.6)), -h / 2, z)
         if h > 1.7:
             side = rng.random() < 0.5
             g = Frame(*f.at(0, 0), f.angle + (math.pi / 2 if side else -math.pi / 2))
-            face("window_steel", g, 0.0, -w / 2, z + 0.85)
+            face(WINDOWS[int(rng.integers(len(WINDOWS)))], g, 0.0, -w / 2, z + 0.85)
     else:
         u = rng.uniform(-w / 2 + 0.5, w / 2 - 0.5)
         block("wood", f, u, -h / 2, 0.8, 0.06, z, z + 1.95, [0.2, 0.3, 0.27])
