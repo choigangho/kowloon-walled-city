@@ -66,6 +66,7 @@ Godot 4.8에서 `game/project.godot`을 열고 F5를 누릅니다. WASD로 걷�
 - `data/promote.json`: 계단실까지 만든 구역 밖 건물과 계단 자리
 - `data/yamen.json`: 옛 관아와 학교의 자리, 바닥과 지붕 높이, 근거
 - `data/temple.json`: 天后廟의 자리, 바닥과 지붕 높이, 근거
+- `data/props_trees.csv`: 주변 동네에 되풀이해 놓는 나무 3종과 산울타리의 크기(모양은 추정)
 - `data/props_south.csv`: 남쪽 구역의 가게와 공장에만 놓는 소품 9종(이발소 앞면, 공동 수도, 나무 자 작업대 등)의 크기와 근거
 - `data/shrine.json`: 社公街의 작은 사당과 大井街 우물 두 곳, 머리 위 수도관과 호스의 자리, 근거
 - `data/zone.json`: 건물 윤곽 좌표. x는 동쪽, y는 북쪽, 단위 m, 원점은 HK1980 E837500 N821300

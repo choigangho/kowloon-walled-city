@@ -16,78 +16,21 @@ from shapely import wkt
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import substring, unary_union
 
-sys.path[:0] = ["tools/graybox", "tools/yamen"]
-from ground import g1  # noqa: E402
+sys.path[:0] = ["tools/yamen", "tools/around"]
+from land import X0, X1, Y0, Y1, g, given  # noqa: E402
+from parts import *  # noqa: E402,F403
 import shapes  # noqa: E402
 from shapes import IRON, RED, WHITE, lantern, lawn, litter, place, props, quad, rng, save, setup, shrine, solid, tree, tube, turn, world  # noqa: E402
 
 conf = json.load(open("data/street.json"))
-RECT = json.load(open("tools/street/signs.json"))
 setup({"원점": [0, 0], "동쪽_방향": [1, 0]})
 work = {k: wkt.loads(v) for k, v in json.load(open("tools/graybox/work/street.json")).items()}
 town, edge = work["city"], work["edge"]
 shapely.prepare(town)
-KERB = 0.13
-UP = np.array([0, 0, 1.0])
-
-
-def g(x, y):
-    return g1((min(max(x, -4), 304), min(max(y, 11), 289)))
-
-
-# --- 모양 ---------------------------------------------------------------------
-def slab(kind, o, a, b, c, color=WHITE, hard=False):
-    """꼭짓점 o에서 세 변 a, b, c로 뻗은 상자"""
-    o, a, b, c = (np.array(q, float) for q in (o, a, b, c))
-    for p, q, r in ((a, b, c), (b, c, a), (c, a, b)):
-        n = np.cross(p, q)
-        n = n if np.dot(n, r) > 0 else -n
-        lp, lq = np.linalg.norm(p), np.linalg.norm(q)
-        flip = abs(p[2]) > abs(q[2])  # 그림의 세로가 위를 보게
-        uv = [(0, 0), (0, lp), (lq, lp), (lq, 0)] if flip else [(0, 0), (lp, 0), (lp, lq), (0, lq)]
-        for s, base in ((-1, o), (1, o + r)):
-            quad(kind, [tuple(base), tuple(base + p), tuple(base + p + q), tuple(base + q)], uv, color, hard, tuple(n * s))
-
-
-def pole(a, b, w=0.04, color=IRON, kind="iron"):
-    a, b = np.array(a, float), np.array(b, float)
-    d = b - a
-    x = np.cross(d, UP if abs(d[2]) < 0.9 * np.linalg.norm(d) else (1, 0, 0))
-    x = x / np.linalg.norm(x) * w
-    y = np.cross(d, x)
-    y = y / np.linalg.norm(y) * w
-    slab(kind, a - x / 2 - y / 2, d, x, y, color)
-
-
-def picture(key, i, centre, right, w, h, normal):
-    """간판 그림 한 장"""
-    u0, v0, u1, v1 = RECT[key][i % len(RECT[key])]
-    c, r = np.array(centre, float), np.array([*right[:2], 0], float) * w / 2
-    u = UP * h / 2
-    quad("sign", [tuple(c - r + u), tuple(c + r + u), tuple(c + r - u), tuple(c - r - u)], [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], normal=tuple(normal))
-
-
-def ribbon(line, a, b, lift, kind, color, dash=None, step=1.0):
-    """길을 따라 바닥에 붙는 띠. a, b는 선에서 왼쪽으로 잰 거리"""
-    t = 0.0
-    while t < line.length - 0.05:
-        e = min(t + (dash[0] if dash else step), line.length)
-        s = t
-        while s < e - 0.02:
-            f = min(s + step, e)
-            pts = []
-            for q, o in ((s, a), (f, a), (f, b), (s, b)):
-                p, r = line.interpolate(q), line.interpolate(min(q + 0.3, line.length)) if q < line.length - 0.3 else None
-                r = r or p
-                k = line.interpolate(max(q - 0.3, 0))
-                d = np.array([r.x - k.x, r.y - k.y])
-                d /= np.linalg.norm(d)
-                x, y = p.x - d[1] * o, p.y + d[0] * o
-                pts.append((x, y, g(x, y) + lift))
-            quad(kind, pts, [(s, a), (f, a), (f, b), (s, b)], color, normal=(0, 0, 1))
-            s = f
-        t = e + (dash[1] if dash else 0)
-
+gone = given()  # 주변 동네 스크립트(tools/around)가 땅까지 만드는 자리는 비운다
+shapely.prepare(gone)
+ours = lambda *p: not gone.contains(Point(*p))
+pieces = lambda q: [p for p in getattr(q.difference(gone), "geoms", [q.difference(gone)]) if p.length > 0.5]
 
 # --- 땅의 나눔 -------------------------------------------------------------------
 south, north, east = (LineString(conf[k]) for k in ("남쪽_턱", "북쪽_턱", "동쪽_턱"))
@@ -111,46 +54,40 @@ grass = free.difference(unary_union([paved, play, dirt]))
 paved, dirt, grass = (q.difference(lip) for q in (paved, dirt, grass))
 detail = box(-10, 40, 300, 300)
 for shape, kind, step, color in ((paved, "footway", 2.0, WHITE), (play, "asphalt", 3.0, (1.15, 1.2, 1.1)), (dirt, "soil", 4.0, (2.4, 2.1, 1.7)), (grass, "grass", 4.0, WHITE), (north_side.union(east_side), "footway", 4.0, WHITE), (island, "footway", 2.0, WHITE)):
+    shape = shape.difference(gone)
     lawn(shape.intersection(detail), g, kind, step, color)
     lawn(shape.intersection(area).difference(detail), g, kind, 12.0, color)
 lawn(lip.intersection(free), lambda x, y: g(x, y) - 0.012, "footway", 2.0)
-lawn(road.intersection(detail), lambda x, y: g(x, y) - KERB, "asphalt", 2.0)
-lawn(road.difference(detail), lambda x, y: g(x, y) - KERB, "asphalt", 12.0)
-for x0, y0, x1, y1 in ((-260, -220, 540, -20), (-260, 345, 540, 545), (-260, -20, -60, 345), (340, -20, 540, 345)):  # 먼 땅
-    z = lambda x, y: g(x, y) - 0.02
-    quad("grass" if y1 < 0 else "footway", [(x0, y0, z(x0, y0)), (x1, y0, z(x1, y0)), (x1, y1, z(x1, y1)), (x0, y1, z(x0, y1))], [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], (0.9,) * 3, normal=(0, 0, 1))
+lawn(road.intersection(detail).difference(gone), lambda x, y: g(x, y) - KERB, "asphalt", 2.0)
+lawn(road.difference(detail).difference(gone), lambda x, y: g(x, y) - KERB, "asphalt", 12.0)
+far = box(X0, Y0, X1, Y1).difference(area).difference(gone)  # 아직 만들지 않은 먼 땅
+for shape, kind in ((far.intersection(box(X0, Y0, X1, -20)), "grass"), (far.intersection(box(X0, -20, X1, Y1)), "footway")):
+    lawn(shape, lambda x, y: g(x, y) - 0.02, kind, 30.0, (0.9,) * 3)
 
 # 턱: 화강석 줄과 앞면. 몸은 작은 비탈로 오르내린다.
 for line, out in ((south, 1), (north, -1), (east, 1), (LineString([*conf["교통섬"], conf["교통섬"][0]]), None)):
     line = line.intersection(area)
     if out is None:
         out = -1 if Polygon(line.coords).exterior.is_ccw else 1
-    ribbon(line, 0, -out * 0.16, 0.012, "granite", (0.85, 0.85, 0.82))
-    n = max(2, int(line.length / 1.0))
-    pts = [line.interpolate(i / n, normalized=True) for i in range(n + 1)]
-    for a, b in zip(pts, pts[1:]):
-        d = np.array([b.x - a.x, b.y - a.y]) / a.distance(b)
-        o = np.array([-d[1], d[0]]) * out
-        za, zb = g(a.x, a.y), g(b.x, b.y)
-        quad("granite", [(a.x, a.y, za - KERB - 0.05), (b.x, b.y, zb - KERB - 0.05), (b.x, b.y, zb + 0.012), (a.x, a.y, za + 0.012)], [(0, 0), (1, 0), (1, 0.19), (0, 0.19)], (0.7, 0.7, 0.66), normal=(*o, 0))
-        c, e = np.array([a.x, a.y]) + o * 0.4, np.array([b.x, b.y]) + o * 0.4
-        for t in ([(a.x, a.y, za), (b.x, b.y, zb), (*e, zb - KERB)], [(a.x, a.y, za), (*e, zb - KERB), (*c, za - KERB)]):
-            for p in t:
-                solid.extend(world(p))
+    for part in pieces(line):
+        kerb(part, out)
 
 # 차선: 턱 옆의 노란 두 줄(GW22835), 가운데 흰 점선
 WORN, YELLOW = (0.50, 0.50, 0.47), (0.48, 0.33, 0.05)
 s_part = substring(south, south.project(Point(-20, 165)), south.project(Point(280, 158)))
 for o in (0.28, 0.46):
-    ribbon(s_part, o, o + 0.08, -KERB + 0.014, "paint", YELLOW)
+    for part in pieces(s_part):
+        ribbon(part, o, o + 0.08, -KERB + 0.014, "paint", YELLOW)
 middle = LineString([[(a.x + b.x) / 2, (a.y + b.y) / 2] for a in (south.interpolate(t) for t in np.arange(20, 250, 6)) for b in [north.interpolate(north.project(a))]])
-ribbon(middle, -0.06, 0.06, -KERB + 0.014, "paint", WORN, (3.0, 4.5))
+for part in pieces(middle):
+    ribbon(part, -0.06, 0.06, -KERB + 0.014, "paint", WORN, (3.0, 4.5))
 east_mid = LineString([[(a.x + b.x) / 2, (a.y + b.y) / 2] for a in (south.interpolate(t) for t in np.arange(south.project(Point(238, 246)), south.project(Point(285, 150)), 5)) for b in [east.interpolate(east.project(a))]])
-ribbon(east_mid, -0.06, 0.06, -KERB + 0.014, "paint", WORN, (3.0, 4.5))
+for part in pieces(east_mid):
+    ribbon(part, -0.06, 0.06, -KERB + 0.014, "paint", WORN, (3.0, 4.5))
 
 # --- 가게가 비워야 할 길 -------------------------------------------------------------
 route = json.load(open("game/data/route.json"))
-walks = [LineString([p[:2] for p in r["pts"]]) for r in route["routes"] if r["kind"] not in ("street", "roof", "home") and len(r["pts"]) > 1 and abs(np.median([p[2] - g(*p[:2]) for p in r["pts"]])) < 1.2]
+walks = [LineString([p[:2] for p in r["pts"]]) for r in route["routes"] if r["kind"] not in ("street", "around", "roof", "home") and len(r["pts"]) > 1 and abs(np.median([p[2] - g(*p[:2]) for p in r["pts"]])) < 1.2]
 for r in route["routes"]:  # 계단실 길은 땅에 닿은 앞부분만
     if r["kind"] == "stair":
         for a, b in zip(r["pts"], r["pts"][1:]):
@@ -416,37 +353,7 @@ for face in faces:
 print(counts, "앞면", len(fronts))
 
 # --- 길가 물건 ------------------------------------------------------------------
-STEEL, BODY = (0.33, 0.35, 0.34), (0.20, 0.23, 0.21)
-
-
-def drum(kind, x, y, z0, z1, r0, r1, color, hard=False, sides=14):
-    q = np.linspace(0, math.tau, sides + 1)
-    for a, b in zip(q, q[1:]):
-        p = lambda r, t, z: (x + r * math.cos(t), y + r * math.sin(t), z)
-        m = (a + b) / 2
-        quad(kind, [p(r0, a, z0), p(r0, b, z0), p(r1, b, z1), p(r1, a, z1)], [(a * r0, z0), (b * r0, z0), (b * r0, z1), (a * r0, z1)], color, hard, (math.cos(m), math.sin(m), 0.01))
-        shapes.tri(kind, [(x, y, z1), p(r1, a, z1), p(r1, b, z1)], [(0, 0), (r1, 0), (0, r1)], color, hard, (0, 0, 1))
-
-
-def lamp_post(x, y, line):
-    z = g(x, y)
-    p = line.interpolate(line.project(Point(x, y)))
-    v = np.array([p.x - x, p.y - y])
-    side = Point(x, y).within(road)
-    v = v / (np.linalg.norm(v) or 1) * (-1 if side else 1)
-    drum("iron", x, y, z - 0.1, z + 1.1, 0.11, 0.10, STEEL, True)
-    drum("iron", x, y, z + 1.1, z + 8.2, 0.075, 0.05, STEEL)
-    a = np.array([x, y, z + 8.2])
-    for i in range(6):
-        f = lambda t: a + np.array([*(v * 1.7 * math.sin(t * math.pi / 2)), 0.55 * (1 - math.cos(t * math.pi / 2)) if t < 1 else 0.55])
-        pole(f(i / 6), f((i + 1) / 6), 0.055, STEEL)
-    tip = a + np.array([*(v * 1.65), 0.5])
-    s = np.array([-v[1], v[0], 0]) * 0.13
-    slab("iron", tip - s, np.array([*v, 0]) * 0.7, s * 2, UP * 0.13, (0.45, 0.46, 0.44))
-    slab("paint", tip - s * 0.7 - UP * 0.03, np.array([*v, 0]) * 0.55, s * 1.4, UP * 0.03, (0.75, 0.72, 0.6))
-
-
-for x, y in conf["가로등"]:
+for x, y in filter(lambda p: ours(p), conf["가로등"]):
     line = min((south, north, east), key=lambda q: q.distance(Point(x, y)))
     p = line.interpolate(line.project(Point(x, y)))
     v = np.array([x - p.x, y - p.y])
@@ -468,8 +375,8 @@ for x, y in conf["가로등"]:
                 continue
             x, y = q.x, q.y
             break
-    lamp_post(x, y, line)
-for x, y in conf["소화전"]:
+    lamp_post(x, y, line, Point(x, y).within(road))
+for x, y in filter(lambda p: ours(p), conf["소화전"]):
     z, c = g(x, y), (0.42, 0.03, 0.02)
     for z0, z1, r0, r1 in ((-0.1, 0.08, 0.17, 0.17), (0.08, 0.62, 0.10, 0.10), (0.62, 0.70, 0.14, 0.14), (0.70, 0.84, 0.12, 0.04)):
         drum("iron", x, y, z + z0, z + z1, r0, r1, c, True)
@@ -562,7 +469,8 @@ def vehicle(x, y, turned, kind, color):
 
 
 for i, (x, y, turned, kind) in enumerate(conf["세운_차"]):
-    vehicle(x, y, turned, kind, TAXI[i % 5])
+    if ours(x, y):
+        vehicle(x, y, turned, kind, TAXI[i % 5])
 
 # 가게 앞 살림과 쓰레기
 gutter = lambda o: (lambda t: (lambda p, q: (p.x + (q.y - p.y) / max(p.distance(q), 0.01) * o, p.y - (q.x - p.x) / max(p.distance(q), 0.01) * o))(main_road.interpolate(t), main_road.interpolate(t + 0.3)))
@@ -736,145 +644,52 @@ for name, shape in zip(conf["임시_건물"], sheds):
 print("임시 건물 문", doors)
 
 # --- 운동장, 울타리, 나무 -------------------------------------------------------------
-LINE = (0.55, 0.55, 0.5)
 
 
-def fence(points, high, gaps=(), mesh=True):
-    line = LineString(points)
-    n = max(1, round(line.length / 2.5))
-    pts = [line.interpolate(i / n, normalized=True) for i in range(n + 1)]
-    for a, b in zip(pts, pts[1:]):
-        m = Point((a.x + b.x) / 2, (a.y + b.y) / 2)
-        if any(m.distance(Point(q)) < 1.6 for q in gaps) or town.distance(m) < 0.3:
-            continue
-        za, zb = g(a.x, a.y), g(b.x, b.y)
-        v = np.array([-(b.y - a.y), b.x - a.x, 0])
-        w = a.distance(b)
-        for p, z in ((a, za), (b, zb)):
-            pole((p.x, p.y, z - 0.1), (p.x, p.y, z + high), 0.06, STEEL)
-        for h in (0.08, high):
-            pole((a.x, a.y, za + h), (b.x, b.y, zb + h), 0.04, STEEL)
-        quad("mesh" if mesh else "rust_sheet", [(a.x, a.y, za - (0 if mesh else 0.1)), (b.x, b.y, zb - (0 if mesh else 0.1)), (b.x, b.y, zb + high), (a.x, a.y, za + high)], [(0, 0), (w, 0), (w, high), (0, high)], WHITE if mesh else (0.55, 0.62, 0.68), True, tuple(v))
 
-
-def stripes(corner, right, up, items):
-    """바닥 줄. items는 (x0, y0, x1, y1) m"""
-    corner, right, up = map(np.array, (corner, right, up))
-    for x0, y0, x1, y1 in items:
-        p, q = corner + right * x0 + up * y0, corner + right * x1 + up * y1
-        ribbon(LineString([p, q]), -0.03, 0.03, 0.02, "paint", LINE)
-
-
-arc = lambda x, y, r, a0, a1: [(x + r * math.cos(a), y + r * math.sin(a), x + r * math.cos(b), y + r * math.sin(b)) for a, b in zip(np.linspace(a0, a1, 13), np.linspace(a0, a1, 13)[1:])]
+closed = town.buffer(0).union(gone)
 c0, c1, c2, c3 = map(np.array, conf["농구장"])
 r, u = (c1 - c0) / np.linalg.norm(c1 - c0), (c3 - c0) / np.linalg.norm(c3 - c0)
 hoops = []
 for k in range(4):  # 농구장 네 면(면의 수는 추정)
     o = c0 + r * (2.0 + 17.8 * k) + u * 1.8
     W, H = 15.0, 26.0
+    if not ours(*(o + r * W / 2 + u * H / 2)):
+        continue
     stripes(o, r, u, [(0, 0, W, 0), (W, 0, W, H), (W, H, 0, H), (0, H, 0, 0), (0, H / 2, W, H / 2), *arc(W / 2, H / 2, 1.8, 0, math.tau), *[s for y0, e in ((0, 1), (H, -1)) for s in [(W / 2 - 1.8, y0, W / 2 - 1.8, y0 + 5.8 * e), (W / 2 + 1.8, y0, W / 2 + 1.8, y0 + 5.8 * e), (W / 2 - 1.8, y0 + 5.8 * e, W / 2 + 1.8, y0 + 5.8 * e)]]])
     hoops += [(o + r * W / 2, u), (o + r * W / 2 + u * H, -u)]
 w0, w1, w2, _ = map(np.array, conf["서쪽_농구장"])
 hoops.append(((w1 + w2) / 2 - (w1 - w0) / np.linalg.norm(w1 - w0) * 1.5, (w0 - w1) / np.linalg.norm(w1 - w0)))
 for p, d in hoops:
-    z = g(*p)
-    s = np.array([-d[1], d[0]])
-    base = p - d * 0.6
-    drum("iron", *base, z - 0.1, z + 3.0, 0.07, 0.06, (0.25, 0.3, 0.33), True)
-    pole((*base, z + 3.0), (*(p + d * 0.9), z + 3.2), 0.08, (0.25, 0.3, 0.33))
-    slab("paint", (*(p + d * 0.9 - s * 0.9), z + 2.75), (*(s * 1.8), 0), (*(d * 0.04), 0), UP * 1.05, (0.62, 0.6, 0.55))
-    ring3 = [p + d * 1.2 + np.array([math.cos(a), math.sin(a)]) * 0.23 for a in np.linspace(0, math.tau, 13)]
-    for a, b in zip(ring3, ring3[1:]):
-        pole((*a, z + 3.05), (*b, z + 3.05), 0.02, (0.5, 0.12, 0.03))
-gate = c0 + r * 30 + u * 0
-fence([c0, c1, c2, c3, c0], 3.0, [tuple(c3 + r * 6), tuple(c3 + r * 40), tuple(c0 + r * 30)])
-fence([tuple(w0), tuple(w1), tuple(w2)], 3.0, [tuple(w1 * 0.6 + w2 * 0.4)])
+    if ours(*p):
+        hoop(p, d)
+fence([c0, c1, c2, c3, c0], 3.0, [tuple(c3 + r * 6), tuple(c3 + r * 40), tuple(c0 + r * 30)], skip=closed)
+fence([tuple(w0), tuple(w1), tuple(w2)], 3.0, [tuple(w1 * 0.6 + w2 * 0.4)], skip=closed)
 f0, f1, f2, f3 = map(np.array, conf["축구장"])
 r2, u2 = (f1 - f0) / np.linalg.norm(f1 - f0), (f3 - f0) / np.linalg.norm(f3 - f0)
-stripes(f0 + r2 * 1.5 + u2 * 1.5, r2, u2, [(0, 0, 45, 0), (45, 0, 45, 78), (0, 78, 0, 0), (0, 39, 45, 39), *arc(22.5, 39, 8, 0, math.tau), (10, 0, 10, 14), (10, 14, 35, 14), (35, 14, 35, 0)])
-o = f0 + r2 * 24 + u2 * 1.5
-z = g(*o)
-for s in (-3.66, 3.66):
-    pole((*(o + r2 * s), z), (*(o + r2 * s), z + 2.44), 0.12, (0.75,) * 3)
-pole((*(o - r2 * 3.7), z + 2.44), (*(o + r2 * 3.7), z + 2.44), 0.12, (0.75,) * 3)
-fence([f0, f1], 2.4)
+if ours(*((f0 + f2) / 2)):
+    stripes(f0 + r2 * 1.5 + u2 * 1.5, r2, u2, [(0, 0, 45, 0), (45, 0, 45, 78), (0, 78, 0, 0), (0, 39, 45, 39), *arc(22.5, 39, 8, 0, math.tau), (10, 0, 10, 14), (10, 14, 35, 14), (35, 14, 35, 0)])
+    o = f0 + r2 * 24 + u2 * 1.5
+    z = g(*o)
+    for s in (-3.66, 3.66):
+        pole((*(o + r2 * s), z), (*(o + r2 * s), z + 2.44), 0.12, (0.75,) * 3)
+    pole((*(o - r2 * 3.7), z + 2.44), (*(o + r2 * 3.7), z + 2.44), 0.12, (0.75,) * 3)
+    fence([f0, f1], 2.4, skip=closed)
 # 1987년 5월에 공사 중이던 남서쪽 터: 가림막만 둔다
 hoard = [(31, 90), (44, 66), (80, 53), (120, 69), (160, 82), (178, 88)]
-fence(hoard, 2.4, mesh=False)
+fence(hoard, 2.4, mesh=False, skip=closed)
 
 green = [(284, 135), (279, 142), (292, 112), (204, 112), (198, 96), (214, 70), (246, 62), (263, 80), (285, 82), (186, 84), (12, 158), (4, 146), (8, 108), (24, 92), (256, 226), (245.5, 226), (253.5, 209)]
 crowns = 0
 for x, y in green:
     p = Point(x, y)
-    if p.within(road) or town.distance(p) < 2.5 or any(s.distance(p) < 1.2 for s in sheds):
+    if not ours(p) or p.within(road) or town.distance(p) < 2.5 or any(s.distance(p) < 1.2 for s in sheds):
         continue
     tree(x, y, g(x, y), rng.uniform(5.5, 8.5), rng.uniform(1.9, 2.8), 800, 2.1)
     crowns += 1
 print("나무", crowns)
 
-# --- 길 건너와 길 끝의 아파트 ---------------------------------------------------------
-STOREY = 2.75
-CREAM, FIN = (0.80, 0.77, 0.66), (0.90, 0.87, 0.76)
-WASH = [(0.62, 0.62, 0.6), (0.2, 0.3, 0.45), (0.5, 0.16, 0.14), (0.55, 0.5, 0.36), (0.16, 0.32, 0.26), (0.7, 0.68, 0.62)]
-
-
-def upright(kind, a, c, z0, z1, n, color, top=None):
-    """a에서 c까지의 벽 한 장. top을 주면 그림의 세로를 옥상에서 재어 층이 맞는다."""
-    w, top = math.dist(a, c), z1 if top is None else top
-    quad(kind, [(*a, z0), (*c, z0), (*c, z1), (*a, z1)], [(0, z0 - top), (w, z0 - top), (w, z1 - top), (0, z1 - top)], color, normal=(*n, 0))
-
-
-def gallery(a, c, base, top, floors):
-    """긴 난간 복도가 층마다 이어지고 창 없는 세로 벽이 나누는 앞면(GW17591, 1989년 항공사진). a, c는 바깥에서 보아 왼쪽과 오른쪽"""
-    a, c = np.array(a, float), np.array(c, float)
-    long = np.linalg.norm(c - a)
-    d = (c - a) / long
-    n = np.array([d[1], -d[0]])
-    deep = 1.45
-    upright("estate", a - n * deep, c - n * deep, base, top, n, CREAM)
-    for i in range(floors + 1):
-        z = top - i * STOREY
-        slab("render", (*(a - n * deep), z - 0.16), (*(d * long), 0), (*(n * deep), 0), UP * 0.16, FIN)
-        if i:  # 난간벽과 그 위의 쇠막대
-            slab("render", (*(a - n * 0.1), z), (*(d * long), 0), (*(n * 0.1), 0), UP * 0.86, FIN)
-            pole((*(a - n * 0.05), z + 1.02), (*(c - n * 0.05), z + 1.02), 0.04, (0.2, 0.2, 0.2))
-    bays = max(1, round(long / 6.4))
-    for k in range(bays + 1):
-        p = a + d * min(max(long * k / bays - 0.35, 0), long - 0.7)
-        slab("render", (*(p - n * deep), base), (*(d * 0.7), 0), (*(n * (deep + 0.12)), 0), UP * (top + 0.9 - base), FIN)
-    for i in range(1, floors + 1):  # 난간에 걸친 빨래
-        for k in range(int(long / 1.1)):
-            if rng.random() < 0.16:
-                p, w, h = a + d * (0.8 + k * 1.1) + n * 0.04, rng.uniform(0.45, 0.85), rng.uniform(0.5, 0.95)
-                z = top - i * STOREY + 1.05
-                quad("canvas", [(*p, z - h), (*(p + d * w), z - h), (*(p + d * w), z), (*p, z)], [(0, 0), (w, 0), (w, h), (0, h)], WASH[int(rng.integers(6))], normal=(*n, 0))
-
-
-def lid(shape, z, kind="footway", color=WHITE):
-    for t in shapely.constrained_delaunay_triangles(shape).geoms:
-        c3 = [v[:2] for v in t.exterior.coords[:3]]
-        shapes.tri(kind, [(*v, z) for v in c3], c3, color, normal=(0, 0, 1))
-
-
-def sides(shape):
-    q = list(shapely.geometry.polygon.orient(shape, 1).exterior.coords)
-    return [(a, c, ((c[1] - a[1]) / math.dist(a, c), -(c[0] - a[0]) / math.dist(a, c))) for a, c in zip(q, q[1:])]
-
-
-def tower(shape, base, top):
-    """계단탑: 창 없는 벽에 층마다 가로로 뚫린 틈"""
-    for a, c, n in sides(shape):
-        upright("render", a, c, base, top, n, FIN)
-        w, v = math.dist(a, c), (np.array(c) - a) / math.dist(a, c)
-        z = base + 1.6
-        while w > 3 and z < top - 1.5:
-            for h in (0, 0.22, 0.44):
-                p, q = np.array(a) + v * (w / 2 - 1.1) + np.array(n) * 0.02, np.array(a) + v * (w / 2 + 1.1) + np.array(n) * 0.02
-                upright("iron", p, q, z + h, z + h + 0.13, n, (0.05, 0.05, 0.05))
-            z += STOREY
-    lid(shape, top)
-
-
+# --- 길 건너의 아파트 ---------------------------------------------------------------
 mei = conf["아파트"]["美東樓"]
 low = min(g(*q) for part in mei["동"] for q in part) - 0.5
 roofs = []
@@ -923,7 +738,7 @@ lid(shelf, base + 4.4)
 # 뒤의 깎은 비탈: 회색 시멘트를 뿌린 면에 가로 단과 물길(GW17591, GW22837). 자리와 높이는 추정
 crest = [(-70, 214), (0, 232), (50, 246), (84, 262), (104, 288)]
 back = LineString(crest)
-for k in range(4):
+for k in range(4) if ours(50, 250) else ():
     inner, outer = back.offset_curve(k * 8.5), back.offset_curve(k * 8.5 + 6.6)
     level = lambda s, up: 22.0 + up * 7.6 * min(1.0, (1 - s) * 3.2)
     rows = np.linspace(0, 1, 45)
@@ -937,16 +752,6 @@ for k in range(4):
             m = np.cross(np.array(pts[1]) - pts[0], np.array(pts[3]) - pts[0])
             m = m if m[2] > 0 else -m
             quad("render", pts, [(s * L, h0 * 9), (e * L, h0 * 9), (e * L, h0 * 9 + 9), (s * L, h0 * 9 + 9)], tuple(c * tone for c in (0.72, 0.70, 0.64)), normal=tuple(m / max(np.linalg.norm(m), 1e-6)))
-
-b = conf["아파트"]["길_끝"]
-p = shapely.geometry.polygon.orient(Polygon(b["윤곽"]), 1)
-base, top = min(g(*q) for q in p.exterior.coords) - 0.5, max(g(*q) for q in p.exterior.coords) + 0.6 + b["층수"] * STOREY
-for a, c, n in sides(p):
-    if math.dist(a, c) > 20 and n[1] < 0:
-        gallery(a, c, base, top, b["층수"])
-    else:
-        upright("render" if math.dist(a, c) < 20 else "estate", a, c, base, top + 0.9, n, CREAM, top)
-lid(p, top)
 
 # --- 걷는 길 --------------------------------------------------------------------
 line3 = lambda q, low=0.0: [[round(x, 3), round(y, 3), round(g(x, y) - low, 3)] for x, y in q.segmentize(1.0).coords]
