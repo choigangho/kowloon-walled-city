@@ -885,6 +885,9 @@ lamps = [(12, 227), (40, 226.6), (68, 234.8), (91, 247.5), (114, 278), (137, 299
 lamps += [(x, y) for x, y in ((-60, 186.8), (-92, 193.2), (-124, 198.55), (-157.5, 232), (-150.5, 268), (-145, 304), (-138.6, 342), (-136, 380), (-135.8, 420), (-184, 214), (-177, 246), (-166, 284), (-158.6, 326), (-156, 370), (-155.6, 414))]
 road_all = unary_union([road_w, road_n, estate_road, north_road]) if (north_road := poly(kerb_n[-6:] + kerb[-3:])) else road_w
 for x, y in lamps:
+    if estate_road.buffer(0.3).contains(Point(x, y)):  # 읽은 자리가 길 안이면 길 가장자리로 옮긴다
+        q = estate_road.buffer(0.35).exterior
+        x, y = q.interpolate(q.project(Point(x, y))).coords[0]
     z = g(x, y)
     e = road_all.boundary.interpolate(road_all.boundary.project(Point(x, y)))
     v = np.array([e.x - x, e.y - y])
@@ -897,9 +900,10 @@ for x, y in lamps:
 
 # --- 걷는 길 ----------------------------------------------------------------------
 line3 = lambda q, lift=0.0: [[round(x, 3), round(y, 3), round(g(x, y) + lift, 3)] for x, y in LineString(q).segmentize(1.0).coords]
+back = [p for p in LineString(conf["차로"]["단지 뒷길"]).offset_curve(-1.2).coords if -5 < p[0] < 158][::-1]  # 세워 둔 차의 건너편
 walks = [
     line3([(178, 294), (186, 306), (195, 320.5), *lane.coords[1:-1]]),  # 교차로에서 培民街 끝까지
-    line3([(178, 294), (170, 304.5), (157, 305), (146, 300), (117, 277), (88, 252.5), (72, 240.5), (45, 233), (38, 234), (20, 226), (0, 219.5), (-30, 214), (-49, 209), (-53, 200), (-54, 188.5), (-61, 187.8), (-84, 192.2), (-92, 194.0), (-110, 197.6), (-130, 200.0), (-140, 200.7)]),  # 단지 뒷길
+    line3([(178, 294), (170, 304.5), *back, (-30, 212), (-49, 209), (-53, 200), (-54, 188.5), (-61, 187.8), (-84, 192.2), (-92, 194.0), (-110, 197.6), (-130, 200.0), (-140, 200.7)]),  # 단지 뒷길
     line3([(38, 234), (42, 240), (45.5, 246.5), stair_foot, stair_head, (45.5, 256.5), (62, 255.4), (74, 262), (90, 281), (104, 293)]),  # 놀이터
 ]
 route = json.load(open("game/data/route.json"))
