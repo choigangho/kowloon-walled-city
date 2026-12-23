@@ -463,7 +463,11 @@ for r in sorted(own, key=lambda r: r["소품"] == "빈자리"):
         shape = front(face, s, width, depth + out)
         assert not shape.intersects(WAY) and gap(face, s, shape, width / 2) > 0.6, ("길을 막음", r, round(gap(face, s, shape, width / 2), 2))
     z = foot + float(r["높이"] or usual.get(r["소품"], 0))
-    assert put(r["소품"], face, s, z, out + (depth / 2 if floor_prop else 0), floor=floor_prop), ("놓을 수 없음(구역 밖, 계단실 입구, 사당 앞, 겹침)", r)
+    if not put(r["소품"], face, s, z, out + (depth / 2 if floor_prop else 0), floor=floor_prop):
+        shape = front(face, s, width, depth + out)  # 계단 입구나 이웃 구역의 길은 건물을 고치면 달라지므로 물건을 뺀다
+        assert hard and (shape.intersects(SEAM) or any(way.distance(shape) < 0.3 for way in stairs)), ("놓을 수 없음(구역 밖, 계단실 입구, 사당 앞, 겹침)", r)
+        print("계단 입구나 이웃 구역의 길과 겹쳐 뺀 물건", r["소품"], r["x"], r["y"])
+        continue
     kept.append((face, s - width / 2, s + width / 2, z, z + tall[r["소품"]]))
     if r["소품"].startswith("lamp_tube"):
         lit.append(spot(face, s))

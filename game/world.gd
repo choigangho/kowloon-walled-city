@@ -40,8 +40,16 @@ func _ready() -> void:
 	alley.environment = _light()
 
 
+## 큰 파일은 plan.py가 압축해 .z로 둔다.
+static func load_values(name: String) -> PackedFloat32Array:
+	var packed := "res://data/%s.z" % name
+	if FileAccess.file_exists(packed):
+		return FileAccess.get_file_as_bytes(packed).decompress_dynamic(-1, FileAccess.COMPRESSION_DEFLATE).to_float32_array()
+	return FileAccess.get_file_as_bytes("res://data/%s.bin" % name).to_float32_array()
+
+
 static func load_triangles(group: String) -> PackedVector3Array:
-	var values := FileAccess.get_file_as_bytes("res://data/%s.bin" % group).to_float32_array()
+	var values := load_values(group)
 	var points := PackedVector3Array()
 	points.resize(values.size() / 3)
 	for i in points.size():

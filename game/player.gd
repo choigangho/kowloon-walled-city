@@ -3,6 +3,7 @@ extends CharacterBody3D
 
 const WALK := 2.2
 const RUN := 4.5
+const LEDGE := 0.25  # 걸어서 넘는 턱의 높이
 const START := Vector3(9.4, 15.06, -9.0)
 
 var camera := Camera3D.new()
@@ -61,4 +62,26 @@ func step(flat: Vector3, delta: float) -> void:
 	velocity.x = flat.x
 	velocity.z = flat.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - 9.8 * delta
+	var before := position
 	move_and_slide()
+	var wish := flat * delta
+	if wish.length() > 0.001 and get_slide_collision_count() > 0 and (position - before).dot(wish.normalized()) < wish.length() * 0.2:
+		_climb(before, wish)
+
+
+## 발에 걸린 낮은 턱을 넘는다. 몸 너비만큼 앞에 설 수 있는 바닥이 있을 때만 그 높이로 올라선다.
+func _climb(before: Vector3, wish: Vector3) -> void:
+	var blocked := position
+	position = before
+	move_and_collide(Vector3.UP * LEDGE)
+	var raised := position
+	move_and_collide(wish.normalized() * 0.24)
+	var ahead := (position - before).dot(wish.normalized())
+	var ground := move_and_collide(Vector3.DOWN * (LEDGE + 0.05))
+	if ground == null or ground.get_normal().angle_to(Vector3.UP) > floor_max_angle or ahead < 0.1 or position.y < before.y + 0.005:
+		position = blocked
+		return
+	var top := position.y
+	position = raised
+	move_and_collide(Vector3.UP * minf(0.0, top + 0.01 - raised.y))
+	move_and_collide(wish)
