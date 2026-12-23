@@ -271,6 +271,8 @@ def furnish(floor, cavity, z, top, landings, corridor, street):
                 cables.append([godot(x, y, z - 0.05), godot(x, y, top + 0.05), 14, 0.035, 0.0])
             w.fill(s, 0.3)
     for w in walls:  # 집 문
+        s = (np.arange(len(w.home)) + 0.5) * CELL
+        w.home &= shapely.distance(shapely.points(w.a + s[:, None] * w.d + w.n * 0.05), ways) > 0.27  # 문짝이 걷는 길로 튀어나오지 않게
         near = min((Point(w.at(w.length / 2)).distance(stairs[k]["landing"]) for k in landings), default=9)
         while len(spots := w.spots(w.low & w.home, 1.06)):
             s = spots[0] + min(rng.uniform(0, 0.5), spots[-1] - spots[0]) if spots[-1] - spots[0] > 0.6 else (spots[0] + spots[-1]) / 2
