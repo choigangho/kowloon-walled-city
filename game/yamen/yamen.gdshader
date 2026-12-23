@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 // 옛 관아와 학교의 재질. UV는 m 단위이고 COLOR는 칠 색이다.
-uniform int kind = 0; // 0 벽돌, 1 회칠한 벽돌, 2 골 시멘트판, 3 콘크리트 바닥, 4 화강석, 5 기와 골, 6 기와 줄, 7 벽돌 바닥, 8 서까래 널, 9 흙, 10 칠한 나무와 쇠
+uniform int kind = 0; // 0 벽돌, 1 회칠한 벽돌, 2 골 시멘트판, 3 콘크리트 바닥, 4 화강석, 5 기와 골, 6 기와 줄, 7 벽돌 바닥, 8 서까래 널, 9 흙, 10 칠한 나무와 쇠, 11 아스팔트, 12 풀밭, 13 타일 벽, 14 길 건너 아파트, 15 보도
 uniform sampler2D plaster : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D plaster_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D grime : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -87,6 +87,54 @@ void fragment() {
 		color *= mix(vec3(0.13, 0.085, 0.06), vec3(0.55, 0.40, 0.29) * mix(0.7, 1.1, speck.g), smoothstep(0.17, 0.19, plank));
 	} else if (kind == 9) {
 		color *= vec3(0.13, 0.10, 0.07) * mix(0.6, 1.3, speck.g) * mix(0.7, 1.2, blot.r);
+	} else if (kind == 11) {
+		vec3 fine = texture(grime, UV * 2.7).rgb;
+		color *= vec3(0.200, 0.196, 0.186) * mix(0.82, 1.15, fine.g) * mix(0.88, 1.06, blot.r) * mix(0.93, 1.05, hash(floor(UV * 90.0)));
+		vec2 slab = floor(UV / vec2(3.7, 6.1));
+		float patch = step(0.84, hash(slab + 3.0)); // 땜질한 네모 자리
+		color *= mix(1.0, 0.80, patch);
+		vec3 vein = texture(grime, UV * 0.31 + 0.2).rgb;
+		float crack = smoothstep(0.010, 0.0, abs(vein.g - 0.5)) * step(0.55, blot.b);
+		color *= mix(1.0, 0.55, crack);
+		float oil = smoothstep(0.70, 0.88, texture(grime, UV * 0.55 + 0.6).r) * 0.7;
+		color *= mix(1.0, 0.55, oil);
+		rough = mix(0.92, 0.55, oil);
+	} else if (kind == 15) { // 보도: 작은 콘크리트 판
+		color *= vec3(0.235, 0.228, 0.208) * mix(0.84, 1.08, blot.r) * mix(0.85, 1.12, speck.g) * mix(0.9, 1.06, hash(floor(UV / 0.9)));
+		vec2 joint = abs(fract(UV / 0.9) - 0.5);
+		vec2 wide = fwidth(UV / 0.9) + 0.006;
+		float gap = max(smoothstep(0.5 - wide.x * 1.5, 0.5 - wide.x * 0.5, joint.x), smoothstep(0.5 - wide.y * 1.5, 0.5 - wide.y * 0.5, joint.y));
+		color *= mix(1.0, 0.78, gap * clamp(1.2 - max(wide.x, wide.y) * 8.0, 0.0, 1.0));
+		float stain = smoothstep(0.6, 0.85, texture(grime, UV * 0.41 + 0.3).r);
+		color *= mix(1.0, 0.82, stain);
+		rough = mix(0.9, 0.6, stain);
+	} else if (kind == 12) {
+		float worn = smoothstep(0.45, 0.7, blot.r * 0.6 + speck.b * 0.4);
+		vec3 blade = texture(grime, UV * 3.3).rgb;
+		color *= mix(vec3(0.075, 0.105, 0.035) * mix(0.5, 1.5, blade.g), vec3(0.22, 0.17, 0.11), worn) * mix(0.7, 1.15, blot.b);
+	} else if (kind == 13) {
+		vec2 cell = UV / 0.1;
+		vec2 soft = fwidth(cell) * 0.7 + 0.01;
+		vec2 gap = smoothstep(vec2(0.47) - soft, vec2(0.47) + soft, abs(fract(cell) - 0.5));
+		float joint = max(gap.x, gap.y) * clamp(1.3 - max(soft.x, soft.y) * 2.0, 0.2, 1.0);
+		color *= mix(vec3(0.62, 0.62, 0.58) * mix(0.9, 1.05, hash(floor(cell))), vec3(0.16, 0.15, 0.13), joint);
+		color *= mix(1.0, 0.45, smoothstep(0.45, 0.9, streak) * 0.8);
+		rough = mix(0.28, 0.85, joint);
+		bump = 0.05;
+	} else if (kind == 14) {
+		// UV.y는 옥상에서 0, 아래로 음수. 층마다 복도 난간과 창
+		vec2 cell = vec2(UV.x / 3.2, -UV.y / 2.75);
+		vec2 p = fract(cell);
+		vec2 soft = fwidth(cell) * 0.7 + 0.002;
+		vec3 paint = color * vec3(0.60, 0.59, 0.52) * mix(0.8, 1.08, blot.r) * mix(1.0, 0.55, smoothstep(0.45, 0.9, streak) * 0.7);
+		float open = smoothstep(0.10 - soft.y, 0.10 + soft.y, p.y) * smoothstep(0.60 + soft.y, 0.60 - soft.y, p.y) * smoothstep(0.05 - soft.x, 0.05 + soft.x, p.x) * smoothstep(0.95 + soft.x, 0.95 - soft.x, p.x);
+		vec3 deep = mix(vec3(0.035, 0.04, 0.045), vec3(0.20, 0.21, 0.19), smoothstep(0.1, 0.6, p.y) * 0.8);
+		float door = step(0.55, p.x) * step(p.x, 0.80) * step(0.2, p.y);
+		deep = mix(deep, mix(vec3(0.07, 0.12, 0.10), vec3(0.16, 0.10, 0.07), hash(floor(cell))), door * 0.8);
+		float pane = step(0.14, p.x) * step(p.x, 0.45) * step(0.22, p.y) * step(p.y, 0.5);
+		deep = mix(deep, vec3(0.10, 0.13, 0.14) * mix(0.4, 1.8, hash(floor(cell) + 7.0)), pane);
+		color = mix(paint, deep, open);
+		bump = 0.1;
 	} else {
 		color *= mix(0.6, 1.15, speck.g) * mix(0.75, 1.1, blot.r);
 		rough = 0.65;

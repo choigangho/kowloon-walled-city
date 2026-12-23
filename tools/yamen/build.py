@@ -17,30 +17,13 @@ from shapely.ops import unary_union
 sys.path.insert(0, "tools/graybox")
 from ground import g1  # noqa: E402
 from zone import city, promoted  # noqa: E402
-from shapes import GREEN, IRON, WHITE, WOOD, block, column, door, gable, litter, parts, place, props, quad, rng, rod, roof, save, setup, solid, steps, tri, turn, wall, way, window, world  # noqa: E402
+from shapes import GREEN, IRON, WHITE, WOOD, block, column, door, gable, lawn, leaf, litter, parts, place, props, quad, rng, rod, roof, save, setup, solid, steps, tree, tri, tube, turn, wall, way, window, world  # noqa: E402
 
 conf = json.load(open("data/yamen.json"))
 OX, OY = conf["원점"]
 EX, EY = conf["동쪽_방향"]
 FLOOR, HOUSE = conf["바닥"], conf["건물"]
 setup(conf)
-
-
-def lawn(shape, height, kind, step=1.0, color=WHITE):
-    """평면 shape를 높이 함수로 덮는다."""
-    u0, v0, u1, v1 = shape.bounds
-    shapely.prepare(shape)
-    for u in np.arange(u0, u1, step):
-        for v in np.arange(v0, v1, step):
-            cell = shape.intersection(box(u, v, min(u + step, u1), min(v + step, v1)))
-            for g in getattr(cell, "geoms", [cell]):
-                if g.geom_type != "Polygon" or g.area < 1e-4:
-                    continue
-                for t in shapely.constrained_delaunay_triangles(g).geoms:
-                    c = [q[:2] for q in t.exterior.coords[:3]]
-                    tri(kind, [(*q, height(*q)) for q in c], c, color, True, (0, 0, 1))
-
-
 rect = lambda h: (*HOUSE[h]["u"], *HOUSE[h]["v"])
 area = {k: box(h["u"][0], h["v"][0], h["u"][1], h["v"][1]) for k, h in HOUSE.items()}
 back = lambda x, y: ((x - OX) * EX + (y - OY) * EY, -(x - OX) * EY + (y - OY) * EX)
@@ -293,48 +276,6 @@ block("cement_sheet", 2.3, 5.5, -9.9, -6.7, z + 2.5, z + 2.62, (0.7,) * 3)
 
 
 # --- 풀과 나무 --------------------------------------------------------------------
-def leaf(p, d, up, length, width, color):
-    d, side = np.array(d), np.cross(d, up)
-    side = side / (np.linalg.norm(side) or 1) * width / 2
-    a, b, t = np.array(p), np.array(p) + d * length * 0.5, np.array(p) + d * length + np.array([0, 0, -0.25 * length])
-    n = np.cross(side, d)
-    n = n if n[2] > 0 else -n
-    tri("leaf", [tuple(a), tuple(b + side), tuple(b - side)], [(0, 0), (1, 0.5), (0, 0.5)], color, normal=n)
-    tri("leaf", [tuple(b + side), tuple(t), tuple(b - side)], [(1, 0.5), (0.5, 1), (0, 0.5)], color, normal=n)
-
-
-def tube(a, b, ra, rb, color):
-    a, b = np.array(a, float), np.array(b, float)
-    d = (b - a) / np.linalg.norm(b - a)
-    x = np.cross(d, (0.3, 1, 0.1))
-    x /= np.linalg.norm(x)
-    y = np.cross(d, x)
-    ring = [(math.cos(q) * x + math.sin(q) * y) for q in np.linspace(0, math.tau, 8)]
-    for p, q in zip(ring, ring[1:]):
-        quad("bark", [tuple(a + p * ra), tuple(a + q * ra), tuple(b + q * rb), tuple(b + p * rb)], [(0, 0), (0.1, 0), (0.1, 1), (0, 1)], color, normal=p + q)
-
-
-def tree(u, v, height, spread, count):
-    z = land(u, v)
-    top = np.array([u + rng.uniform(-0.4, 0.4), v + rng.uniform(-0.4, 0.4), z + height * 0.55])
-    tube((u, v, z - 0.1), top, 0.05 * height * 0.45, 0.03 * height * 0.45, (0.23, 0.19, 0.15))
-    for u2, v2 in ((u, v),):
-        block("bark", u2 - 0.12, u2 + 0.12, v2 - 0.12, v2 + 0.12, z - 0.1, z + 0.3, (0.23, 0.19, 0.15))
-    for _ in range(7):
-        q = rng.normal(size=3)
-        q[2] = abs(q[2]) * 0.8 + 0.3
-        q /= np.linalg.norm(q)
-        tip = top + q * spread * rng.uniform(0.6, 1.0)
-        tube(top, tip, 0.03 * height * 0.35, 0.012, (0.23, 0.19, 0.15))
-        for _ in range(count // 7 * 3):
-            o = rng.normal(size=3) * spread * 0.30
-            d = rng.normal(size=3)
-            d[2] = d[2] * 0.5
-            d /= np.linalg.norm(d)
-            shade = float(rng.uniform(0.55, 1.15)) * (0.6 + 0.4 * min(1, max(0, 0.5 + o[2] / spread)))
-            leaf(tip + o, d, (0, 0, 1), rng.uniform(0.08, 0.15), rng.uniform(0.04, 0.07), (0.065 * shade, 0.105 * shade, 0.032 * shade))
-
-
 def banana(u, v, height):
     z = land(u, v)
     tube((u, v, z - 0.1), (u + 0.1, v, z + height * 0.5), 0.10, 0.06, (0.24, 0.27, 0.12))
@@ -357,7 +298,7 @@ def banana(u, v, height):
 
 
 for u, v, h, s in ((-0.4, -4.6, 6.5, 2.0), (2.2, -4.0, 4.0, 1.5), (12.0, -5.2, 6.0, 1.9), (14.7, -7.4, 4.8, 1.5), (-14.4, 12, 4.0, 1.0), (-14.4, 25, 5.0, 1.1), (-11.5, -6.6, 5.5, 1.8)):
-    tree(u, v, h, s, 1900)
+    tree(u, v, land(u, v), h, s, 1900)
 for u, v, h in ((3.6, -3.3, 3.2), (4.4, -4.4, 2.6), (10.3, -3.0, 3.0), (9.9, -6.8, 2.8), (13.2, -3.2, 3.3), (0.9, -6.4, 2.6), (-14.2, 18, 2.6)):
     banana(u, v, h)
 for g in getattr(beds, "geoms", [beds]):  # 화단의 낮은 풀

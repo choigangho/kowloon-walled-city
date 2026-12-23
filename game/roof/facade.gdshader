@@ -65,7 +65,7 @@ void fragment() {
 				float cage = smoothstep(0.36, 0.44, abs(fract(p.x / 0.13) - 0.5)) + smoothstep(0.44, 0.48, abs(fract(p.y / 0.6) - 0.5));
 				float near = clamp(1.0 - fwidth(p.x / 0.13), 0.0, 1.0);
 				fill = mix(fill, vec3(0.30, 0.27, 0.22), clamp(cage, 0.0, 1.0) * near * 0.8 + (1.0 - near) * 0.25);
-				fill = mix(fill, frame * 1.4, step(p.y, 0.9) * step(hash(cell + 7.0), 0.6)); // 발코니 아래쪽 판
+				fill = mix(fill, frame * mix(0.5, 1.0, blot.r) * mix(0.75, 1.1, speck.g), step(p.y, 0.9) * step(hash(cell + 7.0), 0.6)); // 발코니 아래쪽 판
 			}
 			color = mix(color, fill, hole);
 			rough = mix(rough, 0.35, hole * 0.6);
