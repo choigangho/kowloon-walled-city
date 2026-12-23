@@ -674,6 +674,8 @@ if MAIN:
 CELL, BLOCK = 0.1, 4.0
 WX, WY = W // 2 / PX, H // 2 / PX  # 바닥 그림 한 장이 덮는 크기
 shapely.prepare(open_ground)
+outline = wkt.loads(json.load(open("tools/graybox/work/street.json"))["edge"])  # 이 밖의 보도와 길은 tools/street가 만든다
+shapely.prepare(outline)
 for i in range(4):
     left, up = RX + (i % 2) * WX, RY1 - (i // 2) * WY
     for y0 in np.arange(0, WY, BLOCK):
@@ -689,7 +691,17 @@ for i in range(4):
             n = len(xs)
             part = Part(f"floor_{i}")
             k = (np.arange(len(ys) - 1)[:, None] * n + np.arange(n - 1)).ravel()
-            for a in k[shapely.intersects(open_ground, shapely.box(x[k], y[k + n], x[k + 1], y[k]))]:
+            cells = shapely.box(x[k], y[k + n], x[k + 1], y[k])
+            inside_ = shapely.intersects(open_ground, cells)
+            whole = shapely.contains(outline, cells)
+            for a, cell in zip(k[inside_ & ~whole], cells[inside_ & ~whole]):  # 가장자리 칸은 윤곽선대로 자른다
+                for piece in polys(cell.intersection(outline)):
+                    for face in shapely.constrained_delaunay_triangles(piece).geoms:
+                        c = shapely.geometry.polygon.orient(face, 1).exterior.coords[:3]
+                        s_ = [((q[0] - x[a]) / (x[a + 1] - x[a]), (q[1] - y[a + n]) / (y[a] - y[a + n])) for q in c]
+                        h_ = [(1 - e) * ((1 - d) * z[a + n] + d * z[a + n + 1]) + e * ((1 - d) * z[a] + d * z[a + 1]) for d, e in s_]
+                        part.quad([(*q[:2], h) for q, h in zip((*c, c[2]), (*h_, h_[2]))], (0, 0, 1), [((q[0] - left) / WX, (up - q[1]) / WY) for q in (*c, c[2])], [0] * 4, (1, 1, 1))
+            for a in k[inside_ & whole]:
                 ring = (a + n, a + n + 1, a + 1, a)
                 part.quad([(x[c], y[c], z[c]) for c in ring], (0, 0, 1), [(u[c] / WX, v[c] / WY) for c in ring], [0] * 4, (1, 1, 1))
             part.close()
@@ -785,7 +797,7 @@ for i, (name, lane) in enumerate(lanes.items()):
         blocked_lanes.append(name)
     routes["routes"].append({"id": f"A{i + START:02d}", "kind": "alley", "pts": [[round(x, 3), round(y, 3), round(g1((x, y)), 3)] for x, y in line.coords]})
 assert not blocked_lanes, ("골목이 막혀 돌아감", blocked_lanes)
-indoors = shapely.contains(region.intersection(wkt.loads(json.load(open("tools/graybox/work/street.json"))["edge"])), shapely.points(px, py))  # 구역 밖이나 성채 밖 빈터로 돌아가지 않게 한다
+indoors = shapely.contains(region.intersection(outline), shapely.points(px, py))  # 구역 밖이나 성채 밖 빈터로 돌아가지 않게 한다
 frame, tight = region.buffer(-0.5, join_style="mitre"), unary_union([p for *_, p in solids]).buffer(0.46)
 for r in routes["routes"]:  # 성채 전체를 도는 길이 소품에 걸리면 만든 골목 안에서만 비켜 가게 한다
     if r["kind"] != "alley" or r["id"].startswith("A"):
