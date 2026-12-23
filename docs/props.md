@@ -98,7 +98,7 @@ PropKit.hose(self, PackedVector3Array([Vector3(0, 3.2, 0), Vector3(0, 3.1, -2), 
 
 ![견본 방 둘째 묶음](props_sets.jpg)
 
-견본 방은 소품을 확인하려고 지어낸 배치입니다. 실제 방에는 아직 놓지 않았습니다.
+견본 방은 소품을 확인하려고 지어낸 배치입니다. 실제 방에는 `tools/interior/build.py`가 쓰임새별로 놓습니다.
 
 ![둘째 묶음 목록](props_rooms_b.jpg)
 
@@ -135,7 +135,7 @@ PropKit.hose(self, PackedVector3Array([Vector3(0, 3.2, 0), Vector3(0, 3.1, -2), 
 | `dentist_chair_drill`(고침) | 둥근 검은 등받이, 머리 받침 둘, 흰 틀과 검은 팔걸이 | 드릴 기둥(단면도의 꺾인 팔) |
 
 - 빵집에는 `oven_brick`보다 `oven_deck`이 사진에 가깝습니다. `oven_brick`은 단면도에 불 때는 화덕이 있어 남겨 둡니다.
-- 새 소품은 아직 방에 놓지 않았습니다. 놓을 곳은 빵집(`oven_deck`), 국수 공장(`bench_noodle`, `pots_burner`), 만두와 찐빵 작업장(`mill_wet`, `pots_burner`), 치과(`dentist_unit_round`), 부동산과 가게(`shelf_office`)입니다.
+- 새 소품은 `tools/interior/build.py`가 방에 놓습니다. 놓는 곳은 빵집(`oven_deck`), 국수 공장(`bench_noodle`, `pots_burner`), 만두와 찐빵 작업장(`mill_wet`, `pots_burner`), 치과(`dentist_unit_round`), 부동산과 가게(`shelf_office`)입니다.
 
 ### 박물관 기록과 견준 크기
 
