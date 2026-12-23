@@ -14,6 +14,7 @@ import os
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import shapely
@@ -33,8 +34,12 @@ ROOMS = {"S13": 4, "S14": 4, "S15": 3, "S16": 3}  # 덮인 통로 위의 층수(
 PX = 110  # 바닥 그림 1m당 화소
 zones = json.load(open("data/alley.json"))
 if len(sys.argv) != 2:
-    for key in sys.argv[1:] or zones:
-        subprocess.run([sys.executable, __file__, key], check=True)
+    keys = sys.argv[1:] or list(zones)
+    run = lambda key: subprocess.run([sys.executable, __file__, key], check=True)
+    if keys[0] == next(iter(zones)):  # 다른 구역이 첫 구역의 결과를 읽으므로 먼저 만든다
+        run(keys.pop(0))
+    with ThreadPoolExecutor(2) as pool:  # 하나가 메모리를 5GB까지 쓴다
+        list(pool.map(run, keys))
     sys.exit()
 conf = zones[sys.argv[1]]
 MAIN = "큰 골목" in conf["lanes"]  # 소품을 손으로 놓은 첫 구역

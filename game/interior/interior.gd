@@ -110,7 +110,7 @@ func depth(at: Vector3) -> float:
 func _surfaces() -> void:
 	if DisplayServer.get_name() == "headless":  # 보행 검사에는 충돌만 필요하다
 		return
-	var values := FileAccess.get_file_as_bytes("res://data/inside.bin").to_float32_array()
+	var values := preload("res://world.gd").load_values("inside")
 	var index: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/inside.json"))
 	var shader: Shader = load("res://interior/room.gdshader")
 	var uses := _uses()

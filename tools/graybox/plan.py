@@ -1,7 +1,7 @@
 """data/zone.json 과 data/city.json 으로 회색 상자 모형을 만든다. 층수, 계단 자리, 연결 층은 모두 추정이다.
 높이는 해발(m)이다. 땅은 1961년 표고점을 이어 만들고, 구역 건물의 바닥은 층 높이 간격의 같은 눈금(Z0+층*H)에 맞춘다.
-결과: game/data/{walls,slabs,stairs,bridges,context,collide}.bin (삼각형 float32), route.json(검사용 길)"""
-import json,math,heapq,sys,time
+결과: game/data/{walls,slabs,stairs,bridges,context,collide}.bin (삼각형 float32. inside와 collide는 zlib으로 압축해 .z로 둔다), route.json(검사용 길)"""
+import json,math,heapq,os,sys,time,zlib
 from multiprocessing import get_context
 import numpy as np, shapely
 from shapely.geometry import Polygon,LineString,Point,box
@@ -74,7 +74,7 @@ def path(s,goal,ground=False,only=None):
             o=[c]
             while c in pr: c=pr[c]; o.append(c)
             q=[(float(gx[j]),float(gy[i])) for i,j in o[::-1]]; q[0]=tuple(map(float,s))
-            if t: q[-1]=tuple(map(float,goal))
+            if t: q=[q[0],*q[1:-1],tuple(map(float,goal))]      # 시작과 끝이 같은 칸이어도 두 점은 남긴다
             return list(LineString(q).simplify(.13).coords)
         for di in(-1,0,1):
             for dj in(-1,0,1):
@@ -247,7 +247,18 @@ for k,hosts in SHARE.items():       # 옆 건물 층계참에서 벽을 뚫고 �
     for h in hosts:
         way=[h] if h in SH else VIA.get(h)
         if room is None or way is None: continue
-        s0=SH[way[-1]][4]; goal=shapely.ops.nearest_points(room,Point(s0))[0].coords[0]; both=unary_union([P[v] for v in(k,*way)]).buffer(.2,join_style='mitre').buffer(-.2,join_style='mitre'); q=path(s0,goal,only=both.buffer(-.3))
+        s0=SH[way[-1]][4]; only=unary_union([P[v] for v in(k,*way)]).buffer(.2,join_style='mitre').buffer(-.2,join_style='mitre').buffer(-.3); q=None; ring=list(shapely.geometry.polygon.orient(P[k],1).exterior.coords); spots=[]
+        for a,b in zip(ring,ring[1:]):       # 벽에 똑바로 닿을 수 있는 자리. 비스듬히 닿으면 문 낼 폭이 안 나온다
+            m=math.dist(a,b)
+            if m<1.3: continue
+            d=((b[0]-a[0])/m,(b[1]-a[1])/m)
+            for t in np.arange(.65,m-.64,.3):
+                c=(a[0]+d[0]*t,a[1]+d[1]*t); o,i=((c[0]+d[1]*v,c[1]-d[0]*v) for v in(.6,-.4))
+                if only.contains(Point(o)) and P[way[0]].buffer(.1).contains(Point(o)): spots.append((math.dist(o,s0),o,i))
+        for _,o,i in sorted(spots)[:8]:
+            q=path(s0,o,only=only)
+            if q: q=[*q,i]; break
+        if not q: q=path(s0,shapely.ops.nearest_points(room,Point(s0))[0].coords[0],only=only)
         if q and (best is None or LineString(q).length<best[1].length): best=(way,LineString(q))
     if best is None: print('같이 쓸 계단 없음',k,hosts); continue
     way,L=best; h=way[-1]; VIA[k]=[k,*way]; SHARE[k]=h; area=max(polys(body_door(L).difference(P[k].buffer(-.02))),key=lambda g:g.area); q=L.intersection(area); L=min(getattr(q,'geoms',[q]),key=lambda g:g.distance(Point(L.coords[0])))
@@ -421,12 +432,15 @@ for i,(a,b) in enumerate(zip(order,order[1:])):
     q=route_through_array(cost,a,b,fully_connected=True)[0]; L=LineString([(cx[r],cy[r]) for r in q]).simplify(.05).segmentize(1.); route.append({'id':f'G{i+1:02d}','kind':'alley','pts':[[*c,float(z)] for c,z in zip(L.coords,gr(L.coords))]})
 O.pop('stairs'); O.pop('inside'); flat=[]; index=[]
 for (k,l,u),v in sorted(ROOM.items()): index.append({'id':k,'level':l,'home':u,'start':len(flat)//4,'count':len(v)//4}); flat+=v
-np.array(flat,'<f4').tofile('game/data/inside.bin'); json.dump(index,open('game/data/inside.json','w'))
-import os; os.makedirs('tools/graybox/work',exist_ok=True)      # 물건을 놓을 때 쓰는 방 모양(tools/interior/build.py)
+def pack(name,v):      # 큰 파일은 압축해 저장한다. 그대로 두면 GitHub의 파일 하나 한도(100MB)에 가까워진다
+    open(f'game/data/{name}.z','wb').write(zlib.compress(np.array(v,'<f4').tobytes(),6)); old=f'game/data/{name}.bin'; os.path.exists(old) and os.remove(old)
+pack('inside',flat); json.dump(index,open('game/data/inside.json','w'))
+os.makedirs('tools/graybox/work',exist_ok=True)      # 물건을 놓을 때 쓰는 방 모양(tools/interior/build.py)
 json.dump({'edge':wkt(EDGE),'done':wkt(DONE),'city':wkt(city)},open('tools/graybox/work/street.json','w'))
 json.dump({'homes':[{**h,'room':wkt(h['room'])} for h in HOMES],'roofs':ROOFS,'others':[{'id':b['id'],'z':float(z),'ground':g1(q.centroid.coords[0]),'poly':wkt(q)} for (_,b),q,z in zip(CI,CTX,CT) if b['id'] not in SITE],'H':H,'T':T,'SL':SL,'SW':SW,'LA':LA,'LB':LB,'Z0':Z0,'houses':{k:{'shape':wkt(P[k]),'first':B0[k],'top':TI[k],'floor':BB[k][1],**({'at':[float(v) for v in SH[k][1:4]],'wide':wide(k),'landing':wkt(LD[k]),'shaft':wkt(SR[k]),'enter':{'area':wkt(ENTER[k][0]),'line':wkt(ENTER[k][1]),'door':float(ENTER[k][2]),'z':ENTER[k][3].tolist()}} if k in SH else {})} for k in P},
  'halls':[{'level':lv,'area':wkt(a),'line':wkt(L)} for lv,a,L in HALL],'bridges':[{'level':lv,'area':wkt(b)} for lv,b,_ in bridges]},open('tools/graybox/work/rooms.json','w'))
 for g,v in FACADE.items(): np.array(v,'<f4').tofile(f'game/data/{g}_look.bin')
+pack('collide',O.pop('collide'))
 for g,v in O.items(): np.array(v,'<f4').tofile(f'game/data/{g}.bin')
 json.dump({'h':H,'routes':[{**r,'pts':[[round(v,3) for v in q] for q in r['pts']]} for r in route]},open('game/data/route.json','w'),ensure_ascii=False)
 with open('data/graybox_floors.csv','w',encoding='utf-8-sig') as f:

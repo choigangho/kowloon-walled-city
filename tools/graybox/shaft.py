@@ -10,7 +10,7 @@ LENGTH = 3.0  # 계단실 길이. plan.py의 SL
 def fit(shape, near, width, spare=False):
     """계단실(길이 3m)과 그 앞 층계참이 들어가는 자리 가운데 near에서 가장 가까운 곳. 없으면 None.
 
-    spare가 참이면 near에서 2.5m 안쪽 차이까지는 남는 방이 넓은 자리를 고른다."""
+    spare가 참이면 near에서 2.5m(없으면 4.5m) 안쪽 차이까지는, 층계참에서 바로 문을 낼 수 있고 남는 방이 넓은 자리를 고른다."""
     inside = shape.buffer(-0.15)
     if inside.is_empty:
         return None
@@ -38,13 +38,24 @@ def fit(shape, near, width, spare=False):
             best = (float(far[i]), angle, float(xs[i]), float(ys[i]), np.array([sx[i], sy[i]]))
     if found:
         table = np.array(found)
-        table = table[table[:, 0] <= table[:, 0].min() + 2.5]
+        table = table[table[:, 0] <= table[:, 0].min() + 4.5]
         turn = np.radians(table[:, 1])
         ca, sa = np.cos(turn), np.sin(turn)
-        front = -LENGTH / 2 - 1.12  # 층계참까지
-        taken = np.stack([np.stack([table[:, 2] + u * ca - v * sa, table[:, 3] + u * sa + v * ca], -1) for u, v in ((front, -width / 2), (LENGTH / 2, -width / 2), (LENGTH / 2, width / 2), (front, width / 2), (front, -width / 2))], 1)
-        left = shapely.buffer(shapely.difference(inside, shapely.buffer(shapely.polygons(taken), 0.12, join_style="mitre")), -0.55)
-        i = int(np.argmin(table[:, 0] - 0.5 * shapely.area(left)))
+        front, back = -LENGTH / 2 - 1.12, -LENGTH / 2 + 0.75  # 층계참의 앞과 뒤
+        box = lambda u0, u1: shapely.polygons(np.stack([np.stack([table[:, 2] + u * ca - v * sa, table[:, 3] + u * sa + v * ca], -1) for u, v in ((u0, -width / 2), (u1, -width / 2), (u1, width / 2), (u0, width / 2), (u0, -width / 2))], 1))
+        left = shapely.buffer(shapely.difference(inside, shapely.buffer(box(front, LENGTH / 2), 0.12, join_style="mitre")), -0.5, join_style="mitre")
+        landing = box(front, back)
+        score = table[:, 0] - 0.5 * shapely.area(left) + 100 * (table[:, 0] > table[:, 0].min() + 2.5)
+        i = None
+        for j in np.argsort(score):  # 층계참에서 남은 방으로 문을 낼 수 있는 자리. 없으면 남는 방만 본다
+            for g in getattr(left[j], "geoms", [left[j]]):
+                if g.area > 0.3 and landing[j].exterior.intersection(g.buffer(0.68, join_style="mitre")).length > 1.1:
+                    i = int(j)
+                    break
+            if i is not None:
+                break
+        if i is None:
+            i = int(np.argmin(score))
         far, angle, x, y, sx, sy = map(float, table[i])
         best = (far, angle, x, y, np.array([sx, sy]))
     return best

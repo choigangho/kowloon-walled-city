@@ -224,8 +224,8 @@ for roof in d["roofs"]:
     for k in here:
         a, x, y = d["houses"][k]["at"]
         f = Frame(x, y, math.radians(a))
-        boxes.append(f.rect(SL - LA + 0.4, SW + 0.4, LA / 2, 0))
-        doors.append(f.rect(LA + 1.1, SW, -SL / 2 + (LA - 1.1) / 2, 0))  # 나온 자리
+        boxes.append(f.rect(SL - LA + 0.4, d["houses"][k].get("wide", SW) + 0.4, LA / 2, 0))
+        doors.append(f.rect(LA + 1.1, d["houses"][k].get("wide", SW), -SL / 2 + (LA - 1.1) / 2, 0))  # 나온 자리
     huts = unary_union(boxes) if boxes else Polygon()
     way = Polygon()
     if here:
