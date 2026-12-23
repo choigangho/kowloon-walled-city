@@ -13,11 +13,15 @@ const FADE := 4.0
 
 var data: Dictionary
 var lines: Array[PackedVector2Array] = []
+var close: Array[PackedVector2Array] = []  # listed 둘레의 가운데 선 토막
+var listed := Vector2.INF
 var environment: Environment
 var interior: Interior
+var ground := AlleyFloor.new()
 
 
 func _ready() -> void:
+	add_child(ground)
 	for zone in ZONES:
 		_build(zone)
 
@@ -94,10 +98,16 @@ func _process(_delta: float) -> void:
 
 func _lane_gap(at: Vector3) -> float:
 	var flat := Vector2(at.x, at.z)
+	if flat.distance_to(listed) > 2.0:
+		listed = flat
+		close.clear()
+		for line in lines:
+			for i in line.size() - 1:
+				if flat.distance_to(Geometry2D.get_closest_point_to_segment(flat, line[i], line[i + 1])) < WIDE + FADE + 2.0:
+					close.append(line.slice(i, i + 2))
 	var best := INF
-	for line in lines:
-		for i in line.size() - 1:
-			best = minf(best, flat.distance_to(Geometry2D.get_closest_point_to_segment(flat, line[i], line[i + 1])))
+	for piece in close:
+		best = minf(best, flat.distance_to(Geometry2D.get_closest_point_to_segment(flat, piece[0], piece[1])))
 	return Vector2(maxf(0.0, best - WIDE), maxf(0.0, at.y - 24.0)).length()
 
 
@@ -141,7 +151,10 @@ func _surfaces(zone: String) -> void:
 		var node := MeshInstance3D.new()
 		node.mesh = tool.commit()
 		node.material_override = materials[part.material]
-		add_child(node)
+		if part.material == "wall":
+			add_child(node)
+		else:
+			ground.add(node, zone, part)
 
 
 func _wall() -> ShaderMaterial:

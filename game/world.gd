@@ -12,17 +12,19 @@ const COLORS := {
 
 func _ready() -> void:
 	for group: String in COLORS:
-		var instance := MeshInstance3D.new()
-		instance.name = group
-		instance.mesh = _mesh(group, COLORS[group])
+		var material: Material
 		if group in ["walls", "context"]:
-			instance.mesh.surface_set_material(0, Roof.plain("facade"))
+			material = Roof.plain("facade")
 		elif group in ["slabs", "roofs"]:
-			instance.mesh.surface_set_material(0, Roof.plain("roof"))
-		add_child(instance)
-	add_child(Roof.new())
+			material = Roof.plain("roof")
+		else:
+			material = _plain(group, COLORS[group])
+		Cells.add(self, group, _arrays(group, COLORS[group]), material)
+	var roof := Roof.new()
+	add_child(roof)
 	add_child(Facade.new())
-	add_child(Yamen.new())
+	var town := Yamen.new()
+	add_child(town)
 	add_child(Backdrop.new())  # 먼 산, 바다, 공항, 아파트
 	add_child(Vehicles.new())
 	var body := StaticBody3D.new()
@@ -39,6 +41,13 @@ func _ready() -> void:
 	add_child(alley.interior)
 	add_child(Marks.new())  # 벽에 덧붙인 얼룩과 붙임 종이
 	alley.environment = _light()
+	var lamps: Array[Array] = alley.interior.lamps()
+	for lamp: OmniLight3D in find_children("*", "OmniLight3D", true, false):
+		lamps.append([lamp.global_position, lamp.omni_range])
+	if DisplayServer.get_name() != "headless":  # 보행 검사에는 충돌만 필요하다
+		await RenderingServer.frame_post_draw  # 한 번 그리기 전에 노드를 지우면 엔진이 메모리를 0.8GB 더 잡고 돌려주지 않는다
+		PropKit.gather(roof.things, 24.0, lamps)
+		PropKit.gather(town.things, 24.0, lamps)
 
 
 ## 큰 파일은 plan.py가 압축해 .z로 둔다.
@@ -58,7 +67,7 @@ static func load_triangles(group: String) -> PackedVector3Array:
 	return points
 
 
-func _mesh(group: String, color: Color) -> ArrayMesh:
+func _arrays(group: String, color: Color) -> Array:
 	var points := load_triangles(group)
 	var look := FileAccess.get_file_as_bytes("res://data/%s_look.bin" % group).to_float32_array()  # 외벽만 있다
 	var bounds := PackedVector2Array()
@@ -90,8 +99,10 @@ func _mesh(group: String, color: Color) -> ArrayMesh:
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_TEX_UV2] = bounds
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return arrays
+
+
+func _plain(group: String, color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	material.vertex_color_use_as_albedo = true
@@ -106,8 +117,7 @@ func _mesh(group: String, color: Color) -> ArrayMesh:
 		material.uv1_scale = Vector3(0.45, 0.3, 0.45)
 		material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		material.albedo_color = color * 1.5  # 시멘트 그림이 어두워 밝기를 맞춘다
-	mesh.surface_set_material(0, material)
-	return mesh
+	return material
 
 
 func _light() -> Environment:

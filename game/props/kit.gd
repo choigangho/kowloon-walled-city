@@ -105,12 +105,12 @@ static func place(parent: Node3D, prop: String, at: Vector3, yaw := 0.0) -> Node
 
 ## 두 점 사이의 전선 다발. 굵기와 처짐을 조금씩 다르게 해 한 메시로 만든다.
 static func cables(parent: Node3D, from: Vector3, to: Vector3, count: int, spread := 0.12, sag := 0.25, seed_value := 1) -> MeshInstance3D:
-	return _finish(parent, cable_strands(from, to, count, spread, sag, seed_value), 0.75)
+	return strand_mesh(parent, _finish(cable_strands(from, to, count, spread, sag, seed_value)), 0.75)
 
 
 ## 천장에 매단 물 호스나 관. points를 부드럽게 잇는다.
 static func hose(parent: Node3D, points: PackedVector3Array, radius := 0.012, color := Color(0.20, 0.23, 0.20)) -> MeshInstance3D:
-	return _finish(parent, [hose_strand(points, radius, color)], 0.4)
+	return strand_mesh(parent, _finish([hose_strand(points, radius, color)]), 0.4)
 
 
 ## 가닥은 [점, 굵기, 면 수, 색]이다.
@@ -142,8 +142,8 @@ static func hose_strand(points: PackedVector3Array, radius: float, color: Color)
 	return [curve.tessellate(4, 3), radius, 7, color]
 
 
-## 가닥을 2.5m 칸마다 모아 메시 하나로 만든다. 하나마다 따로 만들면 수만 개가 되어 엔진의 그리기 자원 한도를 넘는다.
-static func bundle(parent: Node3D, strands: Array, roughness: float) -> void:
+## 가닥을 2.5m 칸마다 모아 메시 하나가 될 자료로 만든다. 하나마다 따로 만들면 수만 개가 되어 엔진의 그리기 자원 한도를 넘는다.
+static func bundle(strands: Array) -> Array:
 	var cells := {}
 	for strand: Array in strands:
 		var points: PackedVector3Array = strand[0]
@@ -151,8 +151,7 @@ static func bundle(parent: Node3D, strands: Array, roughness: float) -> void:
 		if not cells.has(key):
 			cells[key] = []
 		cells[key].append(strand)
-	for key: Vector3i in cells:
-		_finish(parent, cells[key], roughness)
+	return cells.values().map(_finish)
 
 
 ## 메시 하나가 될 점과 면. SurfaceTool로 만든 것과 모양이 같고 훨씬 빨리 만들어진다.
@@ -192,7 +191,7 @@ static func _sweep(mesh: Strands, points: PackedVector3Array, radius: float, sid
 				mesh.indices.append(corner)
 
 
-static func _finish(parent: Node3D, strands: Array, roughness: float) -> MeshInstance3D:
+static func _finish(strands: Array) -> Array:
 	var mesh := Strands.new()
 	for strand: Array in strands:
 		_sweep(mesh, strand[0], strand[1], strand[2], strand[3])
@@ -202,16 +201,59 @@ static func _finish(parent: Node3D, strands: Array, roughness: float) -> MeshIns
 	arrays[Mesh.ARRAY_NORMAL] = mesh.normals
 	arrays[Mesh.ARRAY_COLOR] = mesh.colors
 	arrays[Mesh.ARRAY_INDEX] = mesh.indices
+	return arrays
+
+
+static func strand_mesh(parent: Node3D, arrays: Array, roughness: float) -> MeshInstance3D:
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
 	material.roughness = roughness
 	var node := MeshInstance3D.new()
 	node.mesh = ArrayMesh.new()
-	if mesh.indices:
+	if arrays[Mesh.ARRAY_INDEX]:
 		node.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	node.material_override = material
 	parent.add_child(node)
 	return node
+
+
+## 가까이 있는 같은 소품을 한 번에 그리게 묶는다. 물건이 늘어도 그리는 횟수가 적게 는다.
+## 한 묶음에 닿는 등이 8개를 넘으면 나머지 등이 꺼져 보이므로(Mobile 렌더러) 그런 곳은 묶지 않는다. lamps는 [자리, 닿는 거리]
+static func gather(parent: Node3D, size: float, lamps: Array[Array]) -> void:
+	var groups := {}
+	for mesh: MeshInstance3D in parent.find_children("*", "MeshInstance3D", true, false):
+		if not mesh.mesh.resource_path.contains(".gltf"):  # 그 자리에서만 쓰는 면과 전선
+			continue
+		var cell := Vector3i((mesh.global_position / size).floor())
+		var key := [mesh.mesh, cell, mesh.material_override, mesh.material_overlay, mesh.layers, mesh.cast_shadow, mesh.visibility_range_end]
+		if key not in groups:
+			groups[key] = []
+		groups[key].append(mesh)
+	for key: Array in groups:
+		var list: Array = groups[key]
+		if list.size() < 2:
+			continue
+		var box: AABB = list[0].global_transform * list[0].get_aabb()
+		for mesh: MeshInstance3D in list:
+			box = box.merge(mesh.global_transform * mesh.get_aabb())
+		if lamps.filter(func(l: Array) -> bool: return l[0].distance_to(l[0].clamp(box.position, box.end)) < l[1]).size() > 8:
+			continue
+		var multi := MultiMesh.new()
+		multi.transform_format = MultiMesh.TRANSFORM_3D
+		multi.mesh = key[0]
+		multi.instance_count = list.size()
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = multi
+		node.material_override = key[2]
+		node.material_overlay = key[3]
+		node.layers = key[4]
+		node.cast_shadow = key[5]
+		if key[6] > 0.0:  # 묶음의 가운데부터 재므로 그만큼 늘린다
+			node.visibility_range_end = key[6] + size
+		for i in list.size():
+			multi.set_instance_transform(i, list[i].global_transform)
+			list[i].free()
+		parent.add_child(node)
 
 
 static func _block(node: Node3D) -> void:
