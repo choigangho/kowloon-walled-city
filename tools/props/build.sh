@@ -14,7 +14,9 @@ python3 tools/props/rooms.py
 python3 tools/props/facade.py
 python3 tools/props/south.py
 python3 tools/props/trees.py
+python3 tools/props/north.py
 python3 tools/props/doors.py
+python3 tools/props/fronts.py
 python3 tools/props/signs_alley.py
 rm -f game/.godot/imported/*.gltf-*  # .bin만 바뀌면 Godot이 알아채지 못해 예전 모양이 남는다
 godot --headless --path game --import >/dev/null 2>&1

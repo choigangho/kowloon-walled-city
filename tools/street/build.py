@@ -5,6 +5,7 @@ plan.py와 tools/alley 다음에 실행한다. 입력: data/street.json(1987년 
 좌표는 (x, y, 해발)을 그대로 쓴다. x는 동쪽, y는 북쪽이다.
 """
 import csv
+import glob
 import json
 import math
 import sys
@@ -13,8 +14,10 @@ import zlib
 import numpy as np
 import shapely
 from shapely import wkt
+from shapely.affinity import rotate
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import substring, unary_union
+from shapely.strtree import STRtree
 
 sys.path[:0] = ["tools/yamen", "tools/around"]
 from land import X0, X1, Y0, Y1, g, given  # noqa: E402
@@ -131,40 +134,34 @@ def panel(kind, face, s0, s1, o0, o1, z0, z1, color=WHITE, hard=False):
 PAINT = [(0.95, 0.93, 0.86), (0.80, 0.86, 0.80), (0.90, 0.82, 0.66), (0.72, 0.80, 0.84), (0.95, 0.95, 0.95), (0.86, 0.72, 0.68)]
 CANVAS = [(0.09, 0.17, 0.11), (0.11, 0.20, 0.13), (0.22, 0.05, 0.04), (0.10, 0.14, 0.22), (0.20, 0.19, 0.16)]
 GATES = {"shutter": (2.32, 2.71), "shutter_brown": (2.36, 2.71), "gate_white": (2.20, 2.37), "gate_slat": (2.02, 2.32), "gate_slat_top": (2.02, 2.32), "gate_timber": (1.96, 2.27), "gate_pleated": (1.84, 2.27), "gate_scissor": (1.72, 2.27), "gate_folded": (1.72, 2.27)}
-SHEETS = ("data/props.csv", "data/props_indoor.csv", "data/props_rooms.csv", "data/props_south.csv")
+SHEETS = ("data/props.csv", "data/props_indoor.csv", "data/props_rooms.csv", "data/props_south.csv", "data/props_fronts.csv")
 SIZE = {r["이름"]: math.hypot(float(r["폭_m"]), float(r["깊이_m"])) / 2 for f in SHEETS for r in csv.DictReader(open(f, encoding="utf-8-sig"))}
 DEEP = {r["이름"]: float(r["깊이_m"]) for f in SHEETS for r in csv.DictReader(open(f, encoding="utf-8-sig"))}
 WIDE = {r["이름"]: float(r["폭_m"]) for f in SHEETS for r in csv.DictReader(open(f, encoding="utf-8-sig"))}
-# 업종마다 (문을 열 확률, 안쪽 벽에 놓을 것, 앞에 내놓을 것). 앞쪽 물건은 가게 깊이에 들어가는 것만 놓는다
+# 업종마다 (문을 열 확률, 차림 [(안쪽 벽에 놓을 것, 앞에 내놓을 것), ...]). 차림은 가까운 같은 업종과 겹치지 않는 것을 고른다
 TRADE = {
-    "飯店": (0.95, ["noodle_counter", "cabinet_glass"], ["roast_window", "roast_window", "chair_folding"]),
-    "冰室": (0.95, ["cabinet_glass", "shop_shelves"], ["drinks_cooler", "counter_glass"]),
-    "茶室": (0.9, ["cabinet_glass", "noodle_counter"], ["roast_window", "counter_glass"]),
-    "超級市場": (0.95, ["shop_shelves", "shop_shelves"], ["candy_tins", "carton_stack", "counter_glass"]),
-    "雜貨": (0.95, ["shop_shelves", "herb_jars"], ["sack_stack", "crates_basins", "basket_pile", "carton_stack"]),
-    "士多": (0.95, ["shop_shelves", "shop_shelves"], ["drinks_cooler", "candy_tins", "counter_glass"]),
-    "藥": (0.55, ["medicine_drawers", "cabinet_glass"], ["counter_glass"]),
-    "牙": (0.42, ["cabinet_glass", "medicine_drawers"], ["denture_case", "counter_glass"]),
+    "飯店": (1.0, [(["noodle_counter", "cabinet_glass"], ["roast_window", "chair_folding"]), (["noodle_counter", "cabinet_glass"], ["cafe_booth"])]),
+    "冰室": (1.0, [(["cafe_bar", "cabinet_glass"], ["cake_case", "chair_folding"]), (["cafe_bar", "cabinet_glass"], ["cafe_booth"])]),
+    "茶室": (1.0, [(["cafe_bar", "cabinet_glass"], ["roast_window", "chair_folding"]), (["cabinet_glass", "noodle_counter"], ["cake_case", "steamer_stack"])]),
+    "超級市場": (1.0, [(["market_rack", "market_rack"], ["carton_stack", "counter_glass"]), (["market_rack", "shop_shelves"], ["candy_tins", "drinks_cooler"])]),
+    "雜貨": (1.0, [(["shop_shelves", "herb_jars"], ["rice_bins", "basket_pile"]), (["herb_jars", "shop_shelves"], ["sack_stack", "crates_basins"]), (["market_rack", "herb_jars"], ["rice_bins", "carton_stack"])]),
+    "士多": (1.0, [(["shop_shelves", "shop_shelves"], ["drinks_cooler", "candy_tins"]), (["market_rack", "shop_shelves"], ["counter_wood", "chair_folding"])]),
+    "藥": (0.55, [(["clinic_hatch"], ["bench_waiting"]), (["medicine_drawers", "cabinet_glass"], ["counter_glass"]), (["clinic_wall"], ["bench_waiting"]), (["clinic_hatch"], ["chair_folding", "chair_folding"]), (["medicine_drawers"], ["doctor_desk"])]),
+    "牙": (0.42, [(["clinic_wall"], ["dentist_front"]), (["cabinet_glass", "medicine_drawers"], ["denture_case", "chair_folding"]), (["clinic_hatch"], ["denture_case", "bench_waiting"])]),
 }
 CLINICS = ("牙科", "鑲牙", "診所", "西醫", "皮膚科", "婦科", "跌打")
 
 
-stores = []
+# 의원이 아닌 가게의 x 자리. 구간은 docs/street_research.md의 번지(한 칸쯤 어긋날 수 있음)를 따르고, 구간 안의 자리는 추정이다
+STORES = [("士多", 14), ("士多", 45), ("雜貨", 26), ("雜貨", 38), ("飯店", 56), ("茶室", 68), ("飯店", 82), ("飯店", 97), ("冰室", 113), ("超級市場", 121), ("冰室", 134), ("雜貨", 150)]
 
 
-def trade_at(x, road_side):
-    """東頭村道의 업종. 구간은 docs/street_research.md의 번지(한 칸쯤 어긋날 수 있음)를 따른다."""
-    if road_side:
-        for x0, x1, odds in ((-20, 22, {"士多": 0.45, "雜貨": 0.2}), (22, 48, {"雜貨": 0.5, "士多": 0.1}), (48, 74, {"飯店": 0.3, "茶室": 0.1}), (74, 104, {"飯店": 0.12, "茶室": 0.06}), (104, 128, {"冰室": 0.22, "超級市場": 0.2}), (128, 400, {"雜貨": 0.08, "冰室": 0.06})):
-            if x0 <= x < x1:
-                roll = rng.random()
-                for k, v in odds.items():
-                    roll -= v
-                    if roll < 0:
-                        if any(q == k and abs(x - x2) < 12 for q, x2 in stores):  # 같은 업종이 나란히 서지 않게
-                            break
-                        stores.append((k, x))
-                        return k
+def trade_at(x, room):
+    """東頭村道의 업종. room은 문을 열 수 있는 큰길 가게인지"""
+    near = min(STORES, key=lambda q: abs(q[1] - x), default=None)
+    if room and near and abs(near[1] - x) < 6:
+        STORES.remove(near)
+        return near[0]
     return CLINICS[int(rng.choice(7, p=[0.32, 0.14, 0.22, 0.14, 0.06, 0.05, 0.07]))]
 boards = []  # 매단 간판의 (안쪽 끝 x, y, 바깥 끝 x, y, 아래 해발, 위 해발). 외벽을 만들 때 비울 자리
 fronts, counts = [], {"닫은 가게": 0, "연 가게": 0, "계단 입구": 0, "매단 간판": 0, "차양": 0}
@@ -192,12 +189,13 @@ def awning(face, s0, s1, out, z):
     counts["차양"] += 1
 
 
-hung = {"h": {}, "v": {}}
+hung = {"h": {}, "v": {}, **{k: {} for k in TRADE}}
 
 
-def fresh(key, trades, at):
-    """그 업종의 간판 그림 가운데 같은 그림이 가장 멀리 있는 것"""
-    pool = [i for i, k in enumerate(RECT["업종" if key == "h" else "세로업종"]) if trades is None or k in trades]
+def fresh(key, trades, at, fits=lambda i: True):
+    """그 업종의 간판 그림이나 가게 차림 가운데 같은 것이 가장 멀리 있는 것"""
+    pool = list(range(len(TRADE[key][1]))) if key in TRADE else [i for i, k in enumerate(RECT["업종" if key == "h" else "세로업종"]) if trades is None or k in trades]
+    pool = [i for i in pool if fits(i)] or pool
     gap = [min((float(np.hypot(at[0] - q[0], at[1] - q[1])) for q in hung[key].get(i, [])), default=999.0) + rng.random() for i in pool]
     i = pool[int(np.argmax(gap))]
     hung[key].setdefault(i, []).append(at[:2])
@@ -209,17 +207,24 @@ def beside(trade):
     return CLINICS if trade in CLINICS else ("士多", "涼茶", "茶室", "五金")
 
 
+# 골목 쪽에서 이미 이 벽에 놓은 창과 짐. 그 자리의 가게는 문을 닫은 것으로 해서 물건이 겹치지 않게 한다
+dressed = STRtree([Point(q["at"][0] + 90, 150 - q["at"][2]) for f in sorted(glob.glob("game/data/alley_*.json")) for q in json.load(open(f)).get("props", [])])
+
+
 def shop(face, s0, s1, deep, busy=1.0):
     """벽 앞에 붙여 낸 단층 가게 한 칸"""
-    trade = trade_at(spot(face, (s0 + s1) / 2, 0)[0], busy == 1.0)
-    chance, inside, ahead = TRADE.get(trade) or TRADE["牙" if trade in ("牙科", "鑲牙") else "藥"]
+    inner = Polygon([spot(face, s, o)[:2] for s, o in ((s0 + 0.2, 0.0), (s1 - 0.2, 0.0), (s1 - 0.2, deep), (s0 + 0.2, deep))])
+    can_open = deep > 0.85 and s1 - s0 > 2.0 and not len(dressed.query(inner, predicate="intersects"))
+    trade = trade_at(spot(face, (s0 + s1) / 2, 0)[0], can_open and busy == 1.0)
+    room = trade if trade in TRADE else "牙" if trade in ("牙科", "鑲牙") else "藥"
+    chance = TRADE[room][0]
     n = np.array([*face[2], 0])
     mid, w = (s0 + s1) / 2, s1 - s0
     base = [g(*spot(face, s, o)[:2]) for s in (s0, s1) for o in (0, deep)]
     z, low = max(base) - 0.02, min(base) - 0.3
     paint = PAINT[int(rng.integers(len(PAINT)))]
     fits = [k for k, (a, _) in GATES.items() if a < w - 0.24]
-    opened = deep > 0.85 and w > 2.0 and rng.random() < chance
+    opened = can_open and rng.random() < chance
     if not fits:  # 좁은 칸은 위층으로 오르는 계단 입구
         panel("render", face, s0, s0 + 0.2, 0.0, deep, low, z + 2.75, paint, True)
         panel("render", face, s1 - 0.2, s1, 0.0, deep, low, z + 2.75, paint, True)
@@ -241,19 +246,22 @@ def shop(face, s0, s1, deep, busy=1.0):
         if opened:
             panel("render", face, s0 + side, s1 - side, 0.012, 0.03, z, z + 2.5, (0.5, 0.52, 0.5), True)
             quad("floor_brick", [tuple(spot(face, s, o, z + 0.015)) for s, o in ((s0 + side, 0), (s1 - side, 0), (s1 - side, deep), (s0 + side, deep))], [(0, 0), (w, 0), (w, deep), (0, deep)], (0.8, 0.75, 0.7), True, (0, 0, 1))
-            free, at = gw - 0.1, s0 + side + 0.05  # 안쪽 벽을 왼쪽부터 채운다
-            for k in range(3):
-                ware = inside[k % 2]
+            sets = TRADE[room][1]
+            roomy = lambda i: all(WIDE[q] < gw - 0.03 for q in sets[i][0][:1]) and WIDE[sets[i][1][0]] < gw - 0.5 and DEEP[sets[i][1][0]] + DEEP[sets[i][0][0]] + 0.06 < deep
+            inside, ahead = sets[fresh(room, None, spot(face, mid, 0), roomy)]
+            free, at, back = gw - 0.02, s0 + side + 0.01, 0.0  # 안쪽 벽을 왼쪽부터 채운다
+            for ware in inside + inside[:1] * (len(inside) > 1):
                 if WIDE[ware] > free or DEEP[ware] > deep - 0.1:
                     continue
-                place(ware, *spot(face, at + WIDE[ware] / 2, 0.05, z + 0.02), face[2])
-                at, free = at + WIDE[ware] + 0.06, free - WIDE[ware] - 0.06
-            at, left = s0 + side + 0.1, gw - 0.75  # 한쪽은 드나들 자리로 남긴다
-            for ware in [ahead[int(q)] for q in rng.permutation(len(ahead))]:
-                if ware not in WIDE or WIDE[ware] > left or DEEP[ware] > deep - 0.35:
+                place(ware, *spot(face, at + WIDE[ware] / 2, 0.035, z + 0.02), face[2])
+                at, free, back = at + WIDE[ware] + 0.05, free - WIDE[ware] - 0.05, max(back, DEEP[ware] + 0.06)
+            at, left = s0 + side + 0.06, gw - 0.5  # 한쪽은 드나들 자리로 남긴다
+            for ware in ahead:
+                if ware not in WIDE or WIDE[ware] > left or DEEP[ware] > deep - back:
                     continue
-                place(ware, *spot(face, at + WIDE[ware] / 2, deep - DEEP[ware] / 2 - 0.05, z + 0.02), face[2])
+                place(ware, *spot(face, at + WIDE[ware] / 2, deep - DEEP[ware] / 2 - 0.02, z + 0.02), face[2])
                 at, left = at + WIDE[ware] + 0.08, left - WIDE[ware] - 0.08
+                counts["앞 물건"] = counts.get("앞 물건", 0) + 1
             if trade in ("士多", "雜貨", "超級市場"):
                 place("store_hang", *spot(face, mid, deep - 0.3, z + 1.42), face[2])
             place("lamp_tube", *spot(face, mid, 0.06, z + 2.36), face[2])
@@ -352,6 +360,68 @@ for face in faces:
         hanging(face, 0.12, 3.4, 6.0, 1.9)
 print(counts, "앞면", len(fronts))
 
+# --- 동쪽 東正道를 보는 1층 가게 ---------------------------------------------------------
+# 진료소와 치과가 낮은 줄에 이어지고, 길가 쇠기둥에 건 간판이 보도 위로 나온다(WM019, WM039). 가게마다의 자리는 추정이다.
+east_walk = substring(south, south.project(Point(232.7, 257.1)), south.project(Point(284, 148)))
+tin = unary_union(sheds)
+
+
+def rig(face, s, out):
+    """턱 쪽에 세운 쇠기둥과 벽 사이에 걸친 쇠틀, 그 끝에 건 간판(WM019)"""
+    d, n = np.array([*face[1], 0]), np.array([*face[2], 0])
+    z = g(*spot(face, s, out)[:2])
+    high, h = rng.uniform(3.9, 4.6), rng.uniform(0.55, 0.75)
+    w = h * 2.66
+    pole(spot(face, s, out, z - 0.2), spot(face, s, out, z + high + h + 0.5), 0.07, (0.30, 0.31, 0.30))
+    for t in (0.1, h + 0.16):
+        for e in (-0.9, 0.0):  # 벽에서 기둥까지, 기둥에서 간판 끝까지
+            pole(spot(face, s + e, 0.05, z + high + t), spot(face, s, out + (w + 0.15 if e == 0 else 0), z + high + t), 0.035)
+    pole(spot(face, s, 0.05, z + high + h + 1.0), spot(face, s, out, z + high + h + 0.1), 0.025)
+    pole(spot(face, s, out, z + high + h + 0.45), spot(face, s, out + w, z + high + h + 0.16), 0.02)
+    o = out + 0.1
+    panel("paint", face, s - 0.04, s + 0.04, o, o + w, z + high + 0.13, z + high + 0.13 + h, (0.42, 0.41, 0.38))
+    i = fresh("h", CLINICS, spot(face, s, out))
+    for e in (-1, 1):
+        picture("h", i, spot(face, s + e * 0.043, o + w / 2, z + high + 0.13 + h / 2), n * e * -1, w - 0.02, h - 0.02, d * e)
+
+
+rows = [(q, 0.0) for q in faces]  # 큰 건물의 벽에는 앞으로 붙이고, 헛간은 앞쪽 1.3m를 가게로 바꾼다
+for hut in sheds:
+    q = list(shapely.geometry.polygon.orient(hut, 1).exterior.coords)
+    for a, b in zip(q, q[1:]):
+        long = math.dist(a, b)
+        if long > 1.6:
+            d = ((b[0] - a[0]) / long, (b[1] - a[1]) / long)
+            n = (d[1], -d[0])
+            rows.append((((a[0] - n[0] * 1.3, a[1] - n[1] * 1.3), d, n, long), 1.3))
+east_shops = rigs = 0
+for face, inside in rows:
+    front = LineString([spot(face, s, inside + 0.02)[:2] for s in (0, face[3])])
+    m = front.interpolate(0.5, normalized=True)
+    p = east_walk.interpolate(east_walk.project(m))
+    v = np.array([p.x - m.x, p.y - m.y])
+    if m.distance(p) > 20 or np.dot(v, face[2]) < 0.7 * np.linalg.norm(v) or not inside and tin.distance(m) < 1.0 or town.intersection(LineString([m, p])).length > 0.05:
+        continue
+    count = max(1, round(face[3] / 3.4))
+    for i in range(count):
+        s0, s1 = face[3] * i / count + 0.02, face[3] * (i + 1) / count - 0.02
+        deep = inside or min(1.2, east_walk.distance(LineString([spot(face, s, 0)[:2] for s in (s0, s1)])) - 1.6)
+        for a, b in ((s0, s1), (s0, (s0 + s1) / 2), ((s0 + s1) / 2, s1)):
+            if deep < 0.18 or b - a < 1.1:
+                continue
+            q = Polygon([spot(face, s, o)[:2] for s, o in ((a, 0.06), (b, 0.06), (b, deep + 0.05), (a, deep + 0.05))])
+            if q.intersects(keep) or q.intersection(town).area > 0.02 or any(q.intersection(f).area > 0.02 for f in fronts):
+                continue
+            shop(face, a, b, deep, 0.9)
+            east_shops += 1
+            out = min(deep + 1.5, east_walk.distance(Point(spot(face, a, 0)[:2])) - 0.35)
+            if b - a > 2 and out > deep + 0.5 and rng.random() < 0.5 and Point(spot(face, a, out)[:2]).distance(keep) > 0.2:
+                rig(face, a, out)
+                rigs += 1
+            if a == s0 and b == s1:
+                break
+print("동쪽 가게", east_shops, "기둥 간판", rigs)
+
 # --- 길가 물건 ------------------------------------------------------------------
 for x, y in filter(lambda p: ours(p), conf["가로등"]):
     line = min((south, north, east), key=lambda q: q.distance(Point(x, y)))
@@ -383,100 +453,13 @@ for x, y in filter(lambda p: ours(p), conf["소화전"]):
     for a in (0.4, 2.0, 4.2):
         pole((x, y, z + 0.48), (x + 0.2 * math.cos(a), y + 0.2 * math.sin(a), z + 0.48), 0.09, c)
 
-TAXI = [(0.35, 0.03, 0.02), (0.55, 0.55, 0.52), (0.10, 0.19, 0.14), (0.35, 0.03, 0.02), (0.08, 0.12, 0.16)]
-
-
-def vehicle(x, y, turned, kind, color):
-    """길가에 세운 짐차와 승합차. 특정 차종이나 상표를 본뜨지 않았다."""
-    a = math.radians(turned)
-    f, s = np.array([math.cos(a), math.sin(a), 0]), np.array([-math.sin(a), math.cos(a), 0])
-    z = g(x, y) - KERB
-    slope = (g(x + f[0], y + f[1]) - g(x - f[0], y - f[1])) / 2
-    f[2] = slope
-    o = np.array([x, y, z])
-    at = lambda l, w, h: o + f * l + s * w + UP * h
-    box3 = lambda k, l0, l1, w0, w1, h0, h1, c, hard=False: slab(k, at(l0, w0, h0), f * (l1 - l0), s * (w1 - w0), UP * (h1 - h0), c, hard)
-    lorry, car = kind in ("lorry", "covered"), kind == "car"
-    long, wide = (5.4, 1.9) if lorry else (4.3, 1.62 if car else 1.66)
-    r = 0.38 if lorry else 0.30
-    for l in (0.85, long - 1.1):
-        for w in (-wide / 2 + 0.12, wide / 2 - 0.12):
-            c = at(l, w, r)
-            q = np.linspace(0, math.tau, 17)
-            for q0, q1 in zip(q, q[1:]):
-                p = lambda t, e, k=1.0: tuple(c + f * math.cos(t) * r * k + UP * math.sin(t) * r * k + s * e)
-                m = math.cos((q0 + q1) / 2) * f + math.sin((q0 + q1) / 2) * UP
-                quad("iron", [p(q0, -0.11), p(q1, -0.11), p(q1, 0.11), p(q0, 0.11)], [(0, 0), (0.1, 0), (0.1, 0.2), (0, 0.2)], (0.02,) * 3, normal=tuple(m))
-                for e in (-0.11, 0.11):
-                    shapes.tri("iron", [tuple(c + s * e), p(q0, e), p(q1, e)], [(0, 0), (0.1, 0), (0, 0.1)], (0.022,) * 3, normal=tuple(s * e))
-                    shapes.tri("iron", [tuple(c + s * e * 1.03), p(q0, e * 1.03, 0.55), p(q1, e * 1.03, 0.55)], [(0, 0), (0.1, 0), (0, 0.1)], (0.3,) * 3, normal=tuple(s * e))
-    half, top = wide / 2, 2.05 if lorry else 1.38 if car else 1.85
-    front, rear = (3.1, 0.75) if car else (long, long - 1.65 if lorry else 0.0)
-    belt = 1.18 if lorry else 0.88 if car else 1.02
-    box3("carpaint", 0.0 if car else rear, long if car else front, -half, half, 0.30 if car else 0.42, belt - (0.12 if car else 0), color, True)
-    if car:  # 보닛과 트렁크는 가운데로 조금 솟는다
-        box3("carpaint", 0.06, long - 0.1, -half + 0.06, half - 0.06, belt - 0.12, belt, color, True)
-    # 유리와 지붕은 앞으로 갈수록 좁아진다
-    low = [at(l, w, belt) for l, w in ((rear, -half), (front, -half), (front, half), (rear, half))]
-    high = [at(l, w, top) for l, w in ((rear + (0.5 if car else 0.05), -half + 0.1), (front - (0.75 if car else 0.38), -half + 0.1), (front - (0.75 if car else 0.38), half - 0.1), (rear + (0.5 if car else 0.05), half - 0.1))]
-    for i in range(4):
-        j = (i + 1) % 4
-        m = np.cross(low[j] - low[i], high[i] - low[i])
-        m = m if np.dot(m, (low[i] + low[j]) / 2 - (low[0] + low[2]) / 2) > 0 else -m
-        quad("carpaint", [tuple(low[i]), tuple(low[j]), tuple(high[j]), tuple(high[i])], [(0, 0), (1, 0), (1, 1), (0, 1)], color, True, tuple(m))
-        m = m / np.linalg.norm(m) * 0.012
-        parts = 1 if i in (1, 3) else (1 if lorry else 2 if car else 3)
-        for e in range(parts):
-            u0, u1 = (e + 0.06 * parts / parts + 0.03) / parts, (e + 0.94) / parts
-            mix = lambda u, v: tuple((low[i] * (1 - u) + low[j] * u) * (1 - v) + (high[i] * (1 - u) + high[j] * u) * v + m)
-            quad("glass", [mix(u0, 0.1), mix(u1, 0.1), mix(u1, 0.86), mix(u0, 0.86)], [(0, 0), (1, 0), (1, 1), (0, 1)], (0.03, 0.04, 0.045), normal=tuple(m))
-    quad("carpaint", [tuple(p) for p in high], [(0, 0), (1, 0), (1, 1), (0, 1)], color, True, (0, 0, 1))
-    front = long
-    box3("iron", front - 0.02, front + 0.10, -half, half, 0.40, 0.58, (0.12,) * 3)
-    for e in (-1, 1):
-        low2 = 0.56 if car else 0.70
-        box3("paint", front, front + 0.03, e * (half - 0.32) - 0.13, e * (half - 0.32) + 0.13, low2, low2 + 0.14, (0.8, 0.8, 0.72))
-        box3("paint", -0.03, 0.0, e * (half - 0.14) - 0.06, e * (half - 0.14) + 0.06, 0.72, 0.92, (0.45, 0.02, 0.01))
-        if not car:
-            pole(at(front - 0.3, e * half, 1.5), at(front - 0.1, e * (half + 0.2), 1.6), 0.02)
-    box3("paint", front + 0.1, front + 0.11, -0.26, 0.26, 0.43, 0.55, (0.75, 0.74, 0.68))
-    front = long
-    if car:
-        box3("iron", -0.06, 0.03, -half, half, 0.34, 0.50, (0.12,) * 3)
-        if color[0] > 0.3 and color[1] < 0.1:  # 택시: 지붕 표시등
-            box3("paint", 1.75, 1.87, -0.2, 0.2, top, top + 0.1, (0.7, 0.7, 0.62))
-    if lorry:  # 나무 짐칸과 덮개
-        box3("iron", 0.0, rear, -0.4, 0.4, 0.5, 0.72, (0.03,) * 3)
-        box3("boards", 0.0, rear - 0.08, -half - 0.05, half + 0.05, 0.86, 0.96, (0.7, 0.65, 0.6), True)
-        for e in (-1, 1):
-            for h in (1.0, 1.24, 1.48):
-                box3("boards", 0.0, rear - 0.08, e * (half + 0.03) - 0.02, e * (half + 0.03) + 0.02, h, h + 0.2, (0.6, 0.75, 0.62), h < 1.1)
-            for l in (0.03, 1.2, 2.4, rear - 0.12):
-                pole(at(l, e * (half + 0.03), 0.9), at(l, e * (half + 0.03), 1.75), 0.05)
-        for h in (1.0, 1.24, 1.48):
-            box3("boards", -0.02, 0.02, -half, half, h, h + 0.2, (0.6, 0.75, 0.62))
-        if kind == "covered":  # 쇠테 위에 씌운 풀빛 천(GW22836)
-            green, arch = (0.085, 0.10, 0.07), [(-half - 0.06, 1.0), (-half - 0.06, 2.1), (-half + 0.18, 2.42), (0.0, 2.52), (half - 0.18, 2.42), (half + 0.06, 2.1), (half + 0.06, 1.0)]
-            for (w0, h0), (w1, h1) in zip(arch, arch[1:]):
-                m = s * (h0 - h1) + UP * (w1 - w0)
-                m = m if np.dot(m, s * (w0 + w1) / 2 + UP * ((h0 + h1) / 2 - 1.4)) > 0 else -m
-                for e, k2 in ((1, 1.0), (-1, 0.4)):
-                    quad("canvas", [tuple(at(l, w, h) + m * 0.01 * e) for l, w, h in ((-0.05, w0, h0), (rear - 0.05, w0, h0), (rear - 0.05, w1, h1), (-0.05, w1, h1))], [(0, 0), (3, 0), (3, 1), (0, 1)], [c * k2 for c in green], normal=tuple(m * e))
-        for l, w, k in ((0.7, -0.4, 1), (0.7, 0.45, 1), (1.7, 0.1, 1), (2.6, -0.35, 1), (2.6, 0.5, 1)):
-            place(["sack_stack", "carton_stack", "basket_pile"][int(rng.integers(3))], *at(l, w, 0.96), (s[0], s[1]))
-    elif not car:
-        box3("carpaint", 0.0, long, -half - 0.005, half + 0.005, 0.95, 1.0, (0.5, 0.5, 0.48))
-
-
-for i, (x, y, turned, kind) in enumerate(conf["세운_차"]):
-    if ours(x, y):
-        vehicle(x, y, turned, kind, TAXI[i % 5])
-
 # 가게 앞 살림과 쓰레기
 gutter = lambda o: (lambda t: (lambda p, q: (p.x + (q.y - p.y) / max(p.distance(q), 0.01) * o, p.y - (q.x - p.x) / max(p.distance(q), 0.01) * o))(main_road.interpolate(t), main_road.interpolate(t + 0.3)))
 goods = ["bin_broom", "rubbish_heap", "carton_stack", "sack_stack", "crates_basins", "bicycle", "plant_pot", "tub_blue", "barrel_red", "basket_pile", "cartons_folded", "bin_steel", "bags_pile"]
 built = unary_union(fronts)
-clear = unary_union([kerb_way.buffer(0.36), keep])
+parked = [rotate(box(x - 2.9, y - 1.2, x + 2.9, y + 1.2), turned, (x, y)) for x, y, turned, _ in conf["차_자리"]]  # tools/vehicles가 차를 세울 자리
+east_way = LineString([kerb_way.interpolate(kerb_way.length), (197.5, 279.3), (204.5, 277.3), (216, 268), (228.5, 258.2), (233.6, 253.0), (236.0, 248.3), (238.6, 240), (242, 229), (249.4, 216.8), (259.6, 195.2), (266.2, 183.2), (269.6, 176.8)])  # 동쪽 길을 걷는 선
+clear = unary_union([kerb_way.buffer(0.36), east_way.buffer(0.4), keep, *parked])
 spots = []
 
 
@@ -735,29 +718,10 @@ for a, c, n in sides(shelf):
     upright("render", a, c, base, base + 4.4, n, CREAM)
 lid(shelf, base + 4.4)
 
-# 뒤의 깎은 비탈: 회색 시멘트를 뿌린 면에 가로 단과 물길(GW17591, GW22837). 자리와 높이는 추정
-crest = [(-70, 214), (0, 232), (50, 246), (84, 262), (104, 288)]
-back = LineString(crest)
-for k in range(4) if ours(50, 250) else ():
-    inner, outer = back.offset_curve(k * 8.5), back.offset_curve(k * 8.5 + 6.6)
-    level = lambda s, up: 22.0 + up * 7.6 * min(1.0, (1 - s) * 3.2)
-    rows = np.linspace(0, 1, 45)
-    for s, e in zip(rows, rows[1:]):
-        lo = [inner.interpolate(v, normalized=True).coords[0] for v in (s, e)]
-        hi = [outer.interpolate(v, normalized=True).coords[0] for v in (s, e)]
-        ledge = [back.offset_curve((k + 1) * 8.5).interpolate(v, normalized=True).coords[0] for v in (s, e)]
-        for (p, h0, q, h1, tone) in ((lo, k, hi, k + 1, 0.82), (hi, k + 1, ledge, k + 1, 1.0)):
-            pts = [(*p[0], level(s, h0)), (*p[1], level(e, h0)), (*q[1], level(e, h1)), (*q[0], level(s, h1))]
-            L = back.length
-            m = np.cross(np.array(pts[1]) - pts[0], np.array(pts[3]) - pts[0])
-            m = m if m[2] > 0 else -m
-            quad("render", pts, [(s * L, h0 * 9), (e * L, h0 * 9), (e * L, h0 * 9 + 9), (s * L, h0 * 9 + 9)], tuple(c * tone for c in (0.72, 0.70, 0.64)), normal=tuple(m / max(np.linalg.norm(m), 1e-6)))
-
 # --- 걷는 길 --------------------------------------------------------------------
 line3 = lambda q, low=0.0: [[round(x, 3), round(y, 3), round(g(x, y) - low, 3)] for x, y in q.segmentize(1.0).coords]
 walk = [line3(kerb_way.simplify(0.02))]
-start = kerb_way.interpolate(kerb_way.length)
-walk.append(line3(LineString([start, (197.5, 279.3), (204.5, 277.3), (216, 268), (228.5, 258.2), (233.6, 253.0), (236.0, 248.3), (238.6, 240), (242, 229), (249.4, 216.8), (259.6, 195.2), (266.2, 183.2), (269.6, 176.8)])))
+walk.append(line3(east_way))
 walk.append(line3(garden_path))
 step = [tuple(np.array([235.05, 235.15]) - axis * k) for k in (4.2, 2.3)]
 walk.append(line3(LineString([(238.6, 240), (239.2, 232.0), step[0], step[1]])))

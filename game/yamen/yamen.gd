@@ -5,8 +5,8 @@ extends Node3D
 const FLOATS := 11
 const KINDS := {
 	"brick": 0, "render": 1, "cement_sheet": 2, "paving": 3, "granite": 4, "tile": 5, "tile_row": 6,
-	"floor_brick": 7, "boards": 8, "soil": 9, "wood": 10, "iron": 10, "bark": 10,
-	"asphalt": 11, "grass": 12, "tilewall": 13, "estate": 14, "footway": 15,
+	"floor_brick": 7, "boards": 8, "soil": 9, "wood": 10, "iron": 10, "line": 10, "bark": 10,
+	"asphalt": 11, "grass": 12, "tilewall": 13, "estate": 14, "footway": 15, "painted": 16, "clay": 17, "hoarding": 18,
 }
 
 var data: Dictionary
@@ -81,9 +81,9 @@ func _material(key: String) -> Material:
 		var wire := ShaderMaterial.new()
 		wire.shader = load("res://street/mesh.gdshader")
 		return wire
-	if key == "sign":
+	if key.begins_with("sign"):  # sign은 성채 둘레, sign_south는 남쪽 상가 거리
 		var board := StandardMaterial3D.new()
-		board.albedo_texture = load("res://street/signs.jpg")
+		board.albedo_texture = load("res://street/%s.jpg" % key.replace("sign", "signs"))
 		board.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		board.roughness = 0.6
 		return board
