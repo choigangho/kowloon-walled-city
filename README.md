@@ -42,6 +42,7 @@ Godot 4.8에서 `game/project.godot`을 열고 F5를 누릅니다. WASD로 걷�
 
 - 모형 다시 만들기: `python3 tools/graybox/plan.py` (NumPy, Shapely 2.1 이상)
 - 성채 바깥: `tools/street/build.py`. 東頭村道와 동쪽 길, 보도, 1층 치과와 가게 61칸, 매단 간판 189개, 쉼터, 작은 사당, 임시 건물, 운동장. 자리는 `data/street.json`에 있고, 간판 그림은 `python3 tools/street/signs.py`가 그립니다. 가게 이름은 모두 지어낸 것입니다. 바깥에서 찍는 시점은 `zo01`~`zo12`입니다.
+- 차: `python3 tools/vehicles/models.py`가 1980년대 홍콩 차 12종을 만들고, `python3 tools/vehicles/build.py`가 성채 앞길에 세웁니다. 지금은 모두 서 있습니다. 자리를 더하는 법과 근거는 [docs/vehicles.md](docs/vehicles.md)에 있습니다.
 - 보행 검사: `tools/graybox/walk.sh`. 계단실 130곳, 위층 연결 16곳, 성채 전체를 잇는 골목 길 23개, 실제 모습으로 만든 골목 193구간, 옥상 길 128개, 집과 공장 983곳, 관아 안팎의 길 4개, 天后廟 길 1개를 실제 충돌로 왕복합니다.
 
 ## 자료
@@ -67,6 +68,7 @@ Godot 4.8에서 `game/project.godot`을 열고 F5를 누릅니다. WASD로 걷�
 - `data/yamen.json`: 옛 관아와 학교의 자리, 바닥과 지붕 높이, 근거
 - `data/temple.json`: 天后廟의 자리, 바닥과 지붕 높이, 근거
 - `data/around/east.json`: 성채 동쪽 동네의 길, 아파트, 공사 터, 운동장 자리와 `차로`, `차_자리`. 만드는 스크립트는 `tools/around/east.py`
+- `data/vehicles.csv`: 차 12종의 크기와 근거
 - `data/props_trees.csv`: 주변 동네에 되풀이해 놓는 나무 3종과 산울타리의 크기(모양은 추정)
 - `data/props_south.csv`: 남쪽 구역의 가게와 공장에만 놓는 소품 9종(이발소 앞면, 공동 수도, 나무 자 작업대 등)의 크기와 근거
 - `data/shrine.json`: 社公街의 작은 사당과 大井街 우물 두 곳, 머리 위 수도관과 호스의 자리, 근거

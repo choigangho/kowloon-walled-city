@@ -13,4 +13,5 @@ for s in interior/build roof/build yamen/build yamen/temple yamen/shrine yamen/s
 for s in tools/around/*.py; do  # 주변 동네. land.py는 함께 쓰는 땅 높이라 따로 굽지 않는다
   if [ -e "$s" ] && [ "$s" != tools/around/land.py ]; then step python3 "$s"; fi
 done
+step python3 tools/vehicles/build.py  # 길바닥을 다 구운 뒤에 차를 놓는다
 godot --headless --path game --import
