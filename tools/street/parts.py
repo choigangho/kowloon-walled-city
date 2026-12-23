@@ -173,25 +173,33 @@ def upright(kind, a, c, z0, z1, n, color, top=None):
     quad(kind, [(*a, z0), (*c, z0), (*c, z1), (*a, z1)], [(0, z0 - top), (w, z0 - top), (w, z1 - top), (0, z1 - top)], color, normal=(*n, 0))
 
 
-def gallery(a, c, base, top, floors):
-    """긴 난간 복도가 층마다 이어지고 창 없는 세로 벽이 나누는 앞면(GW17591, 1989년 항공사진). a, c는 바깥에서 보아 왼쪽과 오른쪽"""
+def gallery_bays(long):
+    """난간 복도를 나누는 세로 벽의 칸 수. 벽 두께는 0.7m"""
+    return max(1, round(long / 6.4))
+
+
+def gallery(a, c, base, top, floors, shops=False):
+    """긴 난간 복도가 층마다 이어지고 창 없는 세로 벽이 나누는 앞면(GW17591, 1989년 항공사진). a, c는 바깥에서 보아 왼쪽과 오른쪽
+
+    shops면 1층의 바닥판과 난간을 비워 땅에서 바로 가게로 들어가게 한다."""
     a, c = np.array(a, float), np.array(c, float)
     long = np.linalg.norm(c - a)
     d = (c - a) / long
     n = np.array([d[1], -d[0]])
     deep = 1.45
     upright("estate", a - n * deep, c - n * deep, base, top, n, CREAM)
-    for i in range(floors + 1):
+    low = floors - 1 if shops else floors  # 난간이 있는 가장 낮은 층
+    for i in range(low + 1):
         z = top - i * STOREY
         slab("render", (*(a - n * deep), z - 0.16), (*(d * long), 0), (*(n * deep), 0), UP * 0.16, FIN)
         if i:  # 난간벽과 그 위의 쇠막대
             slab("render", (*(a - n * 0.1), z), (*(d * long), 0), (*(n * 0.1), 0), UP * 0.86, FIN)
             pole((*(a - n * 0.05), z + 1.02), (*(c - n * 0.05), z + 1.02), 0.04, (0.2, 0.2, 0.2))
-    bays = max(1, round(long / 6.4))
+    bays = gallery_bays(long)
     for k in range(bays + 1):
         p = a + d * min(max(long * k / bays - 0.35, 0), long - 0.7)
         slab("render", (*(p - n * deep), base), (*(d * 0.7), 0), (*(n * (deep + 0.12)), 0), UP * (top + 0.9 - base), FIN)
-    for i in range(1, floors + 1):  # 난간에 걸친 빨래
+    for i in range(1, low + 1):  # 난간에 걸친 빨래
         for k in range(int(long / 1.1)):
             if rng.random() < 0.16:
                 p, w, h = a + d * (0.8 + k * 1.1) + n * 0.04, rng.uniform(0.45, 0.85), rng.uniform(0.5, 0.95)

@@ -29,7 +29,7 @@ void fragment() {
 	vec3 blot = texture(grime, UV * 0.17).rgb;
 	vec3 speck = texture(grime, UV * 0.9).rgb;
 	float base = texture(plaster, UV * 0.5).g / 0.42;
-	float id = COLOR.r * 997.0;
+	float id = round(COLOR.r * 255.0) / 255.0 * 997.0; // 보간된 값이 화소마다 조금씩 달라 두 색이 섞이지 않게 저장된 값으로 되돌린다
 	float rough = 0.95;
 	vec3 color;
 	if (abs(face.y) > 0.7) {

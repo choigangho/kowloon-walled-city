@@ -234,7 +234,85 @@ def _(m):
     m.press()
 
 
-@prop("rack_cloth", True, "사진", "바퀴 달린 쇠 옷걸이 틀. 앞은 검은 천으로 가리고 뒤에 옷이 걸림. fl_2680fdaa 가운데")
+def wear(m, kind, x, y, z, rgb, turn=0, s=1.0, pattern=None, trim=None):
+    """옷걸이에 걸어 앞을 보이게 한 옷. kind는 shirt, tee, dress, trousers. pattern은 stripe, check, band"""
+    k, trim = m.rng.uniform(0, 6), trim or tuple(0.55 * c for c in rgb)
+    long = {"shirt": 0.68, "tee": 0.58, "dress": 0.96, "trousers": 0.84}[kind]
+
+    def tone(u, v):
+        t = 0.80 + 0.16 * np.cos(u * 6 + k) * (0.3 + 0.7 * v) + 0.05 * np.sin(u * 15 + 2 * k) * v
+        stripe = lambda q, n: np.where(np.floor(q * n) % 2 == 0, 1.0, 0.55)
+        return t * {"stripe": lambda: stripe(u + 1, 7), "band": lambda: stripe(v, 9), "check": lambda: 0.5 * (stripe(u + 1, 5) + stripe(v, 9))}.get(pattern, lambda: 1.0)()
+
+    def panel(half, y0, y1, thick, cx=0.0, tilt=0.0, cols=29 if pattern in ("stripe", "check") else 13, rows=19 if pattern in ("band", "check") else 8):
+        """앞뒤가 부푼 천. half와 y0은 u나 v의 함수"""
+        v = np.linspace(0, 1, rows)
+        for side in (1, -1):  # 앞판은 거꾸로 이어 바깥을 보게 한다
+            u, v2 = np.meshgrid(np.linspace(side, -side, cols), v)
+            w, top = half(v2), y0(u)
+            fold = 0.013 * np.sin(u * 6 + k) * v2 + 0.005 * np.sin(u * 15 + 2 * k) * v2
+            m.grid("cloth", np.dstack([cx + tilt * v2 + u * w, top * (1 - v2) + y1 * v2, side * thick * np.sqrt(np.clip(1 - u ** 4, 0, 1)) + fold]), double=False, shade=tone(u, v2))
+
+    with m.at((x, y, z), (0, turn, m.rng.uniform(-2, 2)), s):
+        m.tube("chrome", [(-0.17, -0.075, 0), (0, -0.01, 0), (0.17, -0.075, 0)], 0.003, 5)
+        m.tube("chrome", fillet([(0, -0.01, 0), (0, 0.03, 0), (0.022, 0.045, 0), (0.026, 0.02, 0)], 0.01), 0.002, 4)
+        m.color(*rgb)
+        if kind == "trousers":
+            for side in (-1, 1):
+                panel(lambda v: 0.098 - 0.022 * v, lambda u: -0.10 + 0 * u, -long, 0.02, side * 0.092, side * 0.018)
+            m.color(*trim)
+            m.box("cloth", (0.37, 0.035, 0.046), (0, -0.095, 0), 0.006)
+            m.color()
+            return
+        neck = lambda u: -0.02 - 0.085 * np.abs(u) ** 1.25 - 0.05 * np.clip(1 - (u / 0.34) ** 2, 0, 1)
+        panel((lambda v: 0.20 - 0.045 * np.exp(-((v - 0.36) / 0.13) ** 2) + 0.12 * np.clip(v - 0.36, 0, 1)) if kind == "dress" else (lambda v: 0.205 + 0.02 * v), neck, -long, 0.032)
+        reach = 0.44 if kind == "shirt" else 0.2
+        for side in (-1, 1):  # 소매는 어깨에서 비스듬히 처진다
+            u, v = np.meshgrid(np.linspace(0, TAU, 9), np.linspace(0, 1, 5))
+            r = 0.072 - 0.024 * v if kind == "shirt" else 0.076 + 0.004 * v
+            cx, cy = 0.185 + (0.10 if kind == "shirt" else 0.12) * v ** 0.7, -0.135 - reach * v
+            m.grid("cloth", np.dstack([side * (cx + np.cos(u) * r * 0.9), cy + np.cos(u) * r * 0.55 * (1 - v), np.sin(u) * 0.026 + 0.006 * np.sin(v * 9 + k)]), shade=0.78 + 0.16 * np.sin(u + v * 3 + k))
+        m.color(*trim)
+        rim = [V(0.076 * np.cos(q), -0.034 - 0.045 * max(0.0, np.sin(q)) if np.sin(q) > 0 else -0.026, 0.036 * np.sin(q)) for q in np.linspace(0, TAU, 11)]
+        m.tube("cloth", rim, 0.009, 4, False)
+        if kind == "shirt":  # 깃, 앞단, 단추, 주머니
+            for side in (-1, 1):
+                m.add("cloth", [(side * 0.004, -0.09, 0.043), (side * 0.075, -0.03, 0.030), (side * 0.098, -0.075, 0.040), (side * 0.045, -0.125, 0.045)], [(0, 0, 1)] * 4, np.zeros((4, 2)), [(0, 1, 2), (0, 2, 3)] if side < 0 else [(0, 2, 1), (0, 3, 2)])
+            m.box("cloth", (0.028, long - 0.12, 0.004), (0, -0.09 - (long - 0.12) / 2, 0.047), 0.001)
+            m.color(*(min(1, 0.85 * c + 0.1) for c in rgb))
+            m.box("cloth", (0.075, 0.085, 0.004), (0.10, -0.26, 0.044), 0.001)
+            m.color(0.80, 0.78, 0.70)
+            for i in range(6):
+                m.box("plain", (0.009, 0.009, 0.004), (0, -0.13 - i * 0.09, 0.051), 0.001)
+        if kind == "dress":
+            m.box("cloth", (0.325, 0.024, 0.078), (0, -0.40, 0), 0.006)
+        m.color()
+
+
+def curtain(m, w, top, high, bands, z=0.0, folds=5, deep=0.035):
+    """막대에 고리로 건 천. 고리 사이가 처지고 아래로 갈수록 주름이 벌어진다. bands는 (너비, 색)을 되풀이한다"""
+    turns, span, x = m.rng.uniform(0, 6), sum(q for q, _ in bands), 0.0
+    edges = [0.0]
+    colors = []
+    while x < 1 - 1e-6:
+        for q, rgb in bands:
+            if x < 1 - 1e-6:
+                x = min(1.0, x + q / span / max(1, round(w / span)))
+                edges.append(x)
+                colors.append(rgb)
+    for a, b, rgb in zip(edges, edges[1:], colors):
+        u, v = np.meshgrid(np.linspace(a, b, max(3, int((b - a) * 70) + 1)), np.linspace(0, 1, 16))
+        q = u * TAU * folds
+        relief = np.sin(q + 0.5 * np.sin(q * 0.4 + turns) + 0.5 * v) + 0.3 * np.sin(q * 2.2 + turns + v * 2)
+        m.color(*rgb)
+        m.grid("cloth", np.dstack([(u - 0.5) * w * (1 - 0.05 * v), top - 0.02 * np.sin(q / 2) ** 2 * (1 - v) - (high + 0.018 * np.sin(q * 0.7 + turns)) * v, z + deep * relief * (0.35 + 0.65 * v)]), shade=0.76 + 0.18 * relief / 1.3)
+    m.color()
+
+
+COATS = [(0.62, 0.17, 0.15), (0.74, 0.72, 0.64), (0.20, 0.33, 0.52), (0.68, 0.53, 0.24), (0.28, 0.44, 0.34), (0.70, 0.44, 0.48), (0.16, 0.19, 0.28), (0.52, 0.34, 0.22)]
+
+
+@prop("rack_cloth", True, "사진", "바퀴 달린 쇠 옷걸이 틀. 앞은 주름진 검은 천으로 가리고 오른쪽 끝에 옷이 드러남. fl_2680fdaa 가운데")
 def _(m):
     for x in (-0.62, 0.62):
         m.tube("steel", [(x, 0.09, 0), (x, 1.52, 0)], 0.014, 8)
@@ -243,10 +321,70 @@ def _(m):
             wheel(m, x, 0.045, z, 0.045, 0.025)
     m.tube("steel", [(-0.7, 1.52, 0), (0.7, 1.52, 0)], 0.015, 8)
     m.tube("steel", [(-0.62, 0.14, 0), (0.62, 0.14, 0)], 0.012, 8)
-    cloth(m, 0, 1.5, 0.09, 1.2, 1.28, (0.09, 0.10, 0.14), wave=0.012)
-    tones = [(0.55, 0.16, 0.14), (0.70, 0.68, 0.60), (0.22, 0.34, 0.50), (0.62, 0.50, 0.24), (0.30, 0.42, 0.32), (0.66, 0.42, 0.44)]
-    for k in range(15):
-        shirt(m, -0.56 + k * 0.08, 1.46, -0.05, tones[k % 6], 78 + m.rng.uniform(-10, 10), 0.95)
+    with m.at((-0.2, 0, 0)):
+        curtain(m, 0.86, 1.545, 1.27, [(1, (0.10, 0.11, 0.15))], 0.25, 4, 0.03)
+    with m.at((-0.2, 0, 0)):  # 천이 막대 위로 넘어간 윗단
+        m.color(0.09, 0.10, 0.14)
+        u, v = np.meshgrid(np.linspace(-0.43, 0.43, 9), np.linspace(0, 1, 6))
+        m.grid("cloth", np.dstack([u, 1.545 + 0.02 * np.sin(v * np.pi), -0.03 + 0.28 * v]), shade=0.8 + 0 * u)
+        m.color()
+    kinds = ["shirt", "dress", "tee"]
+    for k in range(12):
+        x = -0.55 + k * 0.1
+        wear(m, kinds[k % 3], x, 1.49, 0, COATS[k * 3 % 8], 82 + m.rng.uniform(-9, 9), 0.92 if k > 6 else 0.66,  # 천 뒤의 옷은 소매가 천을 뚫지 않게 작게
+             [None, "check", "band", "stripe"][k % 4])
+
+
+def stall_frame(m, rails):
+    """시장 자리 사이에 세운 쇠막대 틀. 너비 0.9m"""
+    for x in (-0.44, 0.44):
+        m.tube("steel", [(x, 0, 0), (x, 2.02, 0)], 0.013, 8)
+        cbox(m, (0.34, 0.34, 0.32), (0.05, 0.02, 0.34), (x, 0.01, 0))
+    for y in rails:
+        m.tube("steel", [(-0.46, y, 0), (0.46, y, 0)], 0.011, 8)
+
+
+@prop("stall_clothes", False, "추정", "시장 자리 사이의 옷 진열 틀. 앞뒤로 셔츠, 원피스, 바지가 두 단으로 걸림")
+def _(m):
+    stall_frame(m, (1.96, 1.16))
+    top = [("shirt", 0, "check"), ("dress", 5, "band"), ("shirt", 1, None), ("tee", 3, "band"), ("shirt", 2, "stripe"), ("dress", 4, None)]
+    low = [("trousers", 6, None), ("trousers", 7, "stripe")]
+    for side in (0, 1):
+        z, turn = (0.045, 0) if side == 0 else (-0.045, 180)
+        for i, (kind, c, pat) in enumerate(top[side * 3:side * 3 + 3]):
+            wear(m, kind, (i - 1) * 0.29, 1.91, z * (1 + 0.8 * (i % 2)), COATS[c], turn + m.rng.uniform(-9, 9), 0.92, pat)
+        for i, x in enumerate((-0.25, 0.22)):
+            kind, c, pat = low[(i + side) % 2]
+            wear(m, kind, x, 1.11, z, COATS[c], turn + m.rng.uniform(-8, 8), 0.98, pat)
+
+
+@prop("stall_clothes_small", False, "추정", "시장 자리 사이의 옷 진열 틀. 아이 옷과 티셔츠가 세 단으로 걸림")
+def _(m):
+    stall_frame(m, (1.96, 1.38, 0.80))
+    kinds, pats = ["tee", "shirt", "tee", "dress"], ["band", None, "stripe", "check", None]
+    n = 0
+    for side in (0, 1):
+        z, turn = (0.04, 0) if side == 0 else (-0.04, 180)
+        for r, y in enumerate((1.91, 1.33, 0.75)):
+            for i in range(3):
+                kind = kinds[(n + r) % 4]
+                wear(m, kind, (i - 1) * 0.28, y, z * (1 + 0.7 * (i % 2)), COATS[n * 3 % 8], turn + m.rng.uniform(-12, 12), 0.55 if kind == "dress" else 0.72, pats[n % 5], trim=(0.72, 0.70, 0.62) if n % 3 == 0 else None)
+                n += 1
+
+
+@prop("stall_curtain", False, "사진", "시장 자리 사이에 친 빨강·하양·파랑 줄무늬 천. 천의 무늬는 fl_2680fdaa 가운데 위, 시장에 친 것은 추정")
+def _(m):
+    stall_frame(m, (1.98,))
+    red, white, blue = (0.60, 0.16, 0.14), (0.74, 0.73, 0.68), (0.17, 0.30, 0.52)
+    curtain(m, 0.84, 1.98, 1.66, [(0.05, blue), (0.03, white), (0.05, red), (0.03, white), (0.02, blue), (0.03, white)], folds=5)
+
+
+@prop("stall_curtain_canvas", False, "추정", "시장 자리 사이에 친 빛바랜 풀빛 천막 천. 아래에 덧댄 조각과 해진 단")
+def _(m):
+    stall_frame(m, (1.98,))
+    curtain(m, 0.84, 1.98, 1.58, [(1, (0.26, 0.36, 0.29))], folds=4, deep=0.03)
+    with m.at((0.14, 0, 0)):
+        curtain(m, 0.26, 0.98, 0.3, [(1, (0.42, 0.42, 0.34))], 0.028, 1, 0.012)
 
 
 @prop("buckets_sacks", True, "사진", "턱 옆의 흰 통과 구겨진 누런 종이 자루 둘, 엎질러진 종이. GW22835 가운데")
