@@ -47,6 +47,8 @@ GAPS = dropped()
 # 관아 건물 벽 밑까지 골목 바닥을 깔아 틈을 없앤다. 앞마당 쪽(v 17.4 아래)은 마당 바닥과 겹치지 않게 그대로 둔다
 YARD_FLOOR = unary_union([YARD.buffer(-0.5, join_style="mitre"), YARD.intersection(Polygon([(OX + EX * u - EY * v, OY + EY * u + EX * v) for u, v in ((-30, -20), (30, -20), (30, 17.4), (-30, 17.4))]))])
 YARD_FLOOR = unary_union([YARD_FLOOR, YARD.intersection(box(150, 205, 180, 235)).buffer(-0.12)])  # 天后廟 앞마당은 바닥이 따로 있다
+# 관아 북쪽 긴 채도 바닥이 따로 있다. 땅이 방 바닥보다 높아 골목 바닥을 깔면 방 안의 물건을 덮는다
+YARD_FLOOR = unary_union([YARD_FLOOR, Polygon([(OX + EX * u - EY * v, OY + EY * u + EX * v) for u, v in ((-23.5, 43.7), (13.15, 43.7), (13.15, 50.75), (-23.5, 50.75))])])
 QUIET = unary_union([Polygon(p) for p in json.load(open("data/shrine.json"))["비울_곳"]])  # 작은 사당과 우물 앞. tools/yamen/shrine.py가 만든다
 region = Polygon(conf["region"])
 RX, RY, RX1, RY1 = region.bounds

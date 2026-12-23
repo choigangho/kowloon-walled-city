@@ -26,6 +26,8 @@
 
 ![관아 둘레의 골목](docs/alleys_east.jpg)
 
+![관아 둘레의 다시 놓은 물건과 청소년 센터](docs/yamen_lanes.jpg)
+
 ![동쪽 건물의 복도와 집](docs/inside_east.jpg)
 
 ![光明街와 그 둘레](docs/kwong_ming.jpg)
