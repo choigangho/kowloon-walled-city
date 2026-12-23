@@ -11,6 +11,7 @@ const AHEAD := 44.0  # 보이기 전에 미리 만드는 거리. 물건의 크�
 const BEHIND := 52.0  # 이보다 멀어지면 치운다
 const SLICE := 3000  # 걷는 동안 한 프레임에 세우고 치우는 데 쓰는 시간(마이크로초)
 const SWEEP := 1500  # 세울 것이 밀려도 치우는 데는 이만큼 쓴다. 치우지 못하면 메모리가 계속 는다
+static var WORKERS := maxi(1, OS.get_processor_count() / 2)  # 한꺼번에 계산하는 덩어리 수. 스레드를 다 쓰면 엔진이 화면을 그리려고 기다린다
 const HURRY := 8000  # 곧 보일 것이 밀려 있을 때. 한꺼번에 세워 멈칫하는 것보다 낫다
 
 var data: Dictionary
@@ -22,6 +23,7 @@ var materials := {}  # 집마다, 계단실은 건물마다 하나씩
 var scenes := {}  # 치운 물건을 다시 놓을 때 파일을 또 읽지 않게 들고 있는다
 var blocks := {}  # 자리마다 {bounds, jobs, node, task, made, next}. jobs는 [미리 계산, 세우기]. 다른 스레드가 made에 점과 면을 계산해 두고, 본 스레드가 next부터 조금씩 세운다
 var queue: Array[Vector3i] = []
+var running: Array[Dictionary] = []  # 계산 중인 덩어리
 var trash: Array[Node] = []  # 치우는 중인 덩어리
 var checked := Vector3.INF
 var close: Array[Dictionary] = []  # listed 둘레의 방. 매 프레임 수천 곳을 훑지 않게 추려 둔다
@@ -92,7 +94,8 @@ func _process(_delta: float) -> void:
 				_clear(block)
 			elif away < AHEAD or block.node:
 				if block.node == null:
-					_start(block)
+					block.node = Node3D.new()
+					add_child(block.node)
 				if block.next < block.jobs.size():
 					if away < sure:
 						near.append(key)
@@ -102,11 +105,18 @@ func _process(_delta: float) -> void:
 			for node in trash:
 				node.free()
 			trash.clear()
+			for key in near:
+				_start(blocks[key])
 		for key in near:
 			_stand(blocks[key], INF)
 		queue.sort_custom(func(a: Vector3i, b: Vector3i) -> bool: return _away(blocks[a].bounds, at) > _away(blocks[b].bounds, at))  # 가까운 것이 끝에
 	var hurry := queue and _away(blocks[queue[-1]].bounds, at) < AHEAD - 4.0
 	var until: float = Time.get_ticks_usec() + (HURRY if hurry else SLICE)
+	running = running.filter(func(block: Dictionary) -> bool: return block.task >= 0 and not WorkerThreadPool.is_task_completed(block.task))
+	for i in range(queue.size() - 1, -1, -1):
+		if running.size() >= WORKERS:
+			break
+		_start(blocks[queue[i]])
 	for i in range(queue.size() - 1, -1, -1):
 		if Time.get_ticks_usec() > until:
 			break
@@ -150,9 +160,9 @@ func _group(wires: Dictionary, box: AABB, wire: Array) -> void:
 
 
 func _start(block: Dictionary) -> void:
-	block.node = Node3D.new()
-	add_child(block.node)
-	block.task = WorkerThreadPool.add_task(_make.bind(block), true)  # 낮은 순위는 스레드 하나만 써서 걸음을 못 따라간다
+	if block.task < 0 and block.made.is_empty():
+		block.task = WorkerThreadPool.add_task(_make.bind(block), true)  # 낮은 순위는 스레드 하나만 써서 걸음을 못 따라간다
+		running.append(block)
 
 
 ## 다른 스레드에서 돈다. 배열만 계산하고 노드와 메시는 만지지 않는다.
@@ -162,6 +172,10 @@ func _make(block: Dictionary) -> void:
 
 ## 계산이 끝난 물건을 until까지 세운다. 다 세우면 true.
 func _stand(block: Dictionary, until: float) -> bool:
+	if block.task < 0 and block.made.is_empty():
+		if until < INF:
+			return false
+		_make(block)
 	if block.task >= 0:
 		if until < INF and not WorkerThreadPool.is_task_completed(block.task):
 			return false
