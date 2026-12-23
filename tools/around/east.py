@@ -18,7 +18,7 @@ from shapely.ops import unary_union
 sys.path[:0] = ["tools/yamen", "tools/around", "tools/street"]
 import shapes  # noqa: E402
 from land import g  # noqa: E402
-from parts import CREAM, KERB, LINE, RECT, STEEL, STOREY, UP, WASH, arc, drum, fence, gallery, kerb, lamp_post, lid, picture, pole, ribbon, sides, slab, stripes, tower, upright  # noqa: E402
+from parts import CREAM, KERB, LINE, RECT, STEEL, STOREY, UP, WASH, arc, drum, fence, gallery, gallery_bays, kerb, lamp_post, lid, picture, pole, ribbon, sides, slab, stripes, tower, upright  # noqa: E402
 from shapes import IRON, WHITE, lawn, litter, place, props, quad, rng, save, setup, solid, world  # noqa: E402
 
 FILE = "data/around/east.json"
@@ -278,6 +278,11 @@ def footing(shape):
     return min(h(*p) for p in shape.exterior.coords), max(h(*p) for p in shape.exterior.coords)
 
 
+def has_shops(name, w, n):
+    """옛 동의 남쪽 긴 면에는 1층 가게가 있다(추정)"""
+    return name in ("19座", "17座") and w >= 40 and n[1] <= 0
+
+
 for name, spec in conf["건물"].items():
     shape = shapely.geometry.polygon.orient(built[name], 1)
     lo, hi = footing(shape)
@@ -299,7 +304,7 @@ for name, spec in conf["건물"].items():
                 balconies(a, c, base, top, spec["층수"], 3.6 if name in ("康東樓", "학교") else 3.2, wall=cream)
                 upright("painted", a, c, top, top + 1.0, n, cream)
             elif abs(n[0]) < 0.5:
-                gallery(a, c, base, top, spec["층수"])
+                gallery(a, c, base, top, spec["층수"], has_shops(name, w, n))
                 upright("painted", a, c, top, top + 0.9, n, PLAIN)
             else:  # 옛 동의 옆벽: 양쪽 채의 흰 벽과 가운데 이음 부분
                 a2, d = np.array(a), (np.array(c) - a) / w
@@ -375,21 +380,37 @@ for name, spec in conf["낮은_건물"].items():
     lid(shape.buffer(0.2, join_style="mitre"), top + 0.12)
 
 # 옛 동 1층의 가게. 옛 東頭邨에는 가게가 586곳 있었다(위키백과). 줄의 자리와 업종은 추정
-shops = 0
+# 문은 복도 안쪽 벽에, 간판은 기둥 사이 2층 난간벽에 붙인다. 기둥 앞에서 비껴 보아도 가리지 않게 한다
+shops, DEEP_SHOP, PIER = 0, 1.45, 0.7
+SHOP_WALL = [(0.86, 0.84, 0.76), (0.72, 0.80, 0.74), (0.84, 0.76, 0.62), (0.74, 0.79, 0.83)]
+CLINICS = ("牙科", "鑲牙", "診所", "西醫", "皮膚科", "婦科", "跌打")
+boards = [i for i, k in enumerate(RECT["업종"]) if k not in CLINICS]  # 아파트 가게는 먹을거리와 잡화가 많고 의원은 드물다(추정)
+boards += [int(i) for i in rng.permutation([i for i, k in enumerate(RECT["업종"]) if k in CLINICS])[:len(boards) // 3]]
+pile = []  # 다 쓸 때까지 같은 간판을 다시 걸지 않는다
 for name in ("19座", "17座"):
-    shape = Polygon(built[name].exterior)
-    for a, c, n in sides(shapely.geometry.polygon.orient(shape, 1)):
+    shape = shapely.geometry.polygon.orient(Polygon(built[name].exterior), 1)
+    second = footing(shape)[1] + 0.35 + STOREY  # 2층 바닥의 해발
+    for a, c, n in sides(shape):
         w = math.dist(a, c)
-        if w < 40 or n[1] > 0:
+        if not has_shops(name, w, n):
             continue
         v, m = (np.array(c) - a) / w, np.array(n)
-        for t in np.arange(3.2, w - 3, 3.2):
-            p = np.array(a) + v * t
-            z = h(*p)
-            q = p - m * 1.36
-            put("shutter" if rng.random() < 0.6 else "shutter_brown", *q, z, facing(n))
-            picture("h", int(rng.integers(48)), (*(p + m * 0.05), z + 2.62), v, 2.0, 0.66, (*m, 0))
-            shops += 1
+        bays = gallery_bays(w)
+        for k in range(bays):
+            s0, s1 = max(w * k / bays - PIER / 2, 0) + PIER, min(w * (k + 1) / bays - PIER / 2, w - PIER)
+            half = (s1 - s0) / 2
+            for s in (s0, s0 + half):
+                p, q = np.array(a) + v * s, np.array(a) + v * (s + half)
+                zp, zq = h(*(p + m * 0.1)), h(*(q + m * 0.1))
+                quad("footway", [(*(p - m * DEEP_SHOP), zp), (*(q - m * DEEP_SHOP), zq), (*(q + m * 0.15), zq), (*(p + m * 0.15), zp)], [(0, 0), (half, 0), (half, 1.6), (0, 1.6)], normal=(0, 0, 1))
+                back = m * (DEEP_SHOP - 0.03)
+                upright("painted", p - back, q - back, min(zp, zq) - 0.1, second - 0.16, n, SHOP_WALL[int(rng.integers(4))])
+                middle, room = (p + q) / 2, second - 0.16 - max(zp, zq)
+                gate = ("shutter", "shutter_brown", "gate_white")[int(rng.choice(3, p=[0.45, 0.3, 0.25]))] if room > 2.8 else ("gate_white", "gate_slat")[int(rng.integers(2))]
+                put(gate, *(middle - m * (DEEP_SHOP - 0.05)), (zp + zq) / 2, facing(n))
+                pile = pile or [boards[int(i)] for i in rng.permutation(len(boards))]
+                picture("h", pile.pop(), (*(middle + m * 0.07), second + 0.43), v, 2.0, 0.75, (*m, 0))
+                shops += 1
 print("옛 동 가게", shops)
 
 # --- 장터 지붕 --------------------------------------------------------------------
