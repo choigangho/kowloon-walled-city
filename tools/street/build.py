@@ -8,6 +8,7 @@ import csv
 import json
 import math
 import sys
+import zlib
 
 import numpy as np
 import shapely
@@ -499,7 +500,7 @@ for i, (x, y, turned, kind) in enumerate(conf["세운_차"]):
 
 # 가게 앞 살림과 쓰레기
 gutter = lambda o: (lambda t: (lambda p, q: (p.x + (q.y - p.y) / max(p.distance(q), 0.01) * o, p.y - (q.x - p.x) / max(p.distance(q), 0.01) * o))(main_road.interpolate(t), main_road.interpolate(t + 0.3)))
-goods = ["bin_broom", "rubbish_heap", "carton_stack", "sack_stack", "crates_basins", "bicycle", "plant_pot", "tub_blue", "barrel_red", "basket_pile", "cartons_folded"]
+goods = ["bin_broom", "rubbish_heap", "carton_stack", "sack_stack", "crates_basins", "bicycle", "plant_pot", "tub_blue", "barrel_red", "basket_pile", "cartons_folded", "bin_steel", "bags_pile"]
 built = unary_union(fronts)
 clear = unary_union([kerb_way.buffer(0.36), keep])
 SIZE = {r["이름"]: math.hypot(float(r["폭_m"]), float(r["깊이_m"])) / 2 for f in ("data/props.csv", "data/props_indoor.csv") for r in csv.DictReader(open(f, encoding="utf-8-sig"))}
@@ -515,10 +516,26 @@ def drop(prop, p, z, face):
     place(prop, *p, z, face)
 
 
+BLACK = (0.035, 0.035, 0.035)
+for s0, s1 in ((52, 61), (63.5, 72), (112, 121), (124, 133), (136, 145)):  # 턱을 따라 선 검은 두 줄 난간(GW44692). 자리는 추정
+    posts = [np.array(gutter(0.13)(t)) for t in np.linspace(s0, s1, max(2, round((s1 - s0) / 1.5)) + 1)]
+    if any(Point(p).within(clear) for p in posts):
+        continue
+    for p in posts:
+        pole((*p, g(*p) - 0.05), (*p, g(*p) + 0.95), 0.055, BLACK)
+        spots.append((Point(p), 0.03))
+    for p, q in zip(posts, posts[1:]):
+        for h in (0.5, 0.92):
+            pole((*p, g(*p) + h), (*q, g(*q) + h), 0.045, BLACK)
+        for c in ((*p, g(*p) - 0.1), (*q, g(*q) - 0.1), (*q, g(*q) + 0.95), (*p, g(*p) - 0.1), (*q, g(*q) + 0.95), (*p, g(*p) + 0.95)):
+            solid.extend(world(c))
 for f in fronts:  # 가게 앞에 내놓은 바구니, 통, 짐(GW22836)
     c = list(f.exterior.coords)
     a, b = np.array(c[3]), np.array(c[2])
     n = np.array([b[1] - a[1], -(b[0] - a[0])]) / np.linalg.norm(b - a)
+    if zlib.crc32(repr(c[3]).encode()) % 6 == 0:  # 가게 앞의 노랗고 둥근 등(GW44692)
+        p = a + (b - a) * 0.08
+        place("lamp_globe", *p, g(*p) + 2.55, n)
     for t in (0.1, 0.32, 0.68, 0.9):
         if rng.random() < 0.62:
             p = a + (b - a) * t + n * rng.uniform(0.26, 0.42)
@@ -527,11 +544,11 @@ for t in np.arange(3, main_road.length, 2.6):  # 턱 쪽에 줄지은 통과 상
     if rng.random() < 0.42:
         p = np.array(gutter(rng.uniform(0.27, 0.34))(t))
         if all(math.dist(p, q) > 1.0 for q in conf["소화전"] + conf["가로등"]):
-            drop(["tub_blue", "barrel_red", "plant_pot", "bin_broom", "basket_pile"][int(rng.integers(5))], p, g(*p), (1, 0))
+            drop(["tub_blue", "barrel_red", "bin_steel", "bin_steel", "handcart", "bin_broom", "basket_pile"][int(rng.integers(7))], p, g(*p), (1, 0))
 for t in np.arange(5, main_road.length, 11.0):  # 턱 옆에 내놓은 쓰레기(GW44692)
     if rng.random() < 0.55:
         p = gutter(-0.45)(t + rng.uniform(-3, 3))
-        drop("rubbish_heap", p, g(*p) - KERB, (1, 0))
+        drop(["rubbish_heap", "bags_pile", "bags_pile", "handcart"][int(rng.integers(4))], p, g(*p) - KERB, (1, 0))
 litter(lambda: (lambda p: (*p, g(*p) - KERB + 0.012))(gutter(-abs(rng.normal(0, 0.35)) - 0.05)(rng.uniform(1, main_road.length - 1))), 900, 0.06, 0.8)
 litter(lambda: (lambda p: (*p, g(*p) + 0.014))(gutter(rng.uniform(0.2, 2.0))(rng.uniform(1, main_road.length - 1))), 420, 0.05, 0.6)
 
@@ -730,21 +747,141 @@ for x, y in green:
     crowns += 1
 print("나무", crowns)
 
-# --- 길 건너와 길 끝의 아파트: 높이와 모양은 추정 --------------------------------------------------
-for name, b in conf["아파트"].items():
-    p = shapely.geometry.polygon.orient(Polygon(b["윤곽"]), 1)
-    base, top = min(g(*q) for q in p.exterior.coords) - 0.5, max(g(*q) for q in p.exterior.coords) + 0.6 + b["층수"] * 2.75
-    q = list(p.exterior.coords)
-    for a, c in zip(q, q[1:]):
-        w = math.dist(a, c)
-        n = ((c[1] - a[1]) / w, -(c[0] - a[0]) / w, 0)
-        end = w < 20
-        quad("render" if end else "estate", [(*a, base), (*c, base), (*c, top), (*a, top)], [(0, base - top), (w, base - top), (w, 0), (0, 0)], (0.95, 0.93, 0.85), True, n)
-    for t in shapely.constrained_delaunay_triangles(p).geoms:
+# --- 길 건너와 길 끝의 아파트 ---------------------------------------------------------
+STOREY = 2.75
+CREAM, FIN = (0.80, 0.77, 0.66), (0.90, 0.87, 0.76)
+WASH = [(0.62, 0.62, 0.6), (0.2, 0.3, 0.45), (0.5, 0.16, 0.14), (0.55, 0.5, 0.36), (0.16, 0.32, 0.26), (0.7, 0.68, 0.62)]
+
+
+def upright(kind, a, c, z0, z1, n, color, top=None):
+    """a에서 c까지의 벽 한 장. top을 주면 그림의 세로를 옥상에서 재어 층이 맞는다."""
+    w, top = math.dist(a, c), z1 if top is None else top
+    quad(kind, [(*a, z0), (*c, z0), (*c, z1), (*a, z1)], [(0, z0 - top), (w, z0 - top), (w, z1 - top), (0, z1 - top)], color, normal=(*n, 0))
+
+
+def gallery(a, c, base, top, floors):
+    """긴 난간 복도가 층마다 이어지고 창 없는 세로 벽이 나누는 앞면(GW17591, 1989년 항공사진). a, c는 바깥에서 보아 왼쪽과 오른쪽"""
+    a, c = np.array(a, float), np.array(c, float)
+    long = np.linalg.norm(c - a)
+    d = (c - a) / long
+    n = np.array([d[1], -d[0]])
+    deep = 1.45
+    upright("estate", a - n * deep, c - n * deep, base, top, n, CREAM)
+    for i in range(floors + 1):
+        z = top - i * STOREY
+        slab("render", (*(a - n * deep), z - 0.16), (*(d * long), 0), (*(n * deep), 0), UP * 0.16, FIN)
+        if i:  # 난간벽과 그 위의 쇠막대
+            slab("render", (*(a - n * 0.1), z), (*(d * long), 0), (*(n * 0.1), 0), UP * 0.86, FIN)
+            pole((*(a - n * 0.05), z + 1.02), (*(c - n * 0.05), z + 1.02), 0.04, (0.2, 0.2, 0.2))
+    bays = max(1, round(long / 6.4))
+    for k in range(bays + 1):
+        p = a + d * min(max(long * k / bays - 0.35, 0), long - 0.7)
+        slab("render", (*(p - n * deep), base), (*(d * 0.7), 0), (*(n * (deep + 0.12)), 0), UP * (top + 0.9 - base), FIN)
+    for i in range(1, floors + 1):  # 난간에 걸친 빨래
+        for k in range(int(long / 1.1)):
+            if rng.random() < 0.16:
+                p, w, h = a + d * (0.8 + k * 1.1) + n * 0.04, rng.uniform(0.45, 0.85), rng.uniform(0.5, 0.95)
+                z = top - i * STOREY + 1.05
+                quad("canvas", [(*p, z - h), (*(p + d * w), z - h), (*(p + d * w), z), (*p, z)], [(0, 0), (w, 0), (w, h), (0, h)], WASH[int(rng.integers(6))], normal=(*n, 0))
+
+
+def lid(shape, z, kind="footway", color=WHITE):
+    for t in shapely.constrained_delaunay_triangles(shape).geoms:
         c3 = [v[:2] for v in t.exterior.coords[:3]]
-        shapes.tri("footway", [(*v, top) for v in c3], c3, WHITE, normal=(0, 0, 1))
-    m = p.centroid
-    shapes.block("render", m.x - 3, m.x + 3, m.y - 2.5, m.y + 2.5, top, top + 3.2, (0.9, 0.88, 0.8), False)
+        shapes.tri(kind, [(*v, z) for v in c3], c3, color, normal=(0, 0, 1))
+
+
+def sides(shape):
+    q = list(shapely.geometry.polygon.orient(shape, 1).exterior.coords)
+    return [(a, c, ((c[1] - a[1]) / math.dist(a, c), -(c[0] - a[0]) / math.dist(a, c))) for a, c in zip(q, q[1:])]
+
+
+def tower(shape, base, top):
+    """계단탑: 창 없는 벽에 층마다 가로로 뚫린 틈"""
+    for a, c, n in sides(shape):
+        upright("render", a, c, base, top, n, FIN)
+        w, v = math.dist(a, c), (np.array(c) - a) / math.dist(a, c)
+        z = base + 1.6
+        while w > 3 and z < top - 1.5:
+            for h in (0, 0.22, 0.44):
+                p, q = np.array(a) + v * (w / 2 - 1.1) + np.array(n) * 0.02, np.array(a) + v * (w / 2 + 1.1) + np.array(n) * 0.02
+                upright("iron", p, q, z + h, z + h + 0.13, n, (0.05, 0.05, 0.05))
+            z += STOREY
+    lid(shape, top)
+
+
+mei = conf["아파트"]["美東樓"]
+low = min(g(*q) for part in mei["동"] for q in part) - 0.5
+roofs = []
+for part in mei["동"]:  # 판마다 비탈을 따라 옥상 높이가 다르다
+    p = Polygon(part)
+    top = max(g(*q) for q in part) + 0.6 + mei["층수"] * STOREY
+    roofs.append(top)
+    outer = unary_union([Polygon(q).buffer(0.05, join_style="mitre") for q in mei["동"] + mei["계단탑"] if q is not part])
+    core = p
+    for a, c, n in sides(p):
+        base = min(g(*a), g(*c)) - 0.5
+        if math.dist(a, c) < 14:  # 옆벽: 창 없는 벽 둘 사이로 복도 끝이 보인다
+            v = (np.array(c) - a) / math.dist(a, c)
+            w = math.dist(a, c)
+            if outer.contains(Point((np.array(a) + c) / 2)):
+                continue
+            for s, e in ((1.45, w * 0.42), (w * 0.58, w)) if n[0] < 0 else ((0, w * 0.42), (w * 0.58, w - 1.45)):
+                upright("render", np.array(a) + v * s, np.array(a) + v * e, base, top + 0.9, n, FIN)
+            upright("estate", np.array(a) + v * w * 0.42 - np.array(n) * 0.6, np.array(a) + v * w * 0.58 - np.array(n) * 0.6, base, top, n, (0.4, 0.39, 0.34), top)
+        elif n[1] < 0:
+            gallery(a, c, base, top, mei["층수"])
+        else:
+            upright("estate", a, c, base, top, n, CREAM)
+            upright("render", a, c, top, top + 0.9, n, FIN)
+    lid(p, top, "footway", (0.8, 0.78, 0.72))
+    m, r = p.centroid, max(sides(p), key=lambda q: math.dist(*q[:2]))
+    v = (np.array(r[1]) - r[0]) / math.dist(*r[:2])
+    for s in (-0.3, 0.12, 0.34):  # 옥상 물탱크
+        o = np.array([m.x, m.y]) + v * s * math.dist(*r[:2])
+        slab("render", (*(o - v * 1.6 + np.array([-v[1], v[0]]) * 1.0), top), (*(v * 3.2), 0), (*(np.array([-v[1], v[0]]) * 2.2), 0), UP * rng.uniform(1.6, 2.4), CREAM)
+for k, q in enumerate(mei["계단탑"]):
+    tower(Polygon(q), low, max(roofs[k:k + 2]) + 2.8)
+q = Polygon(mei["낮은_단"])
+z = max(g(*v) for v in mei["낮은_단"]) + 2 * STOREY + 0.6
+for a, c, n in sides(q):
+    upright("estate" if math.dist(a, c) > 14 else "render", a, c, g(*a) - 1, z, n, CREAM)
+    upright("render", a, c, z, z + 0.9, n, FIN)
+lid(q, z)
+front = LineString([[31, 201.7], [46, 205.8], [78, 215.5]])  # 길 쪽으로 나온 한 층짜리 단
+base, step = g(46, 204) - 1, front.offset_curve(-2.4)
+shelf = Polygon([*front.coords, *list(step.coords)[::-1]]).buffer(0)
+for a, c, n in sides(shelf):
+    upright("render", a, c, base, base + 4.4, n, CREAM)
+lid(shelf, base + 4.4)
+
+# 뒤의 깎은 비탈: 회색 시멘트를 뿌린 면에 가로 단과 물길(GW17591, GW22837). 자리와 높이는 추정
+crest = [(-70, 214), (0, 232), (50, 246), (84, 262), (104, 288)]
+back = LineString(crest)
+for k in range(4):
+    inner, outer = back.offset_curve(k * 8.5), back.offset_curve(k * 8.5 + 6.6)
+    level = lambda s, up: 22.0 + up * 7.6 * min(1.0, (1 - s) * 3.2)
+    rows = np.linspace(0, 1, 45)
+    for s, e in zip(rows, rows[1:]):
+        lo = [inner.interpolate(v, normalized=True).coords[0] for v in (s, e)]
+        hi = [outer.interpolate(v, normalized=True).coords[0] for v in (s, e)]
+        ledge = [back.offset_curve((k + 1) * 8.5).interpolate(v, normalized=True).coords[0] for v in (s, e)]
+        for (p, h0, q, h1, tone) in ((lo, k, hi, k + 1, 0.82), (hi, k + 1, ledge, k + 1, 1.0)):
+            pts = [(*p[0], level(s, h0)), (*p[1], level(e, h0)), (*q[1], level(e, h1)), (*q[0], level(s, h1))]
+            L = back.length
+            m = np.cross(np.array(pts[1]) - pts[0], np.array(pts[3]) - pts[0])
+            m = m if m[2] > 0 else -m
+            quad("render", pts, [(s * L, h0 * 9), (e * L, h0 * 9), (e * L, h0 * 9 + 9), (s * L, h0 * 9 + 9)], tuple(c * tone for c in (0.72, 0.70, 0.64)), normal=tuple(m / max(np.linalg.norm(m), 1e-6)))
+
+b = conf["아파트"]["길_끝"]
+p = shapely.geometry.polygon.orient(Polygon(b["윤곽"]), 1)
+base, top = min(g(*q) for q in p.exterior.coords) - 0.5, max(g(*q) for q in p.exterior.coords) + 0.6 + b["층수"] * STOREY
+for a, c, n in sides(p):
+    if math.dist(a, c) > 20 and n[1] < 0:
+        gallery(a, c, base, top, b["층수"])
+    else:
+        upright("render" if math.dist(a, c) < 20 else "estate", a, c, base, top + 0.9, n, CREAM, top)
+lid(p, top)
 
 # --- 걷는 길 --------------------------------------------------------------------
 line3 = lambda q, low=0.0: [[round(x, 3), round(y, 3), round(g(x, y) - low, 3)] for x, y in q.segmentize(1.0).coords]
