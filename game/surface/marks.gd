@@ -4,8 +4,11 @@ extends Node3D
 
 const BLOCK := 10.0  # 한 번에 만들고 치우는 칸
 const SIGHT := [60.0, 32.0]  # 골목, 실내에서 보이는 거리
-const AHEAD := 4.0  # 보이기 전에 미리 만드는 거리
-const BEHIND := 10.0  # 이만큼 더 멀어지면 치운다
+const AHEAD := 10.0  # 보이기 전에 미리 만드는 거리
+const BEHIND := 16.0  # 이만큼 더 멀어지면 치운다
+const JUMP := 3.0  # 한 번에 이보다 멀리 옮기면(시작할 때, 시점을 바꿀 때) 보이는 칸을 기다리지 않고 만든다
+const LOOK := 120  # 한 프레임에 살피는 칸. 모두 살피는 데 14프레임쯤 걸린다
+const SLICE := 2000  # 걷는 동안 한 프레임에 만드는 데 쓰는 시간(마이크로초)
 
 const WORN: Array[String] = ["ac_", "win_", "window_steel", "cage_", "balcony_", "pipe_", "home_door", "home_open", "gate_", "shutter", "door_", "awning_", "vent_", "fan_exhaust", "mailboxes", "gas_cylinder", "carton"]  # 많이 되풀이되는 소품
 
@@ -13,7 +16,11 @@ enum { LIT, LAYER, INDOOR, BOX, AT = 9, POINTS, ORDER }
 
 var values: PackedByteArray
 var parts: Array
-var blocks := {}  # 칸마다 {bounds, list, node, indoor}
+var blocks := {}  # 칸마다 {bounds, list, node, done}
+var queue: Array[Vector4i] = []  # 만들 칸. 곧 보일 것이 뒤에 있다
+var stale: Array[Node3D] = []  # 치울 조각
+var keys: Array = []
+var turn := 0  # 다음에 살필 칸
 var materials: Array[ShaderMaterial] = []
 var checked := Vector3.INF
 
@@ -51,9 +58,10 @@ func _ready() -> void:
 		var box := AABB(Vector3(p[BOX], p[BOX + 1], p[BOX + 2]), Vector3(p[BOX + 3], p[BOX + 4], p[BOX + 5]))
 		var key := Vector4i(Vector3i((box.get_center() / BLOCK).floor()).x, floori(box.get_center().y / BLOCK), floori(box.get_center().z / BLOCK), int(p[INDOOR]))
 		if key not in blocks:
-			blocks[key] = {"bounds": box, "list": [], "node": null}
+			blocks[key] = {"bounds": box, "list": [], "node": null, "done": 0, "gap": INF, "waiting": false}
 		blocks[key].bounds = blocks[key].bounds.merge(box)
 		blocks[key].list.append(i)
+	keys = blocks.keys()
 	for shader: String in ["stain", "paper"]:
 		var material := ShaderMaterial.new()
 		material.shader = load("res://surface/%s.gdshader" % shader)
@@ -69,21 +77,61 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
-	if camera == null or camera.global_position.distance_to(checked) < 1.0:
+	if camera == null:
 		return
+	var until := Time.get_ticks_usec() + SLICE
+	var jumped := camera.global_position.distance_to(checked) > JUMP
 	checked = camera.global_position
-	for key: Vector4i in blocks:
+	_look(keys.size() if jumped else LOOK, jumped)
+	while queue and Time.get_ticks_usec() < until:
+		var block: Dictionary = blocks[queue[-1]]
+		if not block.waiting or _fill(block, until):
+			block.waiting = false
+			queue.pop_back()
+	while stale and Time.get_ticks_usec() < until:
+		stale.pop_back().free()
+
+
+## 칸을 차례로 살펴 멀어진 것은 치우고, 가까워진 것은 곧 보일 것이 먼저 만들어지게 줄을 세운다.
+func _look(count: int, jumped: bool) -> void:
+	var added := false
+	for i in count:
+		turn = (turn + 1) % keys.size()
+		var key: Vector4i = keys[turn]
 		var block: Dictionary = blocks[key]
 		var bounds: AABB = block.bounds
-		var away := checked.distance_to(checked.clamp(bounds.position, bounds.end))
-		if block.node == null and away < SIGHT[key.w] + AHEAD:
-			block.node = Node3D.new()
-			for i: int in block.list:
-				_build(block.node, parts[i])
-			add_child(block.node)
-		elif block.node and away > SIGHT[key.w] + BEHIND:
-			block.node.queue_free()
-			block.node = null
+		block.gap = checked.distance_to(checked.clamp(bounds.position, bounds.end)) - SIGHT[key.w]
+		if block.gap > BEHIND:
+			block.waiting = false
+			if block.node:
+				stale.append(block.node)
+				stale.append_array(block.node.get_children())  # 뒤에서부터 치우므로 조각을 다 치운 뒤에 칸을 치운다
+				block.node.visible = false
+				block.node = null
+				block.done = 0
+		elif block.done < block.list.size():
+			if jumped and block.gap < 0.0:
+				_fill(block, INF)
+				block.waiting = false
+			elif block.gap < AHEAD and not block.waiting:
+				block.waiting = true
+				queue.append(key)
+				added = true
+	if added:
+		queue.sort_custom(func(a: Vector4i, b: Vector4i) -> bool: return blocks[a].gap > blocks[b].gap)
+
+
+## 칸을 until까지 만든다. 다 만들면 true.
+func _fill(block: Dictionary, until: float) -> bool:
+	if block.node == null:
+		block.node = Node3D.new()
+		add_child(block.node)
+	while block.done < block.list.size():
+		_build(block.node, parts[block.list[block.done]])
+		block.done += 1
+		if Time.get_ticks_usec() > until:
+			break
+	return block.done == block.list.size()
 
 
 func _build(parent: Node3D, part: Array) -> void:
