@@ -369,6 +369,7 @@ def add(prop, at, z, yaw, near):
 
 # --- 구역 옥상 -------------------------------------------------------------
 CELL = 0.1
+LADDER = 2.28  # ladder_wood의 높이
 walks = []
 shapes = [from_wkt(r["poly"]) for r in d["roofs"]]
 tree = shapely.STRtree(shapes)
@@ -403,6 +404,18 @@ for c in d["crossings"]:  # 틈에 걸친 널
     name = lambda i: d["roofs"][i]["houses"][0]
     walks.append({"kind": "roof", "a": name(c["a"]), "b": name(c["b"]), "pts": [[round(x, 3), round(y, 3), c["z"]] for x, y in (ends[0], f.at(0, -n / 2), f.at(0, n / 2), ends[1])]})
 
+climbs = []
+for c in d["ladders"]:  # 한 층 높은 옆 옥상으로 오르는 사다리
+    (x, y), (u, v) = c["from"], c["to"]
+    f = Frame(x, y, math.atan2(v - y, u - x) - math.pi / 2)  # +b가 높은 옥상 안쪽
+    props.append({"prop": "ladder_wood", "at": rounded(*f.at(0, -0.02), c["z"]), "yaw": round(math.degrees(f.angle), 2), "tall": round((c["top"] - c["z"] + 0.8) / LADDER, 3)})
+    climbs.append([*rounded(x, y, c["z"]), round(c["top"] - c["z"], 3), *[round(t, 4) for t in (-f.b[0], f.b[1])]])
+    ends = [f.at(0, -0.75), f.at(0, 0.75)]
+    gates[c["a"]].append((ends[0], f))
+    gates[c["b"]].append((ends[1], f))
+    name = lambda i: d["roofs"][i]["houses"][0]
+    walks.append({"kind": "roof", "a": name(c["a"]), "b": f"{name(c['b'])} 사다리", "pts": [[round(t, 3) for t in (*ends[0], c["z"])], [round(t, 3) for t in (*ends[1], c["top"])]]})
+
 
 def ground(poly, blocked):
     """걸을 수 있는 칸의 값. 벽에서 멀수록 싸고, 못 가는 칸은 -1."""
@@ -431,7 +444,7 @@ for index, roof in enumerate(d["roofs"]):
     doors += [f.rect(1.1, 1.2, 0, (1 if (f.at(0, 1)[0] - f.x) * (e[0] - f.x) + (f.at(0, 1)[1] - f.y) * (e[1] - f.y) > 0 else -1) * (math.dist(e, (f.x, f.y)) - 0.15)) for e, f in gates[index]]
     stairs = unary_union(boxes) if boxes else Polygon()
     keep = unary_union([stairs, *doors])
-    ends = [(heads[k][:2], k) for k in here] + [(e, "널") for e, _ in gates[index]]
+    ends = [(heads[k][:2], k) for k in here] + [(e, "건널목") for e, _ in gates[index]]
     # 사진에서 읽은 집을 먼저 놓는다. 드나드는 곳 사이의 길을 막는 집은 줄이거나 뺀다
     homes, free = [], poly.buffer(-0.12).difference(keep.buffer(0.1))
     for m in sorted((m for m in read[index] if m["종류"] == "집"), key=lambda m: -float(m["폭"]) * float(m["깊이"])):
@@ -488,16 +501,6 @@ for index, roof in enumerate(d["roofs"]):
     above = unary_union([s.buffer(0.2) for s, r in zip(shapes, d["roofs"]) if r["z"] > z and s.distance(poly) < 1])
     rail = poly.exterior.difference(above).difference(unary_union([f.rect(1.4, 6) for _, f in gates[index]]))
     furnish(poly, z, True, keep, way, homes, [m for m in read[index] if m["종류"] != "집"], poly.buffer(1).intersects(covered), rail)
-    # 한 층 높은 옆 건물로 오르는 사다리
-    for other, higher in zip(shapes, d["roofs"]):
-        shared = poly.boundary.intersection(other.buffer(0.15)) if 0 < higher["level"] - roof["level"] < 2 else LineString()
-        if shared.length > 1.5:
-            pieces = [g for g in getattr(shared, "geoms", [shared]) if g.geom_type == "LineString"]
-            p = max(pieces, key=lambda g: g.length).interpolate(0.5, normalized=True)
-            q = shapely.ops.nearest_points(poly.buffer(-0.3), p)[0]
-            n = np.array([q.x - p.x, q.y - p.y]) / (p.distance(q) or 1)
-            if way.is_empty or way.distance(p) > 0.8:
-                props.append({"prop": "ladder_wood", "at": rounded(p.x + n[0] * 0.03, p.y + n[1] * 0.03, z), "yaw": round(math.degrees(math.atan2(n[0], -n[1])), 2), "tall": 1.55})
 print("사진에서 읽은 집 가운데 못 놓은 것", dropped)
 zone_props = len(props)
 
@@ -519,7 +522,7 @@ for (material, *_), v in sorted(data.items()):
     parts.append({"material": material, "start": len(flat), "count": len(v)})
     flat += v
 np.array(flat, "<f4").tofile("game/data/roof.bin")
-json.dump({"parts": parts, "props": props, "many": many, "solids": solids, "cables": cables}, open("game/data/roof.json", "w"), separators=(",", ":"))
+json.dump({"parts": parts, "props": props, "many": many, "solids": solids, "cables": cables, "ladders": climbs}, open("game/data/roof.json", "w"), separators=(",", ":"))
 routes["routes"] = [r for r in routes["routes"] if r["kind"] != "roof"] + [{"id": f"H{i + 1:02d}", **w} for i, w in enumerate(walks)]
 json.dump(routes, open("game/data/route.json", "w"), ensure_ascii=False)
 print("옥상", len(d["roofs"]), "소품", zone_props, "판잣집", len(solids), "걷는 길", len(walks), "나머지 옥상 소품", {k: len(v) for k, v in many.items()}, "삼각형", len(flat) // 3)

@@ -4,11 +4,16 @@ extends Node3D
 
 const FLOATS := 11
 
+static var ladders: Array[Dictionary] = []  # 오르내릴 수 있는 사다리: 벽 밑 자리, 높이, 벽에서 나오는 방향
+
 var data: Dictionary
 
 
 func _ready() -> void:
 	data = JSON.parse_string(FileAccess.get_file_as_string("res://data/roof.json"))
+	ladders.clear()
+	for l: Array in data.get("ladders", []):
+		ladders.append({"foot": Vector3(l[0], l[1], l[2]), "high": l[3], "out": Vector3(l[4], 0, l[5])})
 	_surfaces()
 	for item: Dictionary in data.props:
 		var node := PropKit.place(self, item.prop, _v(item.at), item.yaw)
