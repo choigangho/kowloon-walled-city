@@ -291,7 +291,7 @@ centred = set()  # 원점이 바닥 가운데인 소품. 나머지는 원점이 
 size = {r["이름"]: (float(r["폭_m"]), float(r["깊이_m"]), r["부딪힘"] == "예") for r in csv.DictReader(open("data/props.csv", encoding="utf-8-sig"))}
 size |= {"crate": (0.85, 0.52, True), "planks": (1.1, 0.42, True)}
 tall = {"crate": 1.3, "planks": 1.0}
-for sheet in ("data/props.csv", "data/props_indoor.csv", "data/props_facade.csv"):
+for sheet in ("data/props.csv", "data/props_indoor.csv", "data/props_facade.csv", "data/props_rooms.csv"):
     for r in csv.DictReader(open(sheet, encoding="utf-8-sig")):
         size.setdefault(r["이름"], (float(r["폭_m"]), float(r["깊이_m"]), r["부딪힘"] == "예"))
         tall[r["이름"]] = float(r["높이_m"])
@@ -417,6 +417,8 @@ for r in sorted(own, key=lambda r: r["소품"] == "빈자리"):
     if r["소품"] == "빈자리":  # 폭만큼 아무것도 두지 않는다
         low = g1(spot(face, s))
         kept.append((face, s - float(r["폭"]) / 2, s + float(r["폭"]) / 2, low - 1, low + 2.4))
+        if r["띄움"]:  # 다른 도구가 만드는 것(사당)이 벽에서 이만큼 나와 있다. 걷는 길이 비켜 간다
+            solids.append(("빈자리", y, front(face, s, float(r["폭"]), float(r["띄움"]))))
         continue
     width, depth, hard = size[r["소품"]]
     assert width / 2 - 0.05 <= s <= face["length"] - width / 2 + 0.05, ("벽보다 넓거나 끝을 벗어남", r, round(s, 2), round(face["length"], 2))

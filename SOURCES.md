@@ -51,3 +51,6 @@
 | 계단실과 골목의 모습 | M+ 소장 사진 2017.411(Ian Lambot), 2018.3(Greg Girard), 2018.216·2018.217(宮本隆司)의 사진 설명 | 저작권 있음. 설명 글만 참고함 |
 | 성채 바깥: 도로, 가로등, 소화전, 쉼터, 사당, 임시 건물, 운동장의 자리 | 1:1000 측량도 11-NE-11A(1987년 5월판). Lands Department, HKSAR Government, via DATA.GOV.HK | 출처 표기 |
 | 성채 바깥: 1층 치과와 가게, 간판, 차양, 보도 턱 | Wikimedia Commons WM019, WM039(1991), Gwulo GW44692, GW22835, GW22836(1987) | WM은 CC BY 2.0. Gwulo는 참고만 하고 사진 속 실제 이름과 상표는 쓰지 않음 |
+| 서쪽 골목: 직조 공장, 사당, 우물의 자리 | 1:600 측량도 180-NW-1(1961년 5월, 1974년 4월판), 1:1000 측량도 11-NE-11A(1980년 11월, 1987년 5월판). Lands Department, HKSAR Government, via DATA.GOV.HK | 출처 표기 |
+| 서쪽 골목: 西城路의 장갑 천 공장, 大井街 25번 가게 | [City of Darkness, The People](https://cityofdarkness.co.uk/category/the_people/) | 글만 참고함 |
+| 서쪽 골목: 大井五巷의 福德廟, 西城路의 潮州 과자집 | 你早, [重繪九龍城寨的地圖](https://lichokiu.blogspot.com/2005/09/blog-post_112754459002873396.html) (2005) | 글만 참고함 |
