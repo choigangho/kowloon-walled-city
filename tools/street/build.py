@@ -61,7 +61,7 @@ for shape, kind, step, color in ((paved, "footway", 2.0, WHITE), (play, "asphalt
     lawn(shape.intersection(detail), g, kind, step, color)
     lawn(shape.intersection(area).difference(detail), g, kind, 12.0, color)
 lawn(lip.intersection(free), lambda x, y: g(x, y) - 0.012, "footway", 0.5)
-lawn(edge.boundary.buffer(0.3).difference(town).difference(gone), lambda x, y: g(x, y) - 0.05, "footway", 0.5)  # 골목 바닥과 보도의 높이가 조금 달라도 이음매가 비치지 않게 밑에 깐다
+lawn(edge.boundary.buffer(0.3).difference(town.buffer(0)).difference(gone), lambda x, y: g(x, y) - 0.05, "footway", 0.5)  # 골목 바닥과 보도의 높이가 조금 달라도 이음매가 비치지 않게 밑에 깐다
 lawn(road.intersection(detail).difference(gone), lambda x, y: g(x, y) - KERB, "asphalt", 2.0)
 lawn(road.difference(detail).difference(gone), lambda x, y: g(x, y) - KERB, "asphalt", 12.0)
 # area 밖의 먼 땅은 tools/around/far.py가 만든다
