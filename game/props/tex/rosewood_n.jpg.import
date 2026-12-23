@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bod62y7xyhd53"
-path="res://.godot/imported/rosewood_n.jpg-f16e09cb1c67c71025b74c41176b1634.ctex"
+path.s3tc="res://.godot/imported/rosewood_n.jpg-f16e09cb1c67c71025b74c41176b1634.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://props/tex/rosewood_n.jpg"
-dest_files=["res://.godot/imported/rosewood_n.jpg-f16e09cb1c67c71025b74c41176b1634.ctex"]
+dest_files=["res://.godot/imported/rosewood_n.jpg-f16e09cb1c67c71025b74c41176b1634.s3tc.ctex"]
 
 [params]
 

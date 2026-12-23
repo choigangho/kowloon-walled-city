@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://buopkea4bpg17"
-path="res://.godot/imported/oilcloth_n.jpg-b04107a5e8a70300a577d672de162d1f.ctex"
+path.s3tc="res://.godot/imported/oilcloth_n.jpg-b04107a5e8a70300a577d672de162d1f.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://props/tex/oilcloth_n.jpg"
-dest_files=["res://.godot/imported/oilcloth_n.jpg-b04107a5e8a70300a577d672de162d1f.ctex"]
+dest_files=["res://.godot/imported/oilcloth_n.jpg-b04107a5e8a70300a577d672de162d1f.s3tc.ctex"]
 
 [params]
 

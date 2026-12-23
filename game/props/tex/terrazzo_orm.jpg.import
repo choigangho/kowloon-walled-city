@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ybd6as317txm"
-path="res://.godot/imported/terrazzo_orm.jpg-b7c43828a6ffbae20d87de1501d9b601.ctex"
+path.s3tc="res://.godot/imported/terrazzo_orm.jpg-b7c43828a6ffbae20d87de1501d9b601.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://props/tex/terrazzo_orm.jpg"
-dest_files=["res://.godot/imported/terrazzo_orm.jpg-b7c43828a6ffbae20d87de1501d9b601.ctex"]
+dest_files=["res://.godot/imported/terrazzo_orm.jpg-b7c43828a6ffbae20d87de1501d9b601.s3tc.ctex"]
 
 [params]
 

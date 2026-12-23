@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b0lfw6116yvjc"
-path="res://.godot/imported/tartan_n.jpg-127ee5503e68a78e21b4d1516392ffa7.ctex"
+path.s3tc="res://.godot/imported/tartan_n.jpg-127ee5503e68a78e21b4d1516392ffa7.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://props/tex/tartan_n.jpg"
-dest_files=["res://.godot/imported/tartan_n.jpg-127ee5503e68a78e21b4d1516392ffa7.ctex"]
+dest_files=["res://.godot/imported/tartan_n.jpg-127ee5503e68a78e21b4d1516392ffa7.s3tc.ctex"]
 
 [params]
 
