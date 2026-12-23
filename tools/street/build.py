@@ -360,6 +360,68 @@ for face in faces:
         hanging(face, 0.12, 3.4, 6.0, 1.9)
 print(counts, "앞면", len(fronts))
 
+# --- 동쪽 東正道를 보는 1층 가게 ---------------------------------------------------------
+# 진료소와 치과가 낮은 줄에 이어지고, 길가 쇠기둥에 건 간판이 보도 위로 나온다(WM019, WM039). 가게마다의 자리는 추정이다.
+east_walk = substring(south, south.project(Point(232.7, 257.1)), south.project(Point(284, 148)))
+tin = unary_union(sheds)
+
+
+def rig(face, s, out):
+    """턱 쪽에 세운 쇠기둥과 벽 사이에 걸친 쇠틀, 그 끝에 건 간판(WM019)"""
+    d, n = np.array([*face[1], 0]), np.array([*face[2], 0])
+    z = g(*spot(face, s, out)[:2])
+    high, h = rng.uniform(3.9, 4.6), rng.uniform(0.55, 0.75)
+    w = h * 2.66
+    pole(spot(face, s, out, z - 0.2), spot(face, s, out, z + high + h + 0.5), 0.07, (0.30, 0.31, 0.30))
+    for t in (0.1, h + 0.16):
+        for e in (-0.9, 0.0):  # 벽에서 기둥까지, 기둥에서 간판 끝까지
+            pole(spot(face, s + e, 0.05, z + high + t), spot(face, s, out + (w + 0.15 if e == 0 else 0), z + high + t), 0.035)
+    pole(spot(face, s, 0.05, z + high + h + 1.0), spot(face, s, out, z + high + h + 0.1), 0.025)
+    pole(spot(face, s, out, z + high + h + 0.45), spot(face, s, out + w, z + high + h + 0.16), 0.02)
+    o = out + 0.1
+    panel("paint", face, s - 0.04, s + 0.04, o, o + w, z + high + 0.13, z + high + 0.13 + h, (0.42, 0.41, 0.38))
+    i = fresh("h", CLINICS, spot(face, s, out))
+    for e in (-1, 1):
+        picture("h", i, spot(face, s + e * 0.043, o + w / 2, z + high + 0.13 + h / 2), n * e * -1, w - 0.02, h - 0.02, d * e)
+
+
+rows = [(q, 0.0) for q in faces]  # 큰 건물의 벽에는 앞으로 붙이고, 헛간은 앞쪽 1.3m를 가게로 바꾼다
+for hut in sheds:
+    q = list(shapely.geometry.polygon.orient(hut, 1).exterior.coords)
+    for a, b in zip(q, q[1:]):
+        long = math.dist(a, b)
+        if long > 1.6:
+            d = ((b[0] - a[0]) / long, (b[1] - a[1]) / long)
+            n = (d[1], -d[0])
+            rows.append((((a[0] - n[0] * 1.3, a[1] - n[1] * 1.3), d, n, long), 1.3))
+east_shops = rigs = 0
+for face, inside in rows:
+    front = LineString([spot(face, s, inside + 0.02)[:2] for s in (0, face[3])])
+    m = front.interpolate(0.5, normalized=True)
+    p = east_walk.interpolate(east_walk.project(m))
+    v = np.array([p.x - m.x, p.y - m.y])
+    if m.distance(p) > 20 or np.dot(v, face[2]) < 0.7 * np.linalg.norm(v) or not inside and tin.distance(m) < 1.0 or town.intersection(LineString([m, p])).length > 0.05:
+        continue
+    count = max(1, round(face[3] / 3.4))
+    for i in range(count):
+        s0, s1 = face[3] * i / count + 0.02, face[3] * (i + 1) / count - 0.02
+        deep = inside or min(1.2, east_walk.distance(LineString([spot(face, s, 0)[:2] for s in (s0, s1)])) - 1.6)
+        for a, b in ((s0, s1), (s0, (s0 + s1) / 2), ((s0 + s1) / 2, s1)):
+            if deep < 0.18 or b - a < 1.1:
+                continue
+            q = Polygon([spot(face, s, o)[:2] for s, o in ((a, 0.06), (b, 0.06), (b, deep + 0.05), (a, deep + 0.05))])
+            if q.intersects(keep) or q.intersection(town).area > 0.02 or any(q.intersection(f).area > 0.02 for f in fronts):
+                continue
+            shop(face, a, b, deep, 0.9)
+            east_shops += 1
+            out = min(deep + 1.5, east_walk.distance(Point(spot(face, a, 0)[:2])) - 0.35)
+            if b - a > 2 and out > deep + 0.5 and rng.random() < 0.5 and Point(spot(face, a, out)[:2]).distance(keep) > 0.2:
+                rig(face, a, out)
+                rigs += 1
+            if a == s0 and b == s1:
+                break
+print("동쪽 가게", east_shops, "기둥 간판", rigs)
+
 # --- 길가 물건 ------------------------------------------------------------------
 for x, y in filter(lambda p: ours(p), conf["가로등"]):
     line = min((south, north, east), key=lambda q: q.distance(Point(x, y)))
@@ -654,24 +716,6 @@ shelf = Polygon([*front.coords, *list(step.coords)[::-1]]).buffer(0)
 for a, c, n in sides(shelf):
     upright("render", a, c, base, base + 4.4, n, CREAM)
 lid(shelf, base + 4.4)
-
-# 뒤의 깎은 비탈: 회색 시멘트를 뿌린 면에 가로 단과 물길(GW17591, GW22837). 자리와 높이는 추정
-crest = [(-70, 214), (0, 232), (50, 246), (84, 262), (104, 288)]
-back = LineString(crest)
-for k in range(4) if ours(50, 250) else ():
-    inner, outer = back.offset_curve(k * 8.5), back.offset_curve(k * 8.5 + 6.6)
-    level = lambda s, up: 22.0 + up * 7.6 * min(1.0, (1 - s) * 3.2)
-    rows = np.linspace(0, 1, 45)
-    for s, e in zip(rows, rows[1:]):
-        lo = [inner.interpolate(v, normalized=True).coords[0] for v in (s, e)]
-        hi = [outer.interpolate(v, normalized=True).coords[0] for v in (s, e)]
-        ledge = [back.offset_curve((k + 1) * 8.5).interpolate(v, normalized=True).coords[0] for v in (s, e)]
-        for (p, h0, q, h1, tone) in ((lo, k, hi, k + 1, 0.82), (hi, k + 1, ledge, k + 1, 1.0)):
-            pts = [(*p[0], level(s, h0)), (*p[1], level(e, h0)), (*q[1], level(e, h1)), (*q[0], level(s, h1))]
-            L = back.length
-            m = np.cross(np.array(pts[1]) - pts[0], np.array(pts[3]) - pts[0])
-            m = m if m[2] > 0 else -m
-            quad("render", pts, [(s * L, h0 * 9), (e * L, h0 * 9), (e * L, h0 * 9 + 9), (s * L, h0 * 9 + 9)], tuple(c * tone for c in (0.72, 0.70, 0.64)), normal=tuple(m / max(np.linalg.norm(m), 1e-6)))
 
 # --- 걷는 길 --------------------------------------------------------------------
 line3 = lambda q, low=0.0: [[round(x, 3), round(y, 3), round(g(x, y) - low, 3)] for x, y in q.segmentize(1.0).coords]

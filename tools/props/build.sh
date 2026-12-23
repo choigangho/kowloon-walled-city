@@ -14,6 +14,7 @@ python3 tools/props/rooms.py
 python3 tools/props/facade.py
 python3 tools/props/south.py
 python3 tools/props/trees.py
+python3 tools/props/north.py
 python3 tools/props/doors.py
 python3 tools/props/fronts.py
 python3 tools/props/signs_alley.py
