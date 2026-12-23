@@ -241,6 +241,23 @@ GOODS = {  # 업종: (안쪽 벽, 왼쪽 벽, 길 쪽, 벽에 거는 것). 자�
 }
 OUTSIDE = {"士多", "辦館", "米舖", "泰國雜貨", "海鮮", "五金", "文具", "傢俬", "電器"}  # 보도까지 물건을 내놓는 업종(추정)
 HANG = {r["이름"]: float(r["놓는 높이_m"]) for f in ("indoor", "rooms", "south") for r in csv.DictReader(open(f"data/props_{f}.csv", encoding="utf-8-sig")) if r["붙는 곳"] == "벽"}
+# 가게 안의 마감. 재질 이름은 game/surface/surfaces.gd와 같고, 근거와 추정은 docs/surfaces.md에 있다.
+# (벽 위, 벽 아래, 아래쪽 띠의 높이 m, 바닥). 벽 아래가 None이면 한 재질로 끝까지 올린다
+EATERY = [("paint", "tile_flower", 1.8, "floor_mosaic"), ("paint", "tile_pink", 1.5, "floor_mosaic"), ("paint", "tile_white", 1.6, "floor_dots"), ("tile_white", None, 0, "floor_mosaic")]
+KITCHEN = [("tile_white", None, 0, "floor_small"), ("paint", "tile_white", 2.0, "floor_small"), ("paint", "tile_pink", 1.5, "floor_small")]
+GROCERY = [("paint", "paint", 1.2, "floor_dots"), ("limewash", None, 0, "floor_worn"), ("cream", None, 0, "floor_small"), ("paint", None, 0, "floor_mosaic"), ("drip", "paint", 1.2, "floor_worn")]
+WORKSHOP = [("limewash", None, 0, "floor_worn"), ("drip", None, 0, "floor_worn"), ("cream", "paint", 1.2, "floor_worn"), ("boards", None, 0, "floor_small")]
+PARLOUR = [("paint", "boards", 1.1, "floor_mosaic"), ("marble", None, 0, "floor_dots"), ("paint", None, 0, "floor_mosaic"), ("boards", None, 0, "floor_dots"), ("paint", "marble", 1.3, "floor_mosaic")]
+BATH = [("paint", "tile_pink", 1.4, "floor_dots"), ("paint", "tile_white", 1.4, "floor_mosaic"), ("paint", "tile_flower", 1.35, "floor_dots")]
+WALLS = {
+    **dict.fromkeys(("茶餐廳", "酒家", "潮州菜館", "涼茶", "餅家"), EATERY), **dict.fromkeys(("燒臘", "粥麵", "海鮮"), KITCHEN),
+    **dict.fromkeys(("士多", "辦館", "米舖", "泰國雜貨", "文具", "電器", "鞋公司"), GROCERY), **dict.fromkeys(("五金", "洗衣", "傢俬"), WORKSHOP),
+    **dict.fromkeys(("參茸", "藥房", "影相", "鐘錶", "大押", "金行", "地產", "時裝", "洋服"), PARLOUR), "理髮": BATH,
+}
+UPPER = [(0.86, 0.85, 0.78), (0.80, 0.77, 0.62), (0.66, 0.76, 0.68), (0.66, 0.75, 0.79), (0.84, 0.72, 0.66)]  # 흰색, 크림, 옅은 녹색, 옅은 파랑, 옅은 분홍
+LOWER = [(0.24, 0.42, 0.34), (0.24, 0.42, 0.34), (0.26, 0.38, 0.50), (0.46, 0.30, 0.22), (0.50, 0.52, 0.46)]  # 녹색(둘), 파랑, 갈색, 회녹색
+CHIPS = [(0.16, 0.36, 0.27), (0.16, 0.36, 0.27), (0.62, 0.64, 0.58), (0.68, 0.36, 0.36), (0.24, 0.38, 0.52)]  # 잔타일(紙皮石): 짙은 녹색(둘), 흰색, 분홍, 파랑
+finish = np.random.default_rng(1987)  # 물건의 자리가 바뀌지 않게 따로 뽑는다
 DOOR = 0.95  # 가게마다 오른쪽에 비워 두는 드나드는 폭
 outdoors, stairs = [], []  # 보도에 내놓을 물건, 위층 계단 입구의 앞자리
 rooms = []  # 연 가게마다 (문 앞에서 안까지 걸을 점들, 비울 자리, 놓은 물건의 자리)
@@ -270,6 +287,27 @@ def barrier(shape, z, h):
     for a, b in zip(c, c[1:]):
         for v in ((*a[:2], z), (*b[:2], z), (*b[:2], z + h), (*a[:2], z), (*b[:2], z + h), (*a[:2], z + h)):
             solid.extend(world(v))
+
+
+def lining(trade, at, s0, s1, deep, z, head):
+    """연 가게의 벽, 바닥, 천장. 면마다 재질이 하나이고 UV는 바닥에서 잰 m, 가게마다 32m씩 어긋난다."""
+    pick = lambda table: table[int(finish.integers(len(table)))]
+    high, low, band, ground = pick(WALLS[trade])
+    away = 32.0 * int(finish.integers(1, 60))
+    paint = {"paint": pick(UPPER), "tile_pink": pick(CHIPS)}
+    base = {"paint": pick(LOWER), "tile_pink": paint["tile_pink"]}
+    ring = [at(s, o, 0)[:2] for s, o in ((s0, 0), (s0, -deep), (s1, -deep), (s1, 0))]
+    long, top = away, head - z
+    for a, b, n in zip(ring, ring[1:], (at(1, 0, 0), at(0, 1, 0), at(-1, 0, 0))):
+        n = (n[0] - at(0, 0, 0)[0], n[1] - at(0, 0, 0)[1], 0)
+        w = math.dist(a, b)
+        for kind, lo, hi, colors in ((low, 0, band, base), (high, band, top, paint)):
+            if hi > lo:
+                quad("shop_" + kind, [(*a, z + lo), (*b, z + lo), (*b, z + hi), (*a, z + hi)], [(long, lo), (long + w, lo), (long + w, hi), (long, hi)], colors.get(kind, WHITE), True, n)
+        long += w
+    uv = [(away, 0), (away, deep), (away + s1 - s0, deep), (away + s1 - s0, 0)]
+    quad("shop_" + ground, [(*p, z + 0.02) for p in ring], uv, WHITE, True, (0, 0, 1))
+    quad("shop_" + ("slab" if finish.random() < 0.3 else "paint"), [(*p, head) for p in ring], uv, UPPER[0], normal=(0, 0, -1))
 
 
 def furnish(trade, at, d, n, left, right, deep, z, head):
@@ -346,14 +384,7 @@ def shopfront(me, a, d, n, long, z, low, tone):
         room = Polygon([at(s, o, 0)[:2] for s, o in ((s0 + e, -0.05), (s1 - e, -0.05), (s1 - e, -deep), (s0 + e, -deep))])
         if w > 2.4 and rng.random() < 0.72 and me.shape.buffer(0.02).contains(room) and not any(room.intersection(q).area > 0.01 for q in me.rooms):
             me.rooms.append(room)  # 모퉁이 집의 두 앞면에서 낸 방이 겹치지 않게 한다
-            inner = (0.62, 0.64, 0.60)
-            face("render", s0 + e, s1 - e, -deep, z, head, inner)
-            for s, m in ((s0 + e, d), (s1 - e, (-d[0], -d[1]))):
-                wall("render", at(s, 0, 0)[:2], at(s, -deep, 0)[:2], z, head, m, inner, True)
-            ring = [at(s, o, 0)[:2] for s, o in ((s0 + e, 0), (s1 - e, 0), (s1 - e, -deep), (s0 + e, -deep))]
-            uv = [(0, 0), (w, 0), (w, deep), (0, deep)]
-            quad("floor_brick", [(*p, z + 0.02) for p in ring], uv, (0.8, 0.76, 0.7), True, (0, 0, 1))
-            quad("render", [(*p, head) for p in ring], uv, (0.7, 0.7, 0.66), normal=(0, 0, -1))
+            lining(SIGNS["업종"][trade], at, s0 + e, s1 - e, deep, z, head)
             face("granite", s0 + e, s1 - e, 0.004, low, z + 0.02, (0.75, 0.75, 0.72), False)
             rise = z + 0.02 - min(g(*at(s, 0.5, 0)[:2]) for s in (s1 - e, s1 - e - DOOR))
             if rise > 0.04:  # 비탈에서 보도보다 높은 바닥: 디딤돌과 몸이 오르는 작은 비탈
