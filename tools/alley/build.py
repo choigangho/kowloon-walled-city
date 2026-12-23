@@ -305,6 +305,7 @@ for sheet in ("data/props.csv", "data/props_indoor.csv", "data/props_facade.csv"
             centred.add(r["이름"])
 placed = []
 solids = [("우물", p[0][1], Polygon(p)) for p in json.load(open("data/shrine.json"))["막는_곳"] if Polygon(p).intersects(region)]  # tools/yamen/shrine.py가 만드는 우물. 길이 비켜 간다
+seen = []  # 놓은 것과 그 자리
 used = []  # 벽마다 물건이 차지한 자리: (벽, 시작, 끝, 아래, 위)
 kept = []  # data/places에서 직접 정한 자리: (벽, 시작, 끝, 아래, 위). 규칙으로 놓는 물건은 비켜 간다
 SEAM = rounds.intersection(region.difference(region.buffer(-0.9))).buffer(0.32)  # 이웃 구역과 이어지는 곳의 걷는 길. 여기서는 길을 비킬 수 없어 물건을 두지 않는다
@@ -337,6 +338,7 @@ def put(prop, face, s, z, out=0.0, solid=None, floor=False):
         return
     if z - g1(at) < 2.2 and QUIET.intersects(body):
         return
+    seen.append((prop, (*spot(face, s), z)))
     used.append((face["id"], s - w, s + w, z, z + tall[prop]))
     placed.append({"prop": prop, "high": bool(z - g1(at) > 4), "at": [round(v, 3) for v in godot(*at, z)], "yaw": round(math.degrees(math.atan2(n[0], -n[1])), 2)})
     if solid:
@@ -384,23 +386,22 @@ KIN = {  # 서로 바꿔 놓을 수 있는 것. 사진마다 다르게 생긴 �
     "gate_scissor": ["gate_scissor", "gate_scissor_rust", "gate_folded"],
     "shutter": ["shutter", "shutter_ajar", "shutter_brown"],
     "door_sheet": ["door_sheet", "door_batten", "door_grille", "door_patched", "gate_leaf_dark"],
+    "home_door": ["home_door_iron", "home_door_planks", "home_door_bars", "home_door_teal", "home_door_perf", "home_door_wood", "home_door_paper", "door_grille", "door_patched"],
     "window_steel": ["window_steel", "win_bricked", "win_wired", "win_slot", "win_rust", "win_lattice", "win_louvre", "win_ochre", "win_board"],
     "meter_board": ["meter_board", "meter_column", "meter_cage", "meter_scatter"],
     "위층창": ["window_steel", "win_cream", "win_teal_open", "win_board", "win_rust", "win_floral", "win_lattice", "win_louvre", "win_ochre", "win_wired", "win_ac"],
     "cage_window": ["cage_window", "cage_heart", "cage_mesh", "cage_lattice", "cage_arch", "cage_blue", "cage_white", "cage_shut", "rack_plants"],
 }
-seen = []  # 고른 것과 그 자리
 
 
 def apart(prop, face, s, z=0.0):
-    """같은 무리 가운데 가까이에 없는 것을 고른다. 모두 가까이에 있으면 가장 먼 것."""
-    if prop not in KIN:
-        return prop
+    """가까이에 같은 것이 있으면 같은 무리에서 가까이에 없는 것으로 바꾼다. 모두 가까이에 있으면 가장 먼 것."""
     here = (*spot(face, s), z)
-    far = {k: min((math.dist(here, p) for q, p in seen if q == k), default=99) + rng.uniform(0, 3) for k in KIN[prop]}
-    name = max(far, key=lambda k: min(far[k], 12) + rng.uniform(0, 1))
-    seen.append((name, here))
-    return name
+    far = lambda k: min((math.dist(here, p) for q, p in seen if q == k), default=99)
+    group = KIN.get(prop) or next((g for g in KIN.values() if prop in g), None)
+    if group and (prop in KIN or far(prop) < 9):
+        prop = max(group, key=lambda k: min(far(k), 14) + rng.uniform(0, 2))
+    return prop
 
 
 def fresh(names):
@@ -785,7 +786,7 @@ for i, (name, lane) in enumerate(lanes.items()):
     routes["routes"].append({"id": f"A{i + START:02d}", "kind": "alley", "pts": [[round(x, 3), round(y, 3), round(g1((x, y)), 3)] for x, y in line.coords]})
 assert not blocked_lanes, ("골목이 막혀 돌아감", blocked_lanes)
 indoors = shapely.contains(region.intersection(wkt.loads(json.load(open("tools/graybox/work/street.json"))["edge"])), shapely.points(px, py))  # 구역 밖이나 성채 밖 빈터로 돌아가지 않게 한다
-frame, tight = region.buffer(-0.5, join_style="mitre"), unary_union([p for *_, p in solids]).buffer(0.26)
+frame, tight = region.buffer(-0.5, join_style="mitre"), unary_union([p for *_, p in solids]).buffer(0.46)
 for r in routes["routes"]:  # 성채 전체를 도는 길이 소품에 걸리면 만든 골목 안에서만 비켜 가게 한다
     if r["kind"] != "alley" or r["id"].startswith("A"):
         continue

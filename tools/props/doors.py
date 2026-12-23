@@ -65,7 +65,7 @@ def _(m):
     x, n, step = -w / 2 + 0.21, 17, 0.058
     for i in range(n):
         z0, z1 = (0.035, 0.08) if i % 2 else (0.08, 0.035)
-        m.grid("paint_white", [[(x, 0.03, z0), (x + step, 0.03, z1)], [(x, h - 0.03, z0), (x + step, h - 0.03, z1)]], uv_scale=(0.06, 0.5))
+        m.grid("paint_white", [[(x, 0.03, z0), (x + step, 0.03, z1)], [(x, h - 0.03, z0), (x + step, h - 0.03, z1)]], uv_scale=(0.02, 0.04))
         x += step
     m.box("steel", (0.03, h - 0.06, 0.05), (x + 0.012, h / 2, 0.055), 0.004)
     handle(m, x + 0.012, 1.0, 0.078, "steel")
