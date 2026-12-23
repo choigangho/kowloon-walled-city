@@ -82,3 +82,9 @@
 | 차의 모양과 거리에 선 모습 | Gwulo GW22835, GW22836(1987), Wikimedia Commons WM017, 드라이브 fl_bc1fcfc1 | WM은 원래 표기대로. 나머지는 권리 있음. 참고만 하고 상표와 상호, 번호판은 쓰지 않음 |
 | 차의 도색, 번호판, 소형버스의 띠 | 위키백과 [Taxis of Hong Kong](https://en.wikipedia.org/wiki/Taxis_of_Hong_Kong), [Public light bus](https://en.wikipedia.org/wiki/Public_light_bus), South China Morning Post의 택시 도색 기사 | 글만 참고함 |
 | 승합차와 이층버스의 크기 | CarsGuide의 1981년 승합차 제원, 위키백과의 Leyland Victory Mark 2 | 숫자만 참고함 |
+| 먼 배경: 북쪽과 동쪽 아파트 단지, 공항 북쪽, 낮은 동네의 자리 | 정사 항공사진 DOP5000 11-NW-B, 11-NE-A(1982년). Lands Department, HKSAR Government, via DATA.GOV.HK | 출처 표기 |
+| 먼 배경: 활주로, 九龍灣, 觀塘, 土瓜灣, 紅磡 | Wikimedia Commons WM011(1980년대 啟德 항공사진) | 퍼블릭 도메인 |
+| 먼 배경: 서쪽과 남쪽 해안, 旺角과 深水埗의 거리 방향 | 1:15840 九龍 지도 HE08(1970년). Lands Department, HKSAR Government, via DATA.GOV.HK | 출처 표기 |
+| 먼 배경: 산의 높이 | NASA SRTM 1초 격자, [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)의 N22E114 | 퍼블릭 도메인 |
+| 먼 배경: 고층 아파트의 방향과 높이, 산 빛깔 | Wikimedia Commons WM001, WM022(1989년 3월) | 참고만 함 |
+| 먼 배경: 단지와 높은 건물의 완공 연도, 높이 | 위키백과 [Chuk Yuen Estate](https://en.wikipedia.org/wiki/Chuk_Yuen_Estate), [Public housing estates in Wong Tai Sin](https://en.wikipedia.org/wiki/Public_housing_estates_in_Wong_Tai_Sin), [Lok Fu Estate](https://en.wikipedia.org/wiki/Lok_Fu_Estate), [List of tallest buildings in Hong Kong](https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Hong_Kong), Midland의 [Lung Poon Court](https://www.midland.com.hk/en/estate/Kowloon-Diamond-Hill-Lung-Poon-Court-E00278) | 글만 참고함 |
