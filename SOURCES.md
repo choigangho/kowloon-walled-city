@@ -72,3 +72,6 @@
 | 東頭村道 북쪽: 지붕, 묘지의 단, 나무, 길 | 정사 항공사진 DOP1000(1976년, 1982년). Lands Department, HKSAR Government, via DATA.GOV.HK | 출처 표기 |
 | 東頭村道 북쪽: 비탈의 물길, 培民村의 지붕, 美寶樓와 공사 중인 길 | Wikimedia Commons WM017(1989), 드라이브의 openverse 사진 fl_96a7a83c(1980년대 중반) | 참고만 함 |
 | 東頭村道 북쪽: 美寶樓의 준공과 층수 | [위키백과 Mei Tung Estate](https://en.wikipedia.org/wiki/Mei_Tung_Estate) | 글만 참고함 |
+| 차의 모양과 거리에 선 모습 | Gwulo GW22835, GW22836(1987), Wikimedia Commons WM017, 드라이브 fl_bc1fcfc1 | WM은 원래 표기대로. 나머지는 권리 있음. 참고만 하고 상표와 상호, 번호판은 쓰지 않음 |
+| 차의 도색, 번호판, 소형버스의 띠 | 위키백과 [Taxis of Hong Kong](https://en.wikipedia.org/wiki/Taxis_of_Hong_Kong), [Public light bus](https://en.wikipedia.org/wiki/Public_light_bus), South China Morning Post의 택시 도색 기사 | 글만 참고함 |
+| 승합차와 이층버스의 크기 | CarsGuide의 1981년 승합차 제원, 위키백과의 Leyland Victory Mark 2 | 숫자만 참고함 |

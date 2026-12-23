@@ -287,7 +287,7 @@ cover(play, "footway", (1.05, 1.0, 0.92))
 cover(village, "soil", (1.7, 1.75, 1.8))
 cover(lane_area, "paving", step=2.0)
 cover(yard_new, "asphalt", (0.62, 0.62, 0.64))
-cover(dig.difference(unary_union([slope, yard_new, play])), "soil", (4.4, 2.35, 1.15))
+cover(dig.difference(unary_union([slope, yard_new, play])), "soil", (6.0, 3.3, 1.6))
 cover(wild, "grass", (0.62, 0.66, 0.55), step=3.0, tilt=True)
 cover(slope.difference(yard_new), "render", (1.0, 1.0, 1.0), step=1.0, tilt=True)
 
@@ -846,7 +846,7 @@ print("나무", len(spots))
 # --- 교차로 동쪽: 빈 흙 터와 초록 가림막 동 --------------------------------------------------
 cover(far_w, "soil", (1.8, 1.7, 1.6), step=4.0)
 cover(yard.difference(site), "footway", step=4.0)
-cover(site, "soil", (4.3, 2.75, 1.5), step=4.0)
+cover(site, "soil", (6.4, 4.0, 2.1), step=4.0)
 boarding([(222, 340), (237, 372), (244, 398), (250, 420)], 2.4, (0.40, 0.13, 0.10))
 boarding([(335, 301), (335, 420), (250, 420)], 2.4, (0.40, 0.42, 0.40))
 q = conf["초록_가림막"]
