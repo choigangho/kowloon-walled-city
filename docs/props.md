@@ -84,3 +84,29 @@ PropKit.hose(self, PackedVector3Array([Vector3(0, 3.2, 0), Vector3(0, 3.1, -2), 
 - 바깥으로 연 창(`win_teal_open`, `win_ac`, `win_wide_*`)은 0.45~0.53m 튀어나옵니다. 사람이 지나는 골목에서는 머리 위에만 답니다.
 - 근거가 추정인 것은 고친 오수관과 집 문 네 가지(여닫은 모습까지 8종)입니다. 집 문은 사진에 찍힌 철문·창살·널을 집 문 크기에 맞춘 것입니다. 나머지 44종은 사진에서 모양을 확인했고, 치수는 모두 추정입니다.
 - LOC_pmru06590~06592와 WM020은 폴 루돌프의 슬라이드로, 찍은 해가 1960~1980년으로만 적혀 있고 어느 면인지도 모릅니다. 1987년의 특정 건물 모습이라는 뜻은 아닙니다.
+
+## 집, 가게, 공장 소품 둘째 묶음
+
+같은 가구와 기계가 여러 방에 되풀이되지 않도록 71종을 새로 만들었습니다. 집 안 34종, 가게 18종, 작은 공장 19종이고 색만 바꾼 것은 없습니다. 목록과 치수, 물건마다 근거는 [data/props_rooms.csv](../data/props_rooms.csv), 모델은 `tools/props/rooms.py`가 `homes.py`, `shops.py`, `works.py`를 불러 만듭니다. 한 개만 다시 만들 때는 이름을 붙입니다(`python3 tools/props/rooms.py bed_iron`).
+
+![견본 방 둘째 묶음](props_sets.jpg)
+
+견본 방은 소품을 확인하려고 지어낸 배치입니다. 실제 방에는 아직 놓지 않았습니다.
+
+![둘째 묶음 목록](props_rooms_b.jpg)
+
+- 근거는 사진 6종, 도면 53종, 추정 12종입니다. 도면은 단면도에 그 물건이 있었다는 것만 확인했고 **모양은 추정**이라는 뜻입니다.
+- 추정 12종: `closet_steel`, `cupboard_mesh`, `washer_tub`, `fan_stand`, `heater_gas`, `barber_chair_old`, `hair_dryer`, `roast_window`, `drinks_cooler`, `sausage_stuffer`, `dough_mixer`, `grinder_plastic`.
+- 치수는 모두 추정입니다. 그림, 달력, 차림표, 포장의 글은 지어냈고 사진을 무늬로 쓰지 않았습니다.
+- 묶음 소품은 자리를 넓게 씁니다. `table_round`, `eatery_table`은 의자까지 1.6m 사방, `roast_oven`, `press_wheel`, `paper_winder`는 1.5m 안팎이 필요합니다.
+
+| 쓰는 곳 | 기존 소품 | 섞어 쓸 수 있는 새 소품 |
+| --- | --- | --- |
+| 침대 | `bed_bunk` | `bed_iron`, `bed_loft`, `bed_board`, `crib` |
+| 옷장, 서랍장 | `wardrobe`, `tv_drawers` | `wardrobe_arch`, `closet_steel`, `chest_tall`, `cabinet_glass`, `tv_legs` |
+| 부엌 | `kitchen_counter` | `kitchen_slab`, `kitchen_stand`, `cupboard_mesh`, `fridge_home` |
+| 식탁 | `table_meal` | `table_round`, `table_tea`, `eatery_table` |
+| 이발소, 치과 | `barber_chair`, `dentist_chair`, `dentist_unit` | `barber_chair_old`, `barber_station`, `hair_dryer`, `dentist_chair_drill`, `medicine_cabinet` |
+| 가게 | `counter_glass`, `shop_shelves`, `medicine_drawers` | `counter_wood`, `drinks_cooler`, `herb_jars` |
+| 만두, 사탕 작업장 | `bench_dumpling`, `bench_candy`, `sack_stack` | `bench_wrap`, `bench_candy_long`, `sacks_plastic`, `shelf_ply` |
+| 기계 | `press_plastic`, `noodle_machine` | `press_wheel`, `spinning_frame`, `paper_winder`, `dough_mixer`, `grinder_plastic` |

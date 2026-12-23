@@ -6,7 +6,8 @@ import numpy as np
 
 V = lambda *a: np.array(a, float)
 TEXTURED = {name: name for name in ("paint_cream", "paint_green", "paint_blue", "paint_red", "enamel", "iron", "rust", "zinc", "pvc", "wood", "wicker", "gate", "plaster",
-                                     "mosaic", "tile_white", "tile_yellow", "tile_blue", "carton", "sack", "veneer", "formica", "steel", "quilt", "ticking", "roofdeck")}
+                                     "mosaic", "tile_white", "tile_yellow", "tile_blue", "carton", "sack", "veneer", "formica", "steel", "quilt", "ticking", "roofdeck",
+                                     "brick", "bamboo", "upholstery", "leather", "paint_grey", "wood_paint")}
 
 
 def linear(rgb):
@@ -248,7 +249,7 @@ def material(key, images):
             images.append(name)
         return {"index": images.index(name)}
     out = {"name": key}
-    if key in ("signs", "goods"):
+    if key in ("signs", "goods", "art"):
         out["pbrMetallicRoughness"] = {"baseColorTexture": tex(key + ".jpg"), "metallicFactor": 0, "roughnessFactor": 0.45}
     elif key in TEXTURED:
         out["pbrMetallicRoughness"] = {"baseColorTexture": tex(key + (".png" if key == "gate" else ".jpg")), "metallicRoughnessTexture": tex(key + "_orm.jpg")}
@@ -258,7 +259,8 @@ def material(key, images):
     else:
         rough, extra = {"plain": (0.5, {}), "cloth": (0.95, {}), "leaf": (0.7, {}), "glass": (0.22, {}), "rubber": (0.45, {}), "chrome": (0.22, {}), "clear": (0.08, {}),
                         "tube": (0.4, {"emissiveFactor": [0.85, 0.97, 1.0], "extensions": {"KHR_materials_emissive_strength": {"emissiveStrength": 5.0}}}),
-                        "bulb": (0.4, {"emissiveFactor": [1.0, 0.72, 0.38], "extensions": {"KHR_materials_emissive_strength": {"emissiveStrength": 4.0}}})}[key]
+                        "bulb": (0.4, {"emissiveFactor": [1.0, 0.72, 0.38], "extensions": {"KHR_materials_emissive_strength": {"emissiveStrength": 4.0}}}),
+                        "ember": (0.9, {"emissiveFactor": [1.0, 0.26, 0.04], "extensions": {"KHR_materials_emissive_strength": {"emissiveStrength": 1.6}}})}[key]
         out["pbrMetallicRoughness"] = {"metallicFactor": 0.5 if key == "chrome" else 0, "roughnessFactor": rough}
         if key == "clear":  # 비치는 유리와 비닐
             out["pbrMetallicRoughness"]["baseColorFactor"] = [1, 1, 1, 0.22]
