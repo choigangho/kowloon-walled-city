@@ -1,7 +1,7 @@
-"""집, 가게, 공장 소품 셋째 묶음을 만든다.
+"""집, 가게, 공장 소품 셋째 묶음과 실내 등을 만든다.
 
 python3 tools/props/more.py [이름 ...]  →  game/props/*.gltf 와 data/props_more.csv
-모양은 homes_more.py, goods_more.py, shops_more.py, works_more.py에 있다. 기준점은 indoor.py와 같다.
+모양은 homes_more.py, goods_more.py, shops_more.py, works_more.py, lights_more.py에 있다. 기준점은 indoor.py와 같다.
 근거: 기록(그런 일터나 물건이 성채에 있었다는 글만 확인), 추정(같은 때 홍콩에서 흔했던 물건으로 지어냄).
 """
 import csv
@@ -15,7 +15,7 @@ from mesh import Mesh
 from parts import PROPS
 from props import OUT, ROOT
 
-for part in ("homes_more", "goods_more", "shops_more", "works_more"):
+for part in ("homes_more", "goods_more", "shops_more", "works_more", "lights_more"):
     if importlib.util.find_spec(part):
         importlib.import_module(part)
 NAMES = [name for name, p in PROPS.items() if p["fn"].__module__.endswith("_more")]  # 부품을 빌려 온 앞 묶음은 뺀다
