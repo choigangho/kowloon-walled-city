@@ -56,7 +56,7 @@ Godot 4.8에서 `game/project.godot`을 열고 F5를 누릅니다. WASD로 걷�
 - `data/links.csv`: 위층 연결로 보이는 묶음 6개
 - `data/graybox_floors.csv`: 모형에 쓴 층수와 계단실 유무(모두 추정)
 - `data/ortho_heights.csv`: 1982년 항공사진 두 장으로 잰 안쪽 건물 165칸의 높이(추정, ±2층). `photo_heights.csv`에 없는 칸에 씀
-- `data/facade.csv`: 사진을 보고 옮겨 적은 바깥 외벽 1,015칸의 창, 발코니, 색과 근거. 설명은 [docs/facade.md](docs/facade.md)
+- `data/facade.csv`: 사진을 보고 옮겨 적은 바깥 외벽 1,400칸의 창, 발코니, 색과 근거. 설명은 [docs/facade.md](docs/facade.md)
 - `data/ground_points.csv`, `data/ground_buildings.csv`: 1961년 표고점과 건물별 땅 높이·층수 상한
 - `data/props.csv`: 골목 소품 44종의 크기와 근거. 설명은 [docs/props.md](docs/props.md)
 - [docs/surfaces.md](docs/surfaces.md): 벽, 바닥, 천장 재질 18종과 본 사진. 그림은 `python3 tools/surface/textures.py`로 다시 그림

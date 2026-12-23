@@ -1,7 +1,7 @@
 """data/zone.json 과 data/city.json 으로 회색 상자 모형을 만든다. 층수, 계단 자리, 연결 층은 모두 추정이다.
 높이는 해발(m)이다. 땅은 1961년 표고점을 이어 만들고, 구역 건물의 바닥은 층 높이 간격의 같은 눈금(Z0+층*H)에 맞춘다.
 결과: game/data/{walls,slabs,stairs,bridges,context,collide}.bin (삼각형 float32. inside와 collide는 zlib으로 압축해 .z로 둔다), route.json(검사용 길)"""
-import json,math,heapq,os,sys,time,zlib
+import glob,json,math,heapq,os,sys,time,zlib
 from multiprocessing import get_context
 import numpy as np, shapely
 from shapely.geometry import Polygon,LineString,Point,box
@@ -60,11 +60,20 @@ shapely.prepare(inner); shapely.prepare(wall); inn=shapely.contains(inner,pts); 
 def near(gs,r):     # 도형에서 r 안쪽인 칸
     u=unary_union(list(gs)).buffer(r); shapely.prepare(u); return shapely.contains(u,pts)
 clear=~near([allb],.5); sh_obs=near(SR.values(),.5); ctx=near(CTX,.6)
+def placed():          # data/places 에 손으로 놓은 물건 가운데 몸이 부딪히는 것. 추정으로 놓은 계단의 입구가 비켜 간다
+    size={}
+    for f in sorted(glob.glob('data/props*.csv')):
+        for r in csv.DictReader(open(f,encoding='utf-8-sig')):
+            if r.get('부딪힘')=='예': size.setdefault(r['이름'],float(r['폭_m']))
+    size|={'crate':.85,'planks':1.1}
+    return [Point(float(r['x']),float(r['y'])).buffer(size[r['소품']]/2+.55) for f in sorted(glob.glob('data/places/*.csv')) for r in csv.DictReader(open(f,encoding='utf-8-sig')) if r['소품'] in size]
+HAND=unary_union(placed()); hand=near([HAND],.01)
 GRID=pts; NG=n      # 뒤에서 pts와 n을 다른 데 쓴다
-def path(s,goal,ground=False,only=None):
+def path(s,goal,ground=False,only=None,shy=False):     # shy: 손으로 놓은 물건을 비켜 간다
     only is None or shapely.prepare(only)
     cost=np.where(inn,1.,np.where(inw,5.,4.)); bad=sh_obs|ctx if only is None else sh_obs|~shapely.contains(only,GRID)      # only: 이 안으로만 지나간다
     if ground: cost=np.where(inn,1.,np.where(inw,5.,.5))
+    if shy: cost=cost+40*hand
     ij=lambda p:(int((p[1]-Y0)/G),int((p[0]-X0)/G)); a=ij(s); t=None if goal is None else ij(goal)
     D={a:0.}; pr={}; hq=[(0.,a)]
     while hq:
@@ -84,7 +93,7 @@ def path(s,goal,ground=False,only=None):
                 nd=d+math.hypot(di,dj)*cost[e]
                 if nd<D.get(e,1e9): D[e]=nd; pr[e]=c; heapq.heappush(hq,(nd,e))
 # --- 층 눈금: 구역 건물은 모두 Z0+층*H 에 바닥을 둔다. 맨 아래층만 높이를 2.2~3.2m로 바꿔 골목 높이에 맞추고, 남는 차이(최대 약 0.9m)는 문 안쪽 경사로로 잇는다 ---
-GP=dict(zip(SH,fork(lambda k:path(SH[k][4],None,True),list(SH))))
+GP=dict(zip(SH,fork(lambda k:path(SH[k][4],None,True,shy=k in AUTO),list(SH))))
 HOMES=[]     # 들어갈 수 있는 집: 층계참이나 복도 벽에 문을 내고 2.8 x 4m 안팎의 방을 판다
 def rectangle(a,d,n,u0,u1,v0,v1): return Polygon([(a[0]+d[0]*u+n[0]*v,a[1]+d[1]*u+n[1]*v) for u,v in((u0,v0),(u1,v0),(u1,v1),(u0,v1))])
 def homes():
@@ -154,7 +163,7 @@ def door(k):           # 계단실에서 골목으로 완전히 나오는 지점
 CORE={k:unary_union([LD[k],SR[k]]) for k in SH}
 def straight(k):       # 새 건물은 층계참에서 골목까지 되도록 곧게 나간다. 짧은 경사로가 꺾이면 안쪽 모서리가 걷지 못할 만큼 가파르다
     L,e=door(k); c=list(L.coords); b=L.interpolate(min(L.length,e+.05)); q=LineString([c[0],b.coords[0]]); hit=lambda g:sum(g.intersection(p).length for h,p in P.items() if h!=k and p.intersects(g))
-    if L.length-e<.1 or q.distance(SR[k])<.4 or hit(q)>hit(LineString([c[0],*[v for v in c[1:] if L.project(Point(v))<e],b.coords[0]]))+.02: return GP[k]
+    if L.length-e<.1 or q.distance(SR[k])<.4 or q.intersects(HAND) or hit(q)>hit(LineString([c[0],*[v for v in c[1:] if L.project(Point(v))<e],b.coords[0]]))+.02: return GP[k]
     return [c[0],b.coords[0],*[v for v in c[1:] if L.project(Point(v))>e+.1]]
 GP.update({k:straight(k) for k in SH if k in AUTO})
 DR={k:door(k) for k in SH}; DG={k:g1(L.interpolate(e).coords[0]) for k,(L,e) in DR.items()}
@@ -313,7 +322,7 @@ def solid(k):          # 건물에서 빈 곳을 뺀 높이별 단면
     p=P[k]; lo=min(gr([c[:2] for c in p.exterior.coords]).min(),BB[k][1])-.8; hi=FL(TI[k]); zs=sorted({round(z,3) for _,a,b in void[k] for z in(a,b) if lo<z<hi}|{round(lo,3),round(hi,3)}); out=[]
     for a,b in zip(zs,zs[1:]):
         v=[q for q,x,y in void[k] if x<b-1e-3 and y>a+1e-3]; u=unary_union(v).buffer(.03,join_style='mitre').buffer(-.02,join_style='mitre') if v else Polygon()
-        d=p.difference(u); out.append((a,b,d.buffer(-.02,join_style='mitre').buffer(.02,join_style='mitre') if v else p))
+        d=p.difference(u); d=d.buffer(-.02,join_style='mitre').buffer(.02,join_style='mitre') if v else p; out.append((a,b,d if d.is_valid else d.buffer(0)))
     return out
 SEC=dict(zip(P,fork(solid,list(P))))
 def inner_sides(k,poly,z0,z1):     # 바깥벽은 walls, 안쪽 벽은 방으로 나눠 담는다. 계단 옆벽은 디딤판을 따라 높이를 잰다

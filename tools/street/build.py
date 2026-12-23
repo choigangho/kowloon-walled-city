@@ -649,7 +649,7 @@ for name, shape in zip(conf["임시_건물"], sheds):
                         quad("rust_sheet", [(*q0, z + 2.0), (*q1, z + 2.0), (*q1, top(*q1)), (*q0, top(*q0))], [(0, 2), (1, 2), (1, h), (0, h)], [c2 * 0.8 for c2 in color], True, (*out, 0))
                         doors += 1
                         spare = (p + r) / 2 + e * min(1.1, size / 2 - 0.2) + out * 0.45
-                        if rng.random() < 0.6 and not Point(spare).buffer(0.5).intersects(unary_union([town, lanes, garden.boundary])):
+                        if rng.random() < 0.6 and not Point(spare).buffer(0.5).intersects(unary_union([town, lanes, keep, garden.boundary])):
                             place(["sack_stack", "carton_stack", "barrel_red", "crates_basins", "basket_pile", "plant_pot", "bicycle"][int(rng.integers(7))], *spare, g(*spare), out)
 print("임시 건물 문", doors)
 

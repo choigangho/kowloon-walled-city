@@ -63,9 +63,7 @@ STYLE = {
     "회색 방": ("k", {"Ek": 32, "Wk": 24, "Ec": 12, "Cg": 14, "Cb": 10, "Pk": 8}),
 }
 # 龍城路 서쪽 줄. WM019에서 가까운 쪽(남)부터: 구멍 벽돌 계단이 있는 흰 건물, 초록 철창, 갈색과 빨강 철창, 초록 철창. 몇 번지인지는 추정
-ROW = {"I6-05": "흰 창", "I6-03": "흰 창", "I6-01": "흰 창", "B147": "초록 철창", "B148": "초록 철창", "B149": "갈색 철창", "B151": "갈색 철창", "B67": "초록 철창", "B68": "초록 철창", "B69": "초록 철창", "B156": "크림 창"}
-# 東頭村道에서 꼭대기에 초록 철창이 있는 흰 건물(GW22836). 자리는 추정
-NORTH = {"B122": "흰 창", "D7-04": "흰 창"}
+ROW = {"I6-05": "흰 창", "I6-03": "흰 창", "I6-01": "흰 창", "B147": "초록 철창", "B148": "흰 창", "B149": "갈색 철창", "B151": "갈색 철창", "B67": "초록 철창", "B68": "초록 철창", "B69": "초록 철창", "B156": "크림 창"}
 items, notes = [], []
 
 
@@ -135,7 +133,7 @@ ex = outer if outer.geom_type == "Polygon" else max(outer.geoms, key=lambda g: g
 hull = whole if whole.geom_type == "Polygon" else max(whole.geoms, key=lambda g: g.area)
 for k in B:
     rng = seeded(k)
-    style = {**ROW, **NORTH}.get(k) or str(rng.choice(list(STYLE), p=[0.27, 0.23, 0.2, 0.15, 0.15]))
+    style = ROW.get(k) or str(rng.choice(list(STYLE), p=[0.27, 0.23, 0.2, 0.15, 0.15]))
     ring = ex if k in tall else hull
     near = B[k]["poly"].distance(ring.exterior)
     if near > 18:
@@ -184,7 +182,7 @@ for k in B:
                     bays = [(u * (n - 1.3) / n + (1.3 if j >= i else 0), v * (n - 1.3) / n + (1.3 if j >= i else 0), c, w) for j, (u, v, c, w) in enumerate(bays)]
                     s = bays[i][0] - 1.3
                     bays.append((s, s + 1.3, ["Vw"] * rows, "w"))
-                notes.append((k, mid, n, "추정: WM019, WM039의 건물 차례를 옮김. 번지는 맞춰 보지 못함" if k in ROW else "추정: GW22836의 흰 건물로 보고 옮김" if k in NORTH else f"추정: 칸마다 맞춰 볼 사진이 없음. 거리 사진에서 고른 '{style}' 성격으로 지어냄"))
+                notes.append((k, mid, n, "추정: WM019, WM039의 건물 차례를 옮김. 번지는 맞춰 보지 못함" if k in ROW else f"추정: 칸마다 맞춰 볼 사진이 없음. 거리 사진에서 고른 '{style}' 성격으로 지어냄"))
             if n < 1.5:  # 좁게 꺾인 벽에는 내민 발코니를 두지 않는다
                 bays = [(u, v, [("W" if v - u > 1.1 and c[0] in "WE" else "B") + (c[1] if c[1] in "wcykp" else w) for c in codes], w) for u, v, codes, w in bays]
             for u, v, codes, wall in bays:

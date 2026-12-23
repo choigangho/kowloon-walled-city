@@ -18,6 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import shapely
+from shapely import wkt
 from PIL import Image
 from scipy import ndimage as nd
 from shapely.geometry import LineString, Point, Polygon, box
@@ -139,6 +140,7 @@ faces = []
 LANES = unary_union([LineString(v) for v in conf["lanes"].values()])
 routes = json.load(open("game/data/route.json"))
 stairs = [LineString([p[:2] for p in r["pts"][:40]]) for r in routes["routes"] if r["kind"] == "stair"]
+rounds = unary_union([LineString([p[:2] for p in r["pts"]]) for r in routes["routes"] if r["kind"] == "alley" and r["id"].startswith("G")])
 
 
 def compass(n):
@@ -298,7 +300,7 @@ centred = set()  # 원점이 바닥 가운데인 소품. 나머지는 원점이 
 size = {r["이름"]: (float(r["폭_m"]), float(r["깊이_m"]), r["부딪힘"] == "예") for r in csv.DictReader(open("data/props.csv", encoding="utf-8-sig"))}
 size |= {"crate": (0.85, 0.52, True), "planks": (1.1, 0.42, True)}
 tall = {"crate": 1.3, "planks": 1.0}
-for sheet in ("data/props.csv", "data/props_indoor.csv", "data/props_facade.csv", "data/props_rooms.csv", "data/props_south.csv"):
+for sheet in ("data/props.csv", "data/props_indoor.csv", "data/props_facade.csv", "data/props_rooms.csv", "data/props_south.csv", "data/props_signs.csv"):
     for r in csv.DictReader(open(sheet, encoding="utf-8-sig")):
         size.setdefault(r["이름"], (float(r["폭_m"]), float(r["깊이_m"]), r["부딪힘"] == "예"))
         tall[r["이름"]] = float(r["높이_m"])
@@ -308,7 +310,9 @@ for sheet in ("data/props.csv", "data/props_indoor.csv", "data/props_facade.csv"
             centred.add(r["이름"])
 placed = []
 solids = [("우물", p[0][1], Polygon(p)) for p in json.load(open("data/shrine.json"))["막는_곳"] if Polygon(p).intersects(region)]  # tools/yamen/shrine.py가 만드는 우물. 길이 비켜 간다
+used = []  # 벽마다 물건이 차지한 자리: (벽, 시작, 끝, 아래, 위)
 kept = []  # data/places에서 직접 정한 자리: (벽, 시작, 끝, 아래, 위). 규칙으로 놓는 물건은 비켜 간다
+SEAM = rounds.intersection(region.difference(region.buffer(-0.9))).buffer(0.32)  # 이웃 구역과 이어지는 곳의 걷는 길. 여기서는 길을 비킬 수 없어 물건을 두지 않는다
 BY_HAND = MAIN  # 첫 구역에서 손으로 놓는 동안은 길을 막는지 따지지 않는다(자리를 직접 확인했다)
 
 
@@ -333,8 +337,11 @@ def put(prop, face, s, z, out=0.0, solid=None, floor=False):
         return
     if solid and not BY_HAND and (not region.buffer(0.02).contains(body) or min((way.distance(body) for way in stairs), default=9) < 0.28):
         return  # 이웃 구역의 길이나 계단실 입구를 막는 물건은 두지 않는다
+    if solid and not BY_HAND and body.intersects(SEAM):
+        return
     if z - g1(at) < 2.2 and QUIET.intersects(body):
         return
+    used.append((face["id"], s - w, s + w, z, z + tall[prop]))
     placed.append({"prop": prop, "high": bool(z - g1(at) > 4), "at": [round(v, 3) for v in godot(*at, z)], "yaw": round(math.degrees(math.atan2(n[0], -n[1])), 2)})
     if solid:
         solids.append((prop, y, body))
@@ -364,9 +371,9 @@ PIPES = [("pipe_soil", 4), ("pipe_bundle", 2), ("pipe_soil_branch", 2), (None, 2
 WALLS = [("window_steel", 4), ("meter_board", 2), ("switch_boxes", 2), ("fan_exhaust", 1), ("pipe_meters", 1), ("mailboxes", 1), ("sign_s", 2), (None, 3)]
 FLOOR = ["tub_blue", "barrel_red", "water_cans", "plant_pot", "basket_pile"]
 RAISE = {"window_steel": 1.15, "meter_board": 1.35, "switch_boxes": 1.35, "fan_exhaust": 2.2, "pipe_meters": 0.5, "mailboxes": 1.05}
-RAISE |= {f"sign_s_{k}": 1.45 for k in ("repair", "candy", "rent", "rubbish", "keys", "buy")}
-SIGN_V = [f"sign_v_{k}" for k in ("dentist", "bones", "clinic", "barber", "teeth", "tailor", "noodle", "herbs")]
-SIGN_H = [f"sign_h_{k}" for k in ("dentist", "clinic", "fish", "metal", "flower", "store", "roast", "knit")]
+RAISE |= {f"sign_s_{k}": 1.45 for k in ("repair", "candy", "rent", "rubbish", "keys", "buy", *(f"{i:02d}" for i in range(12)))}
+SIGN_V = [f"sign_v_{k}" for k in ("dentist", "bones", "clinic", "barber", "teeth", "tailor", "noodle", "herbs")] + [f"sign_v_{i:02d}" for i in range(24)]
+SIGN_H = [f"sign_h_{k}" for k in ("dentist", "clinic", "fish", "metal", "flower", "store", "roast", "knit")] + [f"sign_h_{i:02d}" for i in range(24)]
 SIGN_S = [k for k in RAISE if k.startswith("sign_s_")]
 lanes = {k: LineString(v) for k, v in conf["lanes"].items()}
 new_lanes = unary_union([v for k, v in lanes.items() if not (MAIN and k == "큰 골목")])
@@ -434,7 +441,11 @@ for r in sorted(own, key=lambda r: r["소품"] == "빈자리"):
         shape = front(face, s, width, depth + out)
         assert not shape.intersects(WAY) and gap(face, s, shape, width / 2) > 0.6, ("길을 막음", r, round(gap(face, s, shape, width / 2), 2))
     z = foot + float(r["높이"] or usual.get(r["소품"], 0))
-    assert put(r["소품"], face, s, z, out + (depth / 2 if floor_prop else 0), floor=floor_prop), ("놓을 수 없음(구역 밖, 계단실 입구, 사당 앞, 겹침)", r)
+    if not put(r["소품"], face, s, z, out + (depth / 2 if floor_prop else 0), floor=floor_prop):
+        shape = front(face, s, width, depth + out)  # 계단 입구나 이웃 구역의 길은 건물을 고치면 달라지므로 물건을 뺀다
+        assert hard and (shape.intersects(SEAM) or any(way.distance(shape) < 0.3 for way in stairs)), ("놓을 수 없음(구역 밖, 계단실 입구, 사당 앞, 겹침)", r)
+        print("계단 입구나 이웃 구역의 길과 겹쳐 뺀 물건", r["소품"], r["x"], r["y"])
+        continue
     kept.append((face, s - width / 2, s + width / 2, z, z + tall[r["소품"]]))
     if r["소품"].startswith("lamp_tube"):
         lit.append(spot(face, s))
@@ -530,6 +541,7 @@ for f in faces:
     mine = trait(f)
     one = lambda key, name: pick(options(mine, key, None)) if key in mine else name
     slots = np.arange(1.1, f["length"] - 0.9, 2.05)
+    risers = set(range(0, len(slots) - 1, 2))  # 이 칸의 오른쪽 틈으로 배관이 지난다
     for i, z in enumerate(levels[:6]):
         for k, y in enumerate(slots):
             roll = rng.random()
@@ -539,15 +551,33 @@ for f in faces:
                 put(one("위층철창", "cage_window"), f, y, z + 0.75, out)
             elif roll < 0.86:
                 put(one("위층창", "window_steel"), f, y, z + 0.95, out)
-            if roll > 0.6 and i < 5:
+            if roll > (1.0 if k in risers else 0.35) and i < 5:  # 배관이 지나는 틈에는 에어컨을 달지 않는다
                 put(one("위층에어컨", "ac_window") if roll < 0.9 else "ac_caged", f, y + 0.98, z + 0.9, out)
             if roll > 0.92 and i > 1:
                 put(one("위층빨래", "laundry_poles"), f, y, z + 1.6, out)
-    for y in slots[1::2] - 1.03:  # 아래층 배관에서 올라가는 관
+    for y in slots[1::2] - 1.03:  # 위층 배관. 땅까지 이어 내리고, 막히면 벽 속으로 꺾는다
+        above = False
+        ground = g1((spot(f, y)[0] + f["n"][0] * 0.3, spot(f, y)[1] + f["n"][1] * 0.3))
         for z in levels[:5]:
             if covered(f, y, z + 1.0):
+                above = False
                 continue
-            put(one("위층배관", "pipe_soil"), f, y, z, out, False)
+            pipe = one("위층배관", "pipe_soil")
+            fresh_run, above = not above, True
+            put(pipe, f, y, z, out, False)
+            if not fresh_run:
+                continue
+            width, depth, _ = size[pipe]
+            body = front(f, y, width, depth)
+            blocked = z > levels[0] or out > 0.05 or body.intersects(WAY) or gap(f, y, body, width / 2 + 0.1) < 0.66
+            blocked = blocked or any(u - 0.1 < y + width / 2 and v + 0.1 > y - width / 2 for u, v in f["doors"])
+            blocked = blocked or any(k == f["id"] and u < y + width / 2 and v > y - width / 2 and lo < z - 0.05 for k, u, v, lo, _ in used)
+            low, down = z, []
+            while not blocked and low > ground - 0.1:
+                low -= STOREY
+                down.append(low)
+            if blocked or any(covered(f, y, q + 1.0) for q in down) or not all([put(pipe, f, y, q) for q in down]):
+                put("pipe_elbow", f, y, z, out)
 # --- 바닥 -----------------------------------------------------------------
 W, H = [int(v * PX) // 2 * 2 for v in (RX1 - RX, RY1 - RY)]
 gx, gy = np.meshgrid((RX + (np.arange(W) + 0.5) / PX).astype(np.float32), (RY1 - (np.arange(H) + 0.5) / PX).astype(np.float32))
@@ -712,10 +742,12 @@ def pocket_of(line):
     return pockets == int(np.argmax(count))
 
 
-def track(p, q, line):
+def track(p, q, line, within=None):
     area = pocket_of(line)
+    if within is not None:
+        area &= within
     ends = [np.unravel_index(np.argmin(np.where(area, np.hypot(px - e[0], py - e[1]), 99)), cost.shape) for e in (p, q)]
-    cells = route_through_array(cost, *ends, fully_connected=True)[0]
+    cells = route_through_array(cost if within is None else np.where(within, cost, -1), *ends, fully_connected=True)[0]
     narrow = min(cells, key=lambda k: near[k])
     line = LineString([(px[k], py[k]) for k in (cells if len(cells) > 1 else cells * 2)]).simplify(0.03).segmentize(0.8)
     return line, near[narrow] * 2, (px[narrow].round(1), py[narrow].round(1))
@@ -733,6 +765,7 @@ for i, (name, lane) in enumerate(lanes.items()):
         blocked_lanes.append(name)
     routes["routes"].append({"id": f"A{i + START:02d}", "kind": "alley", "pts": [[round(x, 3), round(y, 3), round(g1((x, y)), 3)] for x, y in line.coords]})
 assert not blocked_lanes, ("골목이 막혀 돌아감", blocked_lanes)
+indoors = shapely.contains(region.intersection(wkt.loads(json.load(open("tools/graybox/work/street.json"))["edge"])), shapely.points(px, py))  # 구역 밖이나 성채 밖 빈터로 돌아가지 않게 한다
 frame, tight = region.buffer(-0.5, join_style="mitre"), unary_union([p for *_, p in solids]).buffer(0.26)
 for r in routes["routes"]:  # 성채 전체를 도는 길이 소품에 걸리면 만든 골목 안에서만 비켜 가게 한다
     if r["kind"] != "alley" or r["id"].startswith("A"):
@@ -743,7 +776,7 @@ for r in routes["routes"]:  # 성채 전체를 도는 길이 소품에 걸리면
         while j < len(pts) and frame.contains(Point(pts[j][:2])):
             j += 1
         if j - i > 1 and LineString([p[:2] for p in pts[i:j]]).intersects(tight):
-            new = track(pts[i], pts[j - 1], LineString([p[:2] for p in pts[i:j]]))[0].coords
+            new = track(pts[i], pts[j - 1], LineString([p[:2] for p in pts[i:j]]), indoors)[0].coords
             pts[i:j] = [[round(x, 3), round(y, 3), round(g1((x, y)), 3)] for x, y in new]
             j = i + len(new)
         i = max(j, i + 1)

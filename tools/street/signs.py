@@ -35,28 +35,42 @@ def base(w, h, ground):
     return art
 
 
-def wide():
+def wide(trades=trades, under=UNDER, names=NAMES):
     trade, (ground, main, small) = pick.choice(trades), pick.choice(LOOKS)
-    art, name = base(682, 256, ground), pick.choice(NAMES) + trade
+    art, name = base(682, 256, ground), pick.choice(names) + trade
     face = SANS if pick.random() < 0.25 else KAI
     old = pick.random() < 0.4  # 오른쪽부터 읽는 간판
     if pick.random() < 0.8:
         lettering(art, name[::-1] if old else name, face, main, False, (.03, .05, .97, .66))
-        lettering(art, pick.choice(UNDER[trade]), KAI, small, False, (.06, .71, .94, .93))
+        lettering(art, pick.choice(under[trade]), KAI, small, False, (.06, .71, .94, .93))
     else:
         lettering(art, name[::-1] if old else name, face, main, False, (.03, .1, .97, .9))
     return art
 
 
-def tall():
+def tall(trades=trades, names=NAMES):
     trade, (ground, main, small) = pick.choice(trades), pick.choice(LOOKS)
     art = base(170, 682, ground)
     if pick.random() < 0.5:
-        lettering(art, pick.choice(NAMES) + trade, KAI, main, True, (.06, .02, .94, .84))
-        lettering(art, pick.choice(["二樓", "三樓", "樓上", "夜診", "直入"]), KAI, small, False, (.1, .87, .9, .97))
+        lettering(art, pick.choice(names) + trade, KAI, main, True, (.06, .02, .94, .84))
+        note = pick.choice(["二樓", "三樓", "樓上", "夜診", "直入"])
+        note = "直入" if note == "夜診" and trade not in ("牙科", "鑲牙", "診所", "西醫", "跌打") else note
+        lettering(art, note, KAI, small, False, (.1, .87, .9, .97))
     else:
-        lettering(art, pick.choice(NAMES) + trade, KAI, main, True, (.06, .02, .94, .98))
+        lettering(art, pick.choice(names) + trade, KAI, main, True, (.06, .02, .94, .98))
     return art
+
+
+def weather(atlas):
+    """때와 흘러내린 녹물"""
+    rng = np.random.default_rng(5)
+    soft = lambda a, b: (lambda q: (q - q.min()) / (q.max() - q.min()))(gaussian_filter(rng.random((512, 512)), (a, b)))
+    grow = lambda q: zoom(q, atlas.width // 512, order=1)[: atlas.height]
+    stain, drip = grow(soft(14, 14)), grow(np.clip(soft(22, 1.2) * 2.6 - 1.45, 0, 1))
+    a = np.asarray(atlas, np.float32) * (0.74 + 0.3 * stain[..., None]).astype(np.float32)
+    k = (drip * 0.45)[..., None].astype(np.float32)
+    a = a * (1 - k) + np.array([58, 38, 22], np.float32) * k
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
 def main():
@@ -67,15 +81,10 @@ def main():
             x, y = (i % columns) * w, top + (i // columns) * h
             atlas.paste(make(), (x, y))
             rects[key].append([round(q / size, 5) for q in (x + 2, y + 2, x + w - 2, y + h - 2)])
-    rng = np.random.default_rng(5)  # 때와 흘러내린 녹물
-    soft = lambda a, b: (lambda q: (q - q.min()) / (q.max() - q.min()))(gaussian_filter(rng.random((512, 512)), (a, b)))
-    stain, drip = zoom(soft(14, 14), 8, order=1), zoom(np.clip(soft(22, 1.2) * 2.6 - 1.45, 0, 1), 8, order=1)
-    a = np.asarray(atlas, np.float32) * (0.74 + 0.3 * stain[..., None]).astype(np.float32)
-    k = (drip * 0.45)[..., None].astype(np.float32)
-    a = a * (1 - k) + np.array([58, 38, 22], np.float32) * k
+    aged = weather(atlas)
     out = ROOT / "game/street"
     out.mkdir(exist_ok=True)
-    Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(out / "signs.jpg", quality=86)
+    aged.save(out / "signs.jpg", quality=86)
     (Path(__file__).parent / "signs.json").write_text(json.dumps(rects))
 
 
