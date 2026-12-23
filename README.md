@@ -50,6 +50,7 @@ Godot 4.8에서 `game/project.godot`을 열고 F5를 누릅니다. WASD로 걷�
 - `data/alleys.csv`: 골목 23구간의 길이와 폭
 - `data/links.csv`: 위층 연결로 보이는 묶음 6개
 - `data/graybox_floors.csv`: 모형에 쓴 층수와 계단실 유무(모두 추정)
+- `data/ortho_heights.csv`: 1982년 항공사진 두 장으로 잰 안쪽 건물 165칸의 높이(추정, ±2층). 아직 모형에는 쓰지 않음
 - `data/ground_points.csv`, `data/ground_buildings.csv`: 1961년 표고점과 건물별 땅 높이·층수 상한
 - `data/props.csv`: 골목 소품 44종의 크기와 근거. 설명은 [docs/props.md](docs/props.md)
 - `data/props_indoor.csv`: 계단실, 집 안, 공장, 가게, 옥상 소품 53종의 크기와 근거
