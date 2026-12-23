@@ -10,39 +10,11 @@ import numpy as np
 
 sys.path.insert(0, "tools/graybox")
 from ground import g1  # noqa: E402
-from shapes import GOLD, block, lantern, litter, place, quad, rng, rod, save, setup, solid, tri, turn, way, world  # noqa: E402
+from shapes import RED, block, lantern, litter, place, quad, rng, rod, save, setup, shrine, solid, tri, turn, way, world  # noqa: E402
 
 setup(json.load(open("data/shrine.json")))
-RED, DARK, SOOT = (0.36, 0.035, 0.025), (0.05, 0.03, 0.02), (0.13, 0.11, 0.10)
+DARK = (0.05, 0.03, 0.02)
 ground = lambda u, v: g1(way([(u, v, 0)])[0][:2])
-
-
-def shrine(u, back, z, w, deep, high):
-    """벽돌 턱 위의 작은 사당. 앞은 -v를 본다. 신상은 알 수 없어 붉은 신위만 둔다."""
-    front = back - deep
-    base = 0.24 * high
-    block("granite", u - w / 2 - 0.12, u + w / 2 + 0.12, front - 0.28, back, z - 0.4, z + base, (0.62, 0.6, 0.56))
-    for e in (-1, 1):
-        block("brick", u + e * (w / 2 - 0.05) - 0.05, u + e * (w / 2 - 0.05) + 0.05, front, back, z + base, z + high * 0.8, (0.75, 0.42, 0.36))
-    block("brick", u - w / 2, u + w / 2, back - 0.1, back, z + base, z + high * 0.8, SOOT)
-    for k in range(2):  # 앞으로 기운 두 겹 지붕
-        o, y = 0.13 - 0.07 * k, z + high * (0.8 + 0.09 * k)
-        quad("tile", [(u - w / 2 - o, front - o, y), (u + w / 2 + o, front - o, y), (u + w / 2 + o, back, y + 0.16), (u - w / 2 - o, back, y + 0.16)], [(0, 0), (w, 0), (w, deep), (0, deep)], (0.55, 0.6, 0.55), True, (0, -0.2, 1))
-        block("wood", u - w / 2 - o, u + w / 2 + o, front - o - 0.02, front - o + 0.03, y - 0.05, y + 0.03, GOLD if k else RED, False)
-        quad("wood", [(u - w / 2 - o, front - o, y - 0.02), (u + w / 2 + o, front - o, y - 0.02), (u + w / 2 + o, back, y + 0.13), (u - w / 2 - o, back, y + 0.13)], [(0, 0), (w, 0), (w, deep), (0, deep)], SOOT, normal=(0, 0.2, -1))
-    top = z + base
-    t = min(0.34, w * 0.32)
-    block("wood", u - t / 2 - 0.04, u + t / 2 + 0.04, back - 0.2, back - 0.1, top, top + high * 0.42, GOLD, False)
-    block("wood", u - t / 2, u + t / 2, back - 0.22, back - 0.19, top + 0.03, top + high * 0.39, RED, False)
-    for e in (-1, 1):  # 붉은 초와 등
-        rod((u + e * w * 0.3, front + 0.12, top), (u + e * w * 0.3, front + 0.12, top + 0.16), 0.03, (0.5, 0.04, 0.03))
-        block("wood", u + e * w * 0.3 - 0.012, u + e * w * 0.3 + 0.012, front + 0.108, front + 0.132, top + 0.17, top + 0.2, (1.0, 0.6, 0.2), False)
-    block("iron", u - 0.1, u + 0.1, front - 0.02, front + 0.14, top, top + 0.12, (0.3, 0.2, 0.06), False)
-    for _ in range(12):
-        x, y = u + rng.uniform(-0.07, 0.07), front + 0.06 + rng.uniform(-0.05, 0.05)
-        rod((x, y, top + 0.1), (x, y, top + rng.uniform(0.2, 0.32)), 0.006, (0.4, 0.08, 0.05))
-    for x in (-0.2, -0.13, 0.17, 0.24):  # 귤
-        block("wood", u + x * w - 0.03, u + x * w + 0.03, front - 0.16, front - 0.1, top, top + 0.055, (0.75, 0.28, 0.03), False)
 
 
 # --- 社公街: 8A번과 13번 사이의 빈칸 ---------------------------------------------------
