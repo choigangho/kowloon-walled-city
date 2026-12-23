@@ -14,4 +14,5 @@ for s in tools/around/*.py; do  # 주변 동네. land.py는 함께 쓰는 땅 �
   if [ -e "$s" ] && [ "$s" != tools/around/land.py ]; then step python3 "$s"; fi
 done
 step python3 tools/vehicles/build.py  # 길바닥을 다 구운 뒤에 차를 놓는다
+step python3 tools/dress/build.py  # 차를 피해 길가 물건을 놓는다
 godot --headless --path game --import

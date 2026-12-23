@@ -249,7 +249,7 @@ def material(key, images):
             images.append(name)
         return {"index": images.index(name)}
     out = {"name": key}
-    if key in ("signs", "signs_alley", "goods", "art"):
+    if key in ("signs", "signs_alley", "goods", "art", "roadside"):
         out["pbrMetallicRoughness"] = {"baseColorTexture": tex(key + ".jpg"), "metallicFactor": 0, "roughnessFactor": 0.45}
     elif key in TEXTURED:
         out["pbrMetallicRoughness"] = {"baseColorTexture": tex(key + (".png" if key == "gate" else ".jpg")), "metallicRoughnessTexture": tex(key + "_orm.jpg")}
