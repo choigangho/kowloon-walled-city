@@ -37,6 +37,7 @@ func _ready() -> void:
 	add_child(alley)
 	alley.interior = Interior.new()
 	add_child(alley.interior)
+	add_child(Marks.new())  # 벽에 덧붙인 얼룩과 붙임 종이
 	alley.environment = _light()
 
 
