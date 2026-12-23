@@ -7,7 +7,7 @@ import numpy as np
 V = lambda *a: np.array(a, float)
 TEXTURED = {name: name for name in ("paint_cream", "paint_green", "paint_blue", "paint_red", "enamel", "iron", "rust", "zinc", "pvc", "wood", "wicker", "gate", "plaster",
                                      "mosaic", "tile_white", "tile_yellow", "tile_blue", "carton", "sack", "veneer", "formica", "steel", "quilt", "ticking", "roofdeck",
-                                     "brick", "bamboo", "upholstery", "leather", "paint_grey", "wood_paint", "paint_black")}
+                                     "brick", "bamboo", "upholstery", "leather", "paint_grey", "wood_paint", "paint_black", "tartan", "oilcloth", "terrazzo", "rosewood", "perf")}
 
 
 def linear(rgb):
@@ -20,7 +20,8 @@ def unit(v):
 
 
 class Mesh:
-    def __init__(self, seed=0):
+    def __init__(self, seed=0, fine=False):
+        self.fine = fine  # 둥근 것을 가까이서 봐도 각지지 않게 나눈다. 방 안 소품에 쓴다
         self.parts, self.rng = {}, np.random.default_rng(seed)
         self.matrix, self.tint = np.eye(4), np.ones(3)
 
@@ -58,6 +59,12 @@ class Mesh:
             store.append(value)
         p[5] += len(pos)
 
+    def sides(self, radius, asked):
+        """둥근 면을 몇으로 나눌지. 진짜 원과의 틈이 0.4mm를 넘지 않을 만큼만 늘리고, 네모나 실처럼 적게 청한 것은 그대로 둔다."""
+        if not self.fine or asked < 6 or radius <= 0.0005:
+            return asked
+        return max(asked, min(asked * 2, 72, int(np.ceil(np.pi / np.arccos(max(0.0, 1 - 0.0004 / radius))))))
+
     def _shift(self):
         return self.rng.random(2)
 
@@ -93,6 +100,7 @@ class Mesh:
                 else:
                     poly(quad, [n] * 4, k)
         if r > 0:
+            turns = np.linspace(0, np.pi / 2, 2 + (int(r >= 0.005) + int(r >= 0.012) + int(r >= 0.025) if self.fine else 0))  # 모서리를 둥글린 단
             for k in range(3):
                 i, j = [a for a in range(3) if a != k]
                 for a in (-1, 1):
@@ -100,12 +108,22 @@ class Mesh:
                         lo, hi = np.zeros(3), np.zeros(3)
                         lo[k], lo[i], lo[j], hi[k], hi[i], hi[j] = -1, a, b, 1, a, b
                         na, nb = np.zeros(3), np.zeros(3); na[i], nb[j] = a, b
-                        poly([corner(lo, i), corner(hi, i), corner(hi, j), corner(lo, j)], [na, na, nb, nb], i)
+                        for t0, t1 in zip(turns, turns[1:]):
+                            n0, n1 = (na * np.cos(t) + nb * np.sin(t) for t in (t0, t1))
+                            at = lambda e, n: center + e * (half - r) + n * r
+                            poly([at(lo, n0), at(hi, n0), at(hi, n1), at(lo, n1)], [n0, n0, n1, n1], i)
+            m = len(turns) - 1
             for s in signs:
-                poly([corner(s, k) for k in range(3)], [V(*(s * (np.arange(3) == k))) for k in range(3)], 0)
+                ball = lambda a, b: unit(V(a, b, m - a - b)) * s
+                for a in range(m):
+                    for b in range(m - a):
+                        for three in ([(a, b), (a + 1, b), (a, b + 1)], [(a + 1, b), (a + 1, b + 1), (a, b + 1)])[: 2 if a + b < m - 1 else 1]:
+                            n3 = [ball(*c) for c in three]
+                            poly([center + s * (half - r) + n * r for n in n3], n3, 0)
         self.add(mat, pos, nrm, uvs, tri)
 
     def tube(self, mat, path, radius, sides=8, caps=True):
+        sides = self.sides(float(np.max(radius)), sides)
         path = [np.array(p, float) for p in path]
         path = [p for i, p in enumerate(path) if i == 0 or np.linalg.norm(p - path[i - 1]) > 1e-6]
         n = len(path)
@@ -146,6 +164,7 @@ class Mesh:
     def lathe(self, mat, profile, sides=20, center=(0, 0, 0), double=False):
         """(반지름, 높이) 목록을 y축으로 돌린다. 꺾인 모서리는 각지게 남긴다."""
         profile = np.array(profile, float)
+        sides = self.sides(profile[:, 0].max(), sides)
         off, along = self._shift(), 0.0
         around = max(1, round(2 * np.pi * profile[:, 0].max() * 2)) / 2
         for (r0, y0), (r1, y1) in zip(profile[:-1], profile[1:]):
@@ -249,7 +268,7 @@ def material(key, images):
             images.append(name)
         return {"index": images.index(name)}
     out = {"name": key}
-    if key in ("signs", "signs_alley", "goods", "art", "roadside"):
+    if key in ("signs", "signs_alley", "goods", "art", "art_more", "roadside"):
         out["pbrMetallicRoughness"] = {"baseColorTexture": tex(key + ".jpg"), "metallicFactor": 0, "roughnessFactor": 0.45}
     elif key in TEXTURED:
         out["pbrMetallicRoughness"] = {"baseColorTexture": tex(key + (".png" if key == "gate" else ".jpg")), "metallicRoughnessTexture": tex(key + "_orm.jpg")}
