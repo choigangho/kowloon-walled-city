@@ -1,6 +1,6 @@
 extends SceneTree
 ## 견본 골목과 소품 낱개 사진을 찍는다.
-## xvfb-run godot --path game --script res://props/sample/shots.gd -- 저장할폴더 [alley|rooms|sheet] [소품 이름 ...]
+## xvfb-run godot --path game --script res://props/sample/shots.gd -- 저장할폴더 [alley|facade|rooms|sheet] [소품 이름 ...]
 
 const VIEWS := {
 	"alley_1": [0.15, 1.55, 0.2, -0.1, 1.75, -6.0], "alley_2": [-0.2, 1.55, -5.0, 0.15, 1.9, -11.0],
@@ -23,6 +23,15 @@ func _run() -> void:
 		camera.fov = 72
 		for key: String in VIEWS:
 			var v: Array = VIEWS[key]
+			camera.position = Vector3(v[0], v[1], v[2])
+			camera.look_at(Vector3(v[3], v[4], v[5]))
+			await _save("%s/%s.png" % [args[0], key])
+	elif args[1] == "facade":
+		var facade: Node3D = (load("res://props/sample/facade.tscn") as PackedScene).instantiate()
+		root.add_child(facade)
+		camera.fov = 55
+		for key: String in facade.VIEWS:
+			var v: Array = facade.VIEWS[key]
 			camera.position = Vector3(v[0], v[1], v[2])
 			camera.look_at(Vector3(v[3], v[4], v[5]))
 			await _save("%s/%s.png" % [args[0], key])

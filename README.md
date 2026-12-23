@@ -50,9 +50,12 @@ Godot 4.8에서 `game/project.godot`을 열고 F5를 누릅니다. WASD로 걷�
 - `data/alleys.csv`: 골목 23구간의 길이와 폭
 - `data/links.csv`: 위층 연결로 보이는 묶음 6개
 - `data/graybox_floors.csv`: 모형에 쓴 층수와 계단실 유무(모두 추정)
+- `data/ortho_heights.csv`: 1982년 항공사진 두 장으로 잰 안쪽 건물 165칸의 높이(추정, ±2층). 아직 모형에는 쓰지 않음
 - `data/ground_points.csv`, `data/ground_buildings.csv`: 1961년 표고점과 건물별 땅 높이·층수 상한
 - `data/props.csv`: 골목 소품 44종의 크기와 근거. 설명은 [docs/props.md](docs/props.md)
 - `data/props_indoor.csv`: 계단실, 집 안, 공장, 가게, 옥상 소품 53종의 크기와 근거
+- `data/props_facade.csv`: 사진대로 새로 만든 창, 철창, 발코니, 에어컨, 배관, 문 53종의 크기와 근거
+- `data/props_rooms.csv`: 집, 가게, 작은 공장 안 소품 둘째 묶음 71종의 크기와 근거
 - `data/promote.json`: 계단실까지 만든 구역 밖 건물과 계단 자리
 - `data/yamen.json`: 옛 관아와 학교의 자리, 바닥과 지붕 높이, 근거
 - `data/temple.json`: 天后廟의 자리, 바닥과 지붕 높이, 근거
@@ -76,7 +79,7 @@ Godot 4.8에서 `game/project.godot`을 열고 F5를 누릅니다. WASD로 걷�
 
 ## 다시 만들기
 
-모형: 저장소 맨 위에서 `python3 tools/graybox/plan.py`, `python3 tools/alley/build.py`, `python3 tools/interior/build.py`, `python3 tools/roof/build.py`, `python3 tools/yamen/build.py`, `python3 tools/yamen/temple.py`, `python3 tools/yamen/shrine.py`, `godot --headless --path game --import`를 차례로 실행합니다. 윤곽을 고치려면 `data/corrections.csv`, 골목 물건을 옮기려면 `data/alley_props.csv`를 바꿉니다.
+모형: 저장소 맨 위에서 `tools/bake.sh`를 실행합니다(순서는 파일 안에 있습니다). 구운 파일을 올리는 방법은 [작업 규칙](AGENTS.md)에 있습니다. 윤곽을 고치려면 `data/corrections.csv`, 골목 물건을 옮기려면 `data/alley_props.csv`를 바꿉니다.
 
 `tools/survey/ref/`에 측량도 `survey.png`와 골목 지도 `wm047.jpg`를 넣고 `tools/survey`에서 `seg.py`, `warp.py`, `final.py`, `city.py`를 차례로 실행합니다. 항공사진 측정은 `wm017.jpg`를 넣고 `aerial.py`로 다시 할 수 있습니다. 원본 이미지는 저장소에 없습니다. 출처는 [SOURCES.md](SOURCES.md)에 있습니다.
 

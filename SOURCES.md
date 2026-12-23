@@ -23,10 +23,14 @@
 | 소품: 셔터, 마름모 철문, 가로 간판, 창 철창 | Kowloon Walled City 1991, Wikimedia Commons(드라이브 WM019, 같은 사진 fl_2680fdaa) | CC BY 2.0. 모양만 참고함 |
 | 소품: 세로·가로 간판, 오수관 / 난간, 창, 화분, 안테나 | Flickr 사진(드라이브 openverse/1_pre1994의 fl_7fd654cb / fl_a3224d4c. 작가는 openverse.csv) | CC BY 2.0. 모양만 참고함 |
 | 소품: 전선 다발, 철판 문, 파란 통 / 발코니 철창, 빨래 | Gwulo의 1989년 골목·발코니 사진(드라이브 GW17592 / GW17593) | 공개 라이선스 없음. 모양만 참고하고 옮겨 그리지 않음 |
+| 겉면 소품: 하트·아치 창살 발코니, 청록 창, 빨래, 셔터 | 미국 의회도서관 폴 루돌프 슬라이드 [pmru06590](https://www.loc.gov/item/2023677261/), [pmru06591](https://www.loc.gov/item/2023677262/), [pmru06592](https://www.loc.gov/item/2023677263/) | 공개가 제한될 수 있음. 모양만 참고하고 옮겨 그리지 않음 |
+| 겉면 소품: 널로 막은 창, 흰 격자창, 흰 철창 | Paul Rudolph, [Kowloon Walled City, Kowloon, China (Cropped)](https://commons.wikimedia.org/wiki/File:Kowloon_Walled_City,_Kowloon,_China_(Cropped).tif)(드라이브 WM020) | 퍼블릭 도메인. 모양만 참고함 |
+| 겉면 소품: 흰 골 철문, 접은 철문, 차양, 에어컨, 바람벽돌 | WM019(위와 같음) | CC BY 2.0. 모양만 참고함 |
 | 소품: 물 깡통, 머리 위 수도관, 전기 공급 | [City of Darkness, The City](https://cityofdarkness.co.uk/category/the_city), [Philip Steadman](https://www.philipsteadman.com/blog/city-of-darkness/) | 글만 참고함 |
 | 소품: 에어컨 크기 | [Toshiba 3/4마력 창문형](https://www.toshiba-lifestyle.com/hk-en/air-conditioner/residential/window-type/toshiba-3-4-hp-r32-inverter-window-type-air-conditioner-dehumidifying-and-cooling-only-series-rac-07g3cvg-hk) 높이 350, 폭 450mm | 현재 제품이라 1987년 크기는 추정 |
 | 실내 소품: 만두 작업장, 사탕 작업장 | 準建築人手札網站 Forgemind ArchiMedia, Flickr [點心工場](https://www.flickr.com/photos/44343967@N00/7243376884) / [食物製造工場](https://www.flickr.com/photos/44343967@N00/7243375954) | CC BY 2.0. 모양만 참고함 |
 | 실내 소품: 치과 의자와 기구대 | Gwulo 사진(드라이브 GW19655) | 공개 라이선스 없음. 모양만 참고하고 옮겨 그리지 않음 |
+| 실내 소품 둘째 묶음: 긴 의자와 작업대, 선반, 비닐로 싼 자루, 접는 의자 / 사탕 탁자 / 유리 약장 | 위의 點心工場 / 食物製造工場 / Gwulo 사진(드라이브 GW19655) | 위와 같음. 모양만 참고하고 옮겨 그리지 않음 |
 | 실내·옥상 소품: 물건 종류 | 『大図解 九龍城』(岩波書店, 1997) 단면도 | 저작권 있음. 어떤 물건이 있었는지만 확인하고 옮겨 그리지 않음 |
 | 간판 글씨 | AR PL UKai(Arphic Public License), Noto CJK(OFL) | 글꼴 파일은 넣지 않고 그림만 넣음 |
 | 계단실과 복도: 좁은 계단, 벗겨진 벽, 새는 관 | [M+ 매거진](https://www.mplus.org.hk/en/magazine/exploring-kowloon-walled-city-photographic-journey/), [Asian Geographic](https://asiangeo.com/?p=25425), [The News Lens](https://www.thenewslens.com/article/98485) | 글만 참고함 |
@@ -35,3 +39,9 @@
 | 옛 관아: 벽돌, 문, 창, 계단 | Wikimedia Commons [Former Yamen Building](https://commons.wikimedia.org/wiki/Category:Former_Yamen_Building)의 Mk2010(2014), Millevache(2009), 姒姓賢寧(2025) 사진 | CC BY-SA 3.0, CC0. 모양만 참고함 |
 | 옛 관아: 크기 | 드라이브 documents의 somanhing_walledcity_1.pdf 2쪽 | 참고만 함 |
 | 天后廟: 마당 위 철망 | [Hong Kong: Kowloon Walled City](https://laboratoireurbanismeinsurrectionnel.blogspot.com/2012/02/hong-kong-kowloon-walled-city.html), [十八區: 九龍寨城](http://had18.huluhk.org/article-detail.php?id=654) | 글만 참고함 |
+| 안쪽 건물 높이 | 정사 항공사진 DOP1000과 DOP5000(둘 다 1982년 10월). Lands Department, HKSAR Government, via DATA.GOV.HK | 출처 표기 |
+| 社公街 사당과 우물의 옛 모양 | 1:600 측량도 137-NE-3(1922년), 180-NW-1(1961년 5월, 1974년 4월판). Lands Department, HKSAR Government, via DATA.GOV.HK | 출처 표기 |
+| 우물 자리와 공동 수도, 福德廟, 건물 이름 | 你早, [重繪九龍城寨的地圖](https://lichokiu.blogspot.com/2005/09/blog-post_112754459002873396.html) (2005) | 글만 참고함 |
+| 天后廟의 기와지붕과 철망, 福德廟, 같이 쓰는 계단 | Jefferson Duan, [Hak Nam](https://www.hak-nam.city/) (2021). City of Darkness Revisited를 옮긴 글 | 글만 참고함 |
+| 天后廟를 지은 해 | [TOFU: kowloon wall city](http://tofu-magazine.net/newVersion/pages/KWC.html) | 글만 참고함 |
+| 계단실과 골목의 모습 | M+ 소장 사진 2017.411(Ian Lambot), 2018.3(Greg Girard), 2018.216·2018.217(宮本隆司)의 사진 설명 | 저작권 있음. 설명 글만 참고함 |

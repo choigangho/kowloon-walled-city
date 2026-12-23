@@ -2,7 +2,7 @@
 
 쓰는 법: python3 tools/alley/build.py [구역 이름 ...]. 이름이 없으면 data/alley.json의 구역을 모두 차례로 만든다.
 
-입력: data/alley.json(범위, 벽 색, 골목 가운데 선), data/alley_props.csv(큰 골목의 소품 자리. 나머지 골목은 규칙으로 고름), data/zone.json, data/graybox_floors.csv
+입력: data/alley.json(범위, 벽 색, 골목 가운데 선), data/alley_props.csv(큰 골목의 소품 자리), data/places/(구역마다 직접 정한 자리와 골목 성격. 설명은 data/places/README.md. 나머지는 규칙으로 고름), data/zone.json, data/graybox_floors.csv
 결과: game/data/alley.bin, alley.json, game/alley/floor*.jpg, grime.png, route.json의 A01부터(다른 구역은 이름 뒤에 _east 같은 말이 붙고 번호도 따로 시작한다)
 x는 동쪽, y는 북쪽(m). 골목은 남쪽에서 북쪽으로 오르고 W는 서쪽 벽, E는 동쪽 벽이다.
 """
@@ -10,6 +10,7 @@ import csv
 import fcntl
 import json
 import math
+import os
 import re
 import subprocess
 import sys
@@ -285,9 +286,21 @@ def covered(face, s, z):
 
 
 # --- 소품 자리 ------------------------------------------------------------
+usual = {}  # 소품 목록에 적힌 놓는 높이
+centred = set()  # 원점이 바닥 가운데인 소품. 나머지는 원점이 벽 쪽이다
 size = {r["이름"]: (float(r["폭_m"]), float(r["깊이_m"]), r["부딪힘"] == "예") for r in csv.DictReader(open("data/props.csv", encoding="utf-8-sig"))}
 size |= {"crate": (0.85, 0.52, True), "planks": (1.1, 0.42, True)}
+tall = {"crate": 1.3, "planks": 1.0}
+for sheet in ("data/props.csv", "data/props_indoor.csv", "data/props_facade.csv"):
+    for r in csv.DictReader(open(sheet, encoding="utf-8-sig")):
+        size.setdefault(r["이름"], (float(r["폭_m"]), float(r["깊이_m"]), r["부딪힘"] == "예"))
+        tall[r["이름"]] = float(r["높이_m"])
+        if r["놓는 높이_m"] and float(r["놓는 높이_m"]):
+            usual[r["이름"]] = float(r["놓는 높이_m"])
+        if r["붙는 곳"] == "바닥" and float(r.get("벽에서 나온 길이_m", 0)) < 0.8 * float(r["깊이_m"]):
+            centred.add(r["이름"])
 placed, solids = [], []
+kept = []  # data/places에서 직접 정한 자리: (벽, 시작, 끝, 아래, 위). 규칙으로 놓는 물건은 비켜 간다
 BY_HAND = MAIN  # 첫 구역에서 손으로 놓는 동안은 길을 막는지 따지지 않는다(자리를 직접 확인했다)
 
 
@@ -308,6 +321,8 @@ def put(prop, face, s, z, out=0.0, solid=None, floor=False):
     foot = (at[0] - n[0] * depth / 2, at[1] - n[1] * depth / 2) if floor else at
     body = Polygon([(foot[0] + d[0] * s * w + n[0] * o, foot[1] + d[1] * s * w + n[1] * o) for s, o in ((-1, 0), (1, 0), (1, e), (-1, e))])
     solid = hard if solid is None else solid
+    if any(face is k[0] and s - w < k[2] and s + w > k[1] and z < k[4] and z + tall[prop] > k[3] for k in kept):
+        return
     if solid and not BY_HAND and (not region.buffer(0.02).contains(body) or min((way.distance(body) for way in stairs), default=9) < 0.28):
         return  # 이웃 구역의 길이나 계단실 입구를 막는 물건은 두지 않는다
     if z - g1(at) < 2.2 and QUIET.intersects(body):
@@ -315,6 +330,7 @@ def put(prop, face, s, z, out=0.0, solid=None, floor=False):
     placed.append({"prop": prop, "high": bool(z - g1(at) > 4), "at": [round(v, 3) for v in godot(*at, z)], "yaw": round(math.degrees(math.atan2(n[0], -n[1])), 2)})
     if solid:
         solids.append((prop, y, body))
+    return True
 
 
 for r in csv.DictReader(open("data/alley_props.csv", encoding="utf-8")) if MAIN else ():
@@ -387,7 +403,47 @@ def gap(face, s, extra, half=0.35):
     return best
 
 
+# 구역마다 직접 정한 자리와 골목 성격(data/places/README.md)
+PLACE = "data/places/" + (FILE.strip("_") or "main")
+own = list(csv.DictReader(open(PLACE + ".csv", encoding="utf-8-sig"))) if os.path.exists(PLACE + ".csv") else []
+traits = json.load(open(PLACE + ".json", encoding="utf-8")) if os.path.exists(PLACE + ".json") else {"성격": {}, "골목": {}}
+assert set(traits["골목"]) <= set(lanes) and set(traits["골목"].values()) <= set(traits["성격"]), "data/places의 골목이나 성격 이름이 틀림"
 lit = []
+for r in sorted(own, key=lambda r: r["소품"] == "빈자리"):
+    x, y, floor_prop = float(r["x"]), float(r["y"]), r["소품"] in centred
+    face = min(faces, key=lambda f: LineString([f["a"], f["b"]]).distance(Point(x, y)))
+    s = LineString([face["a"], face["b"]]).project(Point(x, y))
+    assert math.dist(spot(face, s), (x, y)) < 0.8, ("가까운 벽이 없음", r)
+    if r["소품"] == "빈자리":  # 폭만큼 아무것도 두지 않는다
+        low = g1(spot(face, s))
+        kept.append((face, s - float(r["폭"]) / 2, s + float(r["폭"]) / 2, low - 1, low + 2.4))
+        continue
+    width, depth, hard = size[r["소품"]]
+    assert width / 2 - 0.05 <= s <= face["length"] - width / 2 + 0.05, ("벽보다 넓거나 끝을 벗어남", r, round(s, 2), round(face["length"], 2))
+    foot = g1((spot(face, s)[0] + face["n"][0] * 0.3, spot(face, s)[1] + face["n"][1] * 0.3))
+    out = float(r["띄움"] or 0)
+    if hard:
+        shape = front(face, s, width, depth + out)
+        assert not shape.intersects(WAY) and gap(face, s, shape, width / 2) > 0.6, ("길을 막음", r, round(gap(face, s, shape, width / 2), 2))
+    z = foot + float(r["높이"] or usual.get(r["소품"], 0))
+    assert put(r["소품"], face, s, z, out + (depth / 2 if floor_prop else 0), floor=floor_prop), ("놓을 수 없음(구역 밖, 계단실 입구, 사당 앞, 겹침)", r)
+    kept.append((face, s - width / 2, s + width / 2, z, z + tall[r["소품"]]))
+    if r["소품"].startswith("lamp_tube"):
+        lit.append(spot(face, s))
+
+
+def trait(face):
+    """이 벽이 붙은 골목의 성격. 정하지 않은 골목은 빈 값이라 아래 기본 비율을 쓴다."""
+    if not traits["골목"]:
+        return {}
+    middle = Point(spot(face, face["length"] / 2))
+    return traits["성격"].get(traits["골목"].get(min(lanes, key=lambda k: lanes[k].distance(middle))), {})
+
+
+def options(mine, key, usual_choice):
+    return [(k or None, w) for k, w in mine[key].items()] if key in mine else usual_choice
+
+
 for f in faces:
     if any(f is h for h in hand) or f["length"] < 1.0:
         continue
@@ -395,11 +451,13 @@ for f in faces:
     if new_lanes.distance(middle) > (1.6 if MAIN else 2.3) or f["id"].split("/")[0] in FENCES:
         continue
     s, turn, floor_wait = 0.25, int(rng.integers(0, 3)), 1
+    mine = trait(f)
+    groups = [options(mine, "문", DOORS), options(mine, "배관", PIPES), options(mine, "벽", WALLS)]
     while s < f["length"] - 0.3:
-        prop = pick([DOORS, PIPES, WALLS][turn % 3])
+        prop = pick(groups[turn % 3])
         turn += 1
         if prop == "sign_s":
-            prop = fresh(SIGN_S)
+            prop = fresh(mine.get("작은간판", SIGN_S))
         if prop is None:
             s += rng.uniform(0.4, 1.0)
             continue
@@ -407,6 +465,10 @@ for f in faces:
         door = next((u for u in f["doors"] if s < u[1] + 0.12 and s + width > u[0] - 0.12), None)
         if door:
             s = door[1] + 0.15
+            continue
+        held = max((k[2] for k in kept if k[0] is f and s < k[2] + 0.05 and s + width > k[1] - 0.05 and k[3] - g1(spot(f, k[1])) < 2.1), default=None)
+        if held is not None:
+            s = held + 0.08
             continue
         if s + width > f["length"] - 0.12:
             s += 0.4
@@ -421,33 +483,33 @@ for f in faces:
             continue
         x, y = spot(f, at)
         foot = g1((x + f["n"][0] * 0.3, y + f["n"][1] * 0.3))
-        put(prop, f, at, foot + RAISE.get(prop, 0))
-        if prop in ("gate_slat", "gate_scissor", "shutter", "door_sheet"):
+        put(prop, f, at, foot + RAISE.get(prop, usual.get(prop, 0)))
+        if turn % 3 == 1:  # 방금 놓은 것이 문이다
             over, roll = foot + 2.45, rng.random()
             clear, roof = f["eave"] - foot, ceiling(x, y)
             if roof < 3.4:
                 roll = 1.0  # 덮인 통로에는 간판과 차양을 달 높이가 없다
-            if prop != "shutter" and roll < 0.4:
-                put("awning_zinc" if roll < 0.25 else "awning_bent", f, at, over, solid=False)
-            elif prop != "shutter" and roll < 0.75 and clear > 3.3:
-                put(fresh(SIGN_H), f, at, over)
+            if tall[prop] < 2.5 and roll < mine.get("차양", 0.4):
+                put(pick(options(mine, "차양종류", None)) if "차양종류" in mine else "awning_zinc" if roll < 0.625 * mine.get("차양", 0.4) else "awning_bent", f, at, over, solid=False)
+            elif tall[prop] < 2.5 and roll < mine.get("차양", 0.4) + mine.get("간판", 0.35) and clear > 3.3:
+                put(fresh(mine.get("가로간판", SIGN_H)), f, at, over)
             if all(math.dist((x, y), q) > 4.6 for q in lit):
                 put("lamp_tube", f, max(0.66, min(f["length"] - 0.66, at + width / 2 + 0.1)), foot + min(2.38, roof - 0.5), 0.02)
                 lit.append((x, y))
             elif roof > 4.2 and rng.random() < 0.5 and s + width + 0.2 < f["length"]:
-                put(fresh(SIGN_V), f, s + width + 0.12, foot + 2.15)
+                put(fresh(mine.get("세로간판", SIGN_V)), f, s + width + 0.12, foot + 2.15)
         elif prop in ("window_steel", "switch_boxes") and rng.random() < 0.35:
             put("cable_coil", f, at, foot + min(2.7, ceiling(x, y) - 0.65))
         floor_wait -= 1
-        if floor_wait <= 0 and prop.startswith(("pipe", "window", "meter", "sign", "fan")):
-            thing = str(rng.choice(FLOOR))
+        if floor_wait <= 0 and prop.startswith(("pipe", "win", "meter", "sign", "fan", "switchboard", "cable_riser", "umbrella")):
+            thing = str(rng.choice(mine.get("바닥", FLOOR)))
             w, depth, _ = size[thing]
             reach = max(at, w / 2 + 0.1)
             back = size[prop][1] if prop.startswith("pipe") else 0.0
             shape = front(f, reach, w, depth + back + 0.05)
             if not shape.intersects(WAY) and gap(f, reach, shape, w / 2 + 0.1) > 0.82 and all(shape.distance(LineString([spot(f, u), spot(f, v)])) > 0.3 for u, v in f["doors"]):
-                put(thing, f, reach, foot, depth / 2 + back + 0.04, True, True)
-                floor_wait = 3
+                put(thing, f, reach, foot, (depth / 2 if thing in centred else 0) + back + 0.04, True, thing in centred)
+                floor_wait = mine.get("바닥_간격", 3)
         s += width + rng.uniform(0.06, 0.35)
 
 # 위층: 창, 철창, 에어컨, 배관, 빨래. 사진처럼 빽빽하게 두되 자리는 지어낸 것이다.
@@ -457,6 +519,8 @@ for f in faces:
         continue
     out = f["out"]
     levels = [z for z in f["levels"] if f["eave"] - 0.01 <= z < f["high"] - 1]
+    mine = trait(f)
+    one = lambda key, name: pick(options(mine, key, None)) if key in mine else name
     slots = np.arange(1.1, f["length"] - 0.9, 2.05)
     for i, z in enumerate(levels[:6]):
         for k, y in enumerate(slots):
@@ -464,18 +528,18 @@ for f in faces:
             if covered(f, y, z + 0.9):
                 continue
             if roll < 0.36:
-                put("cage_window", f, y, z + 0.75, out)
+                put(one("위층철창", "cage_window"), f, y, z + 0.75, out)
             elif roll < 0.86:
-                put("window_steel", f, y, z + 0.95, out)
+                put(one("위층창", "window_steel"), f, y, z + 0.95, out)
             if roll > 0.6 and i < 5:
-                put("ac_window" if roll < 0.9 else "ac_caged", f, y + 0.98, z + 0.9, out)
+                put(one("위층에어컨", "ac_window") if roll < 0.9 else "ac_caged", f, y + 0.98, z + 0.9, out)
             if roll > 0.92 and i > 1:
-                put("laundry_poles", f, y, z + 1.6, out)
+                put(one("위층빨래", "laundry_poles"), f, y, z + 1.6, out)
     for y in slots[1::2] - 1.03:  # 아래층 배관에서 올라가는 관
         for z in levels[:5]:
             if covered(f, y, z + 1.0):
                 continue
-            put("pipe_soil", f, y, z, out, False)
+            put(one("위층배관", "pipe_soil"), f, y, z, out, False)
 # --- 바닥 -----------------------------------------------------------------
 W, H = [int(v * PX) // 2 * 2 for v in (RX1 - RX, RY1 - RY)]
 gx, gy = np.meshgrid((RX + (np.arange(W) + 0.5) / PX).astype(np.float32), (RY1 - (np.arange(H) + 0.5) / PX).astype(np.float32))
@@ -596,7 +660,8 @@ def hang(lane, s, t, z):
 
 cables, hoses, bars, sheets = [], [], [], []
 CLOTH = [[0.62, 0.64, 0.58], [0.30, 0.36, 0.44], [0.50, 0.47, 0.42], [0.36, 0.42, 0.36]]
-for number, lane in enumerate(lanes.values()):
+for number, (name, lane) in enumerate(lanes.items()):
+    mine = traits["성격"].get(traits["골목"].get(name), {})
     heavy = [0.7, 0.3, 0.66, 0.35][number % 4]  # 굵은 다발이 몰리는 쪽
     light = 1 - heavy
     span = np.linspace(0, lane.length, max(2, round(lane.length / 3)) + 1)
@@ -613,7 +678,7 @@ for number, lane in enumerate(lanes.values()):
         z = float(rng.uniform(2.6, 3.0))
         bars.append([hang(lane, s, 0.0, z), hang(lane, s + 0.1, 1.0, z + 0.05)])
     if number or not MAIN:
-        for s in np.arange(float(rng.uniform(1.5, 3)), lane.length - 2, 5.5):  # 머리 위에 걸친 천막과 비닐
+        for s in np.arange(float(rng.uniform(1.5, 3)), lane.length - 2, mine.get("천막_간격", 5.5)):  # 머리 위에 걸친 천막과 비닐
             e = s + float(rng.uniform(1.2, 1.8))
             if min(ceiling(*across(lane, v, 0.5)) for v in (s - 0.3, s, e, e + 0.3)) < 4:
                 continue
