@@ -116,13 +116,16 @@ func _surfaces(zone: String) -> void:
 		var uvs := PackedVector2Array()
 		var heights := PackedVector2Array()
 		var colors := PackedColorArray()
+		var pick := 0.0
 		for i in count:
 			var o := start + i * FLOATS
 			points.append(Vector3(values[o], values[o + 1], values[o + 2]))
 			normals.append(Vector3(values[o + 3], values[o + 4], values[o + 5]))
 			uvs.append(Vector2(values[o + 6], values[o + 7]))
-			heights.append(Vector2(values[o + 8], 0))
 			colors.append(Color(values[o + 9], values[o + 10], values[o + 11]))
+			if i % 6 == 0:  # 한 면은 꼭짓점 여섯 개
+				pick = Surfaces.alley_wall(Surfaces.chance(normals[i], points[i], colors[i]))
+			heights.append(Vector2(values[o + 8], pick))
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = points
@@ -144,20 +147,17 @@ func _surfaces(zone: String) -> void:
 func _wall() -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = load("res://alley/wall.gdshader")
-	material.set_shader_parameter("plaster", load("res://props/tex/plaster.jpg"))
-	material.set_shader_parameter("plaster_n", load("res://props/tex/plaster_n.jpg"))
-	material.set_shader_parameter("grime", load("res://alley/grime.png"))
+	Surfaces.fill(material)
 	return material
 
 
-func _floor(zone: String, index: int) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_texture = load("res://alley/floor%s_%d.jpg" % [zone, index])
-	material.normal_enabled = true
-	material.normal_texture = load("res://alley/floor_n%s_%d.jpg" % [zone, index])
-	material.roughness_texture = load("res://alley/floor_r%s_%d.jpg" % [zone, index])
-	material.metallic_specular = 0.6
-	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+func _floor(zone: String, index: int) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = load("res://alley/floor.gdshader")
+	Surfaces.fill(material)
+	material.set_shader_parameter("baked", load("res://alley/floor%s_%d.jpg" % [zone, index]))
+	material.set_shader_parameter("baked_n", load("res://alley/floor_n%s_%d.jpg" % [zone, index]))
+	material.set_shader_parameter("baked_r", load("res://alley/floor_r%s_%d.jpg" % [zone, index]))
 	return material
 
 

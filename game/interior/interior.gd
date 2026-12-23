@@ -112,13 +112,9 @@ func _surfaces() -> void:
 		return
 	var values := FileAccess.get_file_as_bytes("res://data/inside.bin").to_float32_array()
 	var index: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/inside.json"))
-	var material := ShaderMaterial.new()
-	material.shader = load("res://interior/room.gdshader")
-	material.set_shader_parameter("plaster", load("res://props/tex/plaster.jpg"))
-	material.set_shader_parameter("plaster_n", load("res://props/tex/plaster_n.jpg"))
-	material.set_shader_parameter("grime", load("res://alley/grime.png"))
-	material.set_shader_parameter("mosaic", load("res://props/tex/mosaic.jpg"))
-	material.set_shader_parameter("tiles", load("res://props/tex/tile_yellow.jpg"))
+	var shader: Shader = load("res://interior/room.gdshader")
+	var uses := _uses()
+	var materials := {}  # 집마다, 계단실은 건물마다 하나씩
 	for part: Dictionary in index:
 		var pieces := {}
 		for i in range(int(part.start), int(part.start) + int(part.count), 3):
@@ -138,7 +134,13 @@ func _surfaces() -> void:
 				pieces[key][1].append(normal)
 				pieces[key][2].append(heights[j])
 		var home := int(part.home)
-		var paint: Array = data.paint[part.id] if home < 0 else data.homes[home].paint
+		var key_of: String = part.id if home < 0 else str(home)
+		if key_of not in materials:
+			var made := ShaderMaterial.new()
+			made.shader = shader
+			Surfaces.fill(made)
+			_finish(made, hash(key_of), data.paint[part.id] if home < 0 else data.homes[home].paint, "stairs" if home < 0 else uses.get(home, "home"))
+			materials[key_of] = made
 		var layer := 1 << (2 + int(part.level) % 3)
 		for key: Vector2i in pieces:
 			var arrays := []
@@ -150,14 +152,59 @@ func _surfaces() -> void:
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 			var node := MeshInstance3D.new()
 			node.mesh = mesh
-			node.material_override = material
-			node.set_instance_shader_parameter("upper", Vector3(paint[0][0], paint[0][1], paint[0][2]))
-			node.set_instance_shader_parameter("lower", Vector3(paint[1][0], paint[1][1], paint[1][2]))
-			node.set_instance_shader_parameter("band", paint[2])
-			node.set_instance_shader_parameter("ground", paint[3] if home >= 0 else 0.0)
-			node.set_instance_shader_parameter("kept", 1.0 if home >= 0 else 0.0)
+			node.material_override = materials[key_of]
 			node.layers = layer if home >= 0 else 1 | layer << 3
 			add_child(node)
+
+
+## 집마다 놓인 물건으로 알아낸 쓰임새
+func _uses() -> Dictionary:
+	const SIGNS := {"dentist_chair": "dentist", "bench_dumpling": "food", "noodle_machine": "food", "bench_candy": "candy", "press_plastic": "workshop", "barber_chair": "barber", "shop_shelves": "shop"}
+	var uses := {}
+	for item: Dictionary in data.props:
+		if item.has("home") and item.prop in SIGNS:
+			uses[int(item.home)] = SIGNS[item.prop]
+	return uses
+
+
+## 방 하나의 벽, 바닥, 천장 재질. 작업장과 치과는 그곳을 찍은 사진을 따르고, 살림집과 계단실은 추정이다.
+func _finish(material: ShaderMaterial, number: int, paint: Array, use: String) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = number
+	var look := {"upper": Vector3(paint[0][0], paint[0][1], paint[0][2]), "lower": Vector3(paint[1][0], paint[1][1], paint[1][2]), "band": float(paint[2]), "seed": dice.randf() * 40.0, "wear": dice.randf_range(0.25, 1.0)}
+	match use:
+		"dentist":  # GW19655: 분홍 잔타일, 뿜칠 천장, 자주색 바닥
+			look.merge({"wall_high": Surfaces.PAINT, "wall_low": Surfaces.TILE_PINK, "band": 1.45, "ceiling": Surfaces.STIPPLE, "ground": Surfaces.DOTS, "wear": 0.0}, true)
+		"food":  # fl_29e947bf: 꽃무늬 타일과 돌무늬 판, 모자이크 바닥
+			look.merge({"wall_high": Surfaces.PAINT, "wall_low": Surfaces.TILE_FLOWER, "band": [1.8, 2.25, 2.4][dice.randi() % 3], "wall_side": Surfaces.MARBLE, "ground": Surfaces.MOSAIC, "wear": dice.randf_range(0.0, 0.35)}, true)
+		"candy":  # fl_cba328dd: 물때가 흐른 흰 벽, 널판 칸막이, 때에 덮인 잔타일
+			look.merge({"wall_high": Surfaces.DRIP, "band": 0.0, "wall_side": Surfaces.BOARDS, "ground": Surfaces.SMALL, "soot": 1.0}, true)
+		"workshop":
+			look.merge({"wall_high": [Surfaces.LIMEWASH, Surfaces.RENDER, Surfaces.DRIP][dice.randi() % 3], "band": 0.0, "ground": Surfaces.WORN, "soot": 0.55}, true)
+		"barber":
+			look.merge({"wall_low": [Surfaces.TILE_WHITE, Surfaces.TILE_PINK, Surfaces.PAINT][dice.randi() % 3], "band": 1.3, "ground": [Surfaces.MOSAIC, Surfaces.DOTS][dice.randi() % 2], "wear": dice.randf_range(0.0, 0.4)}, true)
+		"shop":
+			look.merge({"wall_high": [Surfaces.DRIP, Surfaces.PAINT][dice.randi() % 2], "wall_side": [Surfaces.BOARDS, -1][dice.randi() % 2], "ground": [Surfaces.SMALL, Surfaces.WORN, Surfaces.MOSAIC][dice.randi() % 3], "soot": 0.3}, true)
+		"stairs":
+			var kind := dice.randf()
+			if kind > 0.55:
+				look.merge({"wall_high": Surfaces.LIMEWASH if kind > 0.8 else Surfaces.DRIP}, true)
+				if kind > 0.9:
+					look.band = 0.0
+			look.merge({"ground": Surfaces.WORN})
+		_:
+			var kind := dice.randf()
+			if kind < 0.25:
+				look.wall_side = Surfaces.BOARDS
+			elif kind < 0.45:
+				look.wall_high = Surfaces.DRIP
+			elif kind < 0.55:
+				look.wall_high = Surfaces.LIMEWASH
+			look.ground = [[Surfaces.WORN], [Surfaces.MOSAIC, Surfaces.SMALL], [Surfaces.DOTS, Surfaces.WORN]][int(paint[3])][dice.randi() % (1 if int(paint[3]) == 0 else 2)]
+			look.wear = dice.randf_range(0.0, 0.8)
+			look.ceiling = [Surfaces.SLAB, Surfaces.SLAB, Surfaces.PAINT, Surfaces.STIPPLE][dice.randi() % 4]
+	for key: String in look:
+		material.set_shader_parameter(key, look[key])
 
 
 func _v(p: Array) -> Vector3:
