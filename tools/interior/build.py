@@ -41,14 +41,16 @@ mount = {r["이름"]: r["붙는 곳"] for r in table}
 size = {r["이름"]: (float(r["폭_m"]), float(r["깊이_m"])) for r in table}
 
 
-def behind_origin(name):
-    """원점에서 뒤쪽 끝까지의 거리. 원점이 가운데에서 벗어난 소품이 있어 모델에서 직접 잰다."""
+def extent(name):
+    """원점에서 잰 모델의 두 끝. 원점이 가운데에서 벗어난 소품이 있어 모델에서 직접 잰다."""
     data = json.load(open(f"game/props/{name}.gltf"))
-    used = {p["attributes"]["POSITION"] for m in data["meshes"] for p in m["primitives"]}
-    return -min(data["accessors"][i]["min"][2] for i in used)
+    used = [data["accessors"][i] for i in {p["attributes"]["POSITION"] for m in data["meshes"] for p in m["primitives"]}]
+    return np.min([v["min"] for v in used], 0), np.max([v["max"] for v in used], 0)
 
 
-back = {r["이름"]: behind_origin(r["이름"]) for r in table if r["붙는 곳"] == "바닥"}
+ends = {r["이름"]: extent(r["이름"]) for r in table}
+back = {r["이름"]: -float(ends[r["이름"]][0][2]) for r in table if r["붙는 곳"] == "바닥"}
+aside = {k: float(a[0] + b[0]) / 2 for k, (a, b) in ends.items()}  # 가운데가 원점에서 옆으로 벗어난 거리
 rng = np.random.default_rng(31)
 bounds = [shapely.box(min(p[0] for p in r["pts"]), min(p[1] for p in r["pts"]), max(p[0] for p in r["pts"]), max(p[1] for p in r["pts"])) for r in routes]
 CELL = 0.05
@@ -360,8 +362,8 @@ HOME = ["bed_bunk", "kitchen_counter", "tv_drawers", "table_meal", "wardrobe", "
 USES = {
     "집": HOME, "집2": ["kitchen_counter", "bed_bunk", "wardrobe", "table_meal", "altar_home", "tv_drawers", "clothes_rail", "clock_calendar", "sack_stack", "plant_pot"],
     "사탕": ["bench_candy", "sack_stack", "tray_rack", "crates_basins", "switchboard", "carton_stack", "water_cans", "clock_calendar", "tub_blue"],
-    "만두": ["bench_dumpling", "cold_store", "tray_rack", "sack_stack", "crates_basins", "shelf_kitchen", "altar_home", "gas_cylinder", "tub_blue"],
-    "국수": ["noodle_machine", "noodle_rack", "noodle_rack", "sack_stack", "switchboard", "crates_basins", "altar_home", "barrel_red"],
+    "만두": ["bench_dumpling", "mill_wet", "pots_burner", "cold_store", "tray_rack", "sack_stack", "crates_basins", "shelf_kitchen", "altar_home", "gas_cylinder", "tub_blue"],
+    "국수": ["noodle_machine", "bench_noodle", "noodle_rack", "pots_burner", "noodle_rack", "sack_stack", "switchboard", "crates_basins", "altar_home", "barrel_red"],
     "플라스틱": ["press_plastic", "switchboard", "carton_stack", "sack_stack", "crates_basins", "clothes_rail", "carton_stack", "clock_calendar"],
     "치과": ["dentist_chair", "dentist_unit", "denture_case", "medicine_drawers", "clock_calendar", "fan_desk", "altar_home"],
     "마작": ["mahjong_table", "tv_drawers", "altar_home", "clock_calendar", "fan_desk", "carton_stack"],
@@ -375,7 +377,7 @@ MORE = {
     "플라스틱": ["press_plastic", "carton_stack", "tray_rack", "sack_stack", "carton_stack", "shelf_kitchen", "table_meal"],
     "치과": ["denture_case", "shop_shelves", "carton_stack", "medicine_drawers", "tv_drawers", "plant_pot"],
     "마작": ["shelf_kitchen", "clothes_rail", "shoe_rack", "wardrobe", "water_cans", "fan_desk"],
-    "가게": ["shop_shelves", "carton_stack", "sack_stack", "counter_glass", "shop_shelves", "water_cans"],
+    "가게": ["shop_shelves", "shelf_office", "carton_stack", "sack_stack", "counter_glass", "shop_shelves", "water_cans"],
     "이발소": ["barber_chair", "wardrobe", "carton_stack", "shelf_kitchen", "table_meal", "water_cans", "plant_pot"],
 }
 # 둘째 묶음 소품(data/props_rooms.csv)으로 만드는 곳. 종류는 단면도 설명에 있는 것이다
@@ -383,11 +385,11 @@ USES |= {
     "식당": ["eatery_table", "noodle_counter", "drinks_cooler", "roast_window", "fan_stand", "pictures_wall", "altar_floor", "shelf_ply"],
     "진료소": ["doctor_desk", "exam_couch", "medicine_cabinet", "basin_mirror", "chair_folding", "fan_stand", "closet_steel"],
     "학교": ["school_desk", "blackboard", "school_desk", "school_desk", "office_desk", "fan_stand", "clock_calendar"],
-    "부동산": ["office_desk", "chair_folding", "closet_steel", "pictures_wall", "table_tea", "sofa_print", "altar_floor", "fan_stand"],
+    "부동산": ["office_desk", "chair_folding", "shelf_office", "closet_steel", "pictures_wall", "table_tea", "sofa_print", "altar_floor", "fan_stand"],
     "한약방": ["herb_jars", "counter_wood", "medicine_drawers", "chair_rattan", "picture_landscape", "altar_home", "bird_stand"],
     "돼지구이": ["roast_oven", "pig_rail", "crates_basins", "gas_cylinder", "tub_blue", "altar_floor", "shelf_ply"],
     "소시지": ["sausage_rack", "sausage_stuffer", "sausage_rack", "crates_basins", "cold_store", "tub_blue", "shelf_ply"],
-    "빵": ["oven_brick", "steamer_stack", "tray_rack", "dough_mixer", "sacks_plastic", "shelf_ply", "altar_home"],
+    "빵": ["oven_deck", "steamer_stack", "tray_rack", "dough_mixer", "sacks_plastic", "shelf_ply", "altar_home"],
     "판금": ["bench_metal", "press_wheel", "switchboard", "crates_basins", "chair_folding", "shelf_ply", "clock_calendar"],
     "방적": ["spinning_frame", "yarn_shelf", "switchboard", "sacks_plastic", "carton_stack", "fan_stand", "clock_calendar"],
     "화장지": ["paper_winder", "paper_stack", "switchboard", "carton_stack", "chair_folding", "clock_calendar"],
@@ -401,11 +403,13 @@ SWAP = {
     "clock_calendar": ["clock_calendar", "pictures_wall", "picture_landscape"], "fan_desk": ["fan_desk", "fan_stand"], "shelf_kitchen": ["shelf_kitchen", "shelf_luggage", "utensil_rail"],
     "barber_chair": ["barber_chair", "barber_chair_old"], "dentist_chair": ["dentist_chair", "dentist_chair_drill"], "counter_glass": ["counter_glass", "counter_wood"],
     "bench_dumpling": ["bench_dumpling", "bench_wrap"], "bench_candy": ["bench_candy", "bench_candy_long"], "sack_stack": ["sack_stack", "sacks_plastic"], "press_plastic": ["press_plastic", "press_plastic", "press_wheel"],
+    "oven_deck": ["oven_deck", "oven_deck", "oven_brick"], "dentist_unit": ["dentist_unit", "dentist_unit_round"],
 }
 LIVING = ["shelf_luggage", "pictures_wall", "picture_landscape", "sofa_print", "armchair_wood", "chair_rattan", "desk_study", "sewing_treadle", "cabinet_glass", "cupboard_mesh", "fridge_home", "washer_tub", "fan_stand", "utensil_rail", "crib", "wash_tub", "basin_mirror", "heater_gas", "chair_folding"]
 USES["이발소"] = ["barber_chair", "barber_station", "hair_dryer", "basin_mirror", "clock_calendar", "altar_home", "chair_folding", "clothes_rail"]
 USES["치과"] = ["dentist_chair", "dentist_unit", "denture_case", "medicine_cabinet", "chart_teeth", "basin_mirror", "clock_calendar", "fan_desk", "altar_home", "chair_folding"]
 HIGH = {"altar_home": 1.45, "clock_calendar": 1.7, "clothes_rail": 1.75, "shelf_kitchen": 1.35, "switchboard": 1.45}
+ABOVE = {p for p in tall if mount[p] == "벽" and HIGH.get(p, usual[p]) + ends[p][0][1] >= 1.2}  # 낮은 가구 위에 걸 수 있는 물건
 HUNG_FULL = {p for p in tall if mount[p] != "벽" and tall[p] > 1.2}  # 벽 위쪽까지 차지하는 가구
 WORK = [u for u in USES if not u.startswith("집")]
 NEEDS = {"사탕": 9, "만두": 9, "국수": 9, "플라스틱": 9, "치과": 8, "마작": 9, "가게": 8, "이발소": 6, "식당": 9, "진료소": 9, "학교": 10, "부동산": 6, "한약방": 7, "돼지구이": 11, "소시지": 8, "빵": 11, "판금": 9, "방적": 9, "화장지": 10, "장난감": 8}
@@ -487,8 +491,9 @@ def home(number, use):
         hung = mount[prop] == "벽"
         options = []
         full = prop in HUNG_FULL
-        for i, v in enumerate(walls):
-            spots = v.spots(v.high & v.low if hung or full else v.low, width + 0.03)
+        fitting = walls if mount[prop] == "벽" or tall[prop] <= top - z + 0.01 else []  # 천장보다 높은 물건은 놓지 않는다
+        for i, v in enumerate(fitting):
+            spots = v.spots(v.high if prop in ABOVE else v.high & v.low if hung or full else v.low, width + 0.03)
             if not hung:
                 spots = room_for(v, spots, width, max(0.05, deep), wide_room, clear)
             if len(spots):  # 구석부터 채운다
@@ -501,8 +506,8 @@ def home(number, use):
             continue
         _, i, s = min(options)
         v = walls[i]
-        put(prop, v, s, z + HIGH.get(prop, usual[prop]), back[prop] + 0.01 if mount[prop] == "바닥" else 0.004)
-        v.fill(s, width + 0.02, high=hung or full)
+        put(prop, v, s + aside[prop], z + HIGH.get(prop, usual[prop]), back[prop] + 0.01 if mount[prop] == "바닥" else 0.004)
+        v.fill(s, width + 0.02, low=prop not in ABOVE, high=hung or full)
         if not hung:
             clear = clear.union(v.front(s, width, deep))
     for item in props[first:]:
