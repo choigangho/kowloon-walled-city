@@ -126,6 +126,7 @@ static func place(parent: Node3D, prop: String, at: Vector3, yaw := 0.0) -> Node
 	node.rotation_degrees.y = yaw
 	parent.add_child(node)
 	Marks.wear(node, prop)
+	Look.weather(node, prop)
 	if prop in SOLID:
 		_block(node)
 	if prop in LAMPS:
@@ -135,7 +136,7 @@ static func place(parent: Node3D, prop: String, at: Vector3, yaw := 0.0) -> Node
 
 ## 두 점 사이의 전선 다발. 굵기와 처짐을 조금씩 다르게 해 한 메시로 만든다.
 static func cables(parent: Node3D, from: Vector3, to: Vector3, count: int, spread := 0.12, sag := 0.25, seed_value := 1) -> MeshInstance3D:
-	return strand_mesh(parent, _finish(cable_strands(from, to, count, spread, sag, seed_value)), 0.75)
+	return strand_mesh(parent, _finish(cable_strands(from, to, count, spread, sag, seed_value)), 0.4)
 
 
 ## 천장에 매단 물 호스나 관. points를 부드럽게 잇는다.
@@ -158,8 +159,14 @@ static func cable_strands(from: Vector3, to: Vector3, count: int, spread: float,
 			var t := k / 12.0
 			points.append(a.lerp(b, t) + Vector3.DOWN * drop * 4.0 * t * (1.0 - t) + wander * sin(t * TAU * 1.5))
 		var tone := rng.randf_range(0.01, 0.035) if rng.randf() < 0.9 else rng.randf_range(0.08, 0.2)
-		out.append([points, rng.randf_range(0.004, 0.013), 6, Color(tone, tone, tone * 1.05)])
+		var radius := rng.randf_range(0.004, 0.013)
+		out.append([points, radius, _sides(radius), Color(tone, tone, tone * 1.05)])
 	return out
+
+
+## 둥근 줄을 몇 면으로 나눌지. 여섯에서 열두 면까지, 가까이서 봐도 각이 보이지 않을 만큼만
+static func _sides(radius: float) -> int:
+	return clampi(roundi(100.0 * sqrt(radius)), 6, 12)
 
 
 static func hose_strand(points: PackedVector3Array, radius: float, color: Color) -> Array:
@@ -169,7 +176,7 @@ static func hose_strand(points: PackedVector3Array, radius: float, color: Color)
 		var after := points[mini(i + 1, points.size() - 1)]
 		var pull := (after - before) / 6.0
 		curve.add_point(points[i], -pull, pull)
-	return [curve.tessellate(4, 3), radius, 7, color]
+	return [curve.tessellate(4, 3), radius, _sides(radius), color]
 
 
 ## 가닥을 2.5m 칸마다 모아 메시 하나가 될 자료로 만든다. 하나마다 따로 만들면 수만 개가 되어 엔진의 그리기 자원 한도를 넘는다.

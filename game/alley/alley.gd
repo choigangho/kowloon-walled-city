@@ -18,6 +18,8 @@ var listed := Vector2.INF
 var environment: Environment
 var interior: Interior
 var ground := AlleyFloor.new()
+var look := Look.new()
+var land := {}  # 벽 밑의 땅 높이. 1m 칸마다
 
 
 func _ready() -> void:
@@ -35,6 +37,9 @@ func _build(zone: String) -> void:
 				line.append(Vector2(p[0], p[1]))
 			lines.append(line)
 	_surfaces(zone)
+	for lane: Array in data.lanes if DisplayServer.get_name() != "headless" else []:
+		for i in lane.size() - 1:
+			look.lane(Vector2(lane[i][0], lane[i][1]), Vector2(lane[i + 1][0], lane[i + 1][1]), _land)
 	for item: Dictionary in data.props:
 		_prop(item)
 	for lamp: OmniLight3D in find_children("*", "OmniLight3D", true, false):  # 멀리 있는 형광등은 끈다
@@ -42,6 +47,10 @@ func _build(zone: String) -> void:
 		lamp.distance_fade_begin = 22.0
 		lamp.distance_fade_shadow = 16.0
 		lamp.distance_fade_length = 6.0
+		lamp.light_cull_mask = 0xFFFFF & ~(7 << 8)  # 건물 안 복도의 물건은 빼서 등 한도를 아낀다(interior.gd)
+		if not lamp.has_meta("glow"):
+			lamp.set_meta("glow", true)
+			Look.glow(lamp)
 	for i in data.cables.size():
 		var c: Array = data.cables[i]
 		PropKit.cables(self, _v(c[0]), _v(c[1]), int(c[2]), c[3], c[4], i + 1)
@@ -87,13 +96,28 @@ func _process(_delta: float) -> void:
 	var room := interior.depth(at)
 	var inside := maxf(clampf(1.0 - gap / FADE, 0.0, 1.0), room)
 	environment.ambient_light_energy = lerpf(lerpf(0.7, 0.19, inside), 0.13, room)  # 창이 없는 건물 안은 더 어둡다
-	environment.fog_density = lerpf(0.0009, 0.014, inside)
-	environment.fog_light_color = Color(0.68, 0.70, 0.70).lerp(Color(0.05, 0.06, 0.065), inside)  # 밖에서는 먼 건물이 뿌옇게 보인다
+	environment.fog_density = lerpf(0.0009, 0.03, inside)
+	environment.fog_light_color = Color(0.68, 0.70, 0.70).lerp(Color(0.075, 0.095, 0.10), inside)  # 밖에서는 먼 건물이 뿌옇게 보인다
 	environment.glow_intensity = lerpf(0.0, 0.9, inside)
 	environment.ambient_light_color = Color(0.75, 0.80, 0.88).lerp(Color(0.78, 0.78, 0.86), inside)
 	environment.fog_enabled = true
 	environment.glow_enabled = inside > 0.0
-	environment.tonemap_exposure = lerpf(1.0, 1.9, inside)
+	environment.tonemap_exposure = lerpf(0.78, lerpf(1.6, 1.4, room), inside)
+	look.mood(inside, room)
+
+
+## 그 자리에 가까운 벽 밑의 땅 높이
+func _land(at: Vector2) -> float:
+	var best := INF
+	var high := 0.0
+	for x in range(-4, 5):
+		for z in range(-4, 5):
+			var key := Vector2i(floori(at.x) + x, floori(at.y) + z)
+			var gap := at.distance_to(Vector2(key) + Vector2(0.5, 0.5))
+			if gap < best and key in land:
+				best = gap
+				high = land[key]
+	return high
 
 
 func _lane_gap(at: Vector3) -> float:
@@ -134,6 +158,8 @@ func _surfaces(zone: String) -> void:
 			uvs.append(Vector2(values[o + 6], values[o + 7]))
 			colors.append(Color(values[o + 9], values[o + 10], values[o + 11]))
 			if i % 6 == 0:  # 한 면은 꼭짓점 여섯 개
+				if part.material == "wall":
+					land[Vector2i(floori(points[i].x), floori(points[i].z))] = points[i].y - values[o + 8]
 				pick = Surfaces.alley_wall(zone, Surfaces.chance(normals[i], points[i], colors[i]))
 			heights.append(Vector2(values[o + 8], pick))
 		var arrays := []
@@ -249,6 +275,7 @@ func _cloth(holder: Node3D, size: Vector3, at: Vector3) -> void:
 	node.mesh = tool.commit()
 	node.material_override = _plain(Color(0.50, 0.48, 0.43))
 	node.material_override.cull_mode = BaseMaterial3D.CULL_DISABLED
+	Look.dirty(node.material_override)
 	holder.add_child(node)
 
 
@@ -321,6 +348,7 @@ func _sheet(sheet: Dictionary) -> void:
 	tool.generate_normals()
 	var material := _plain(Color(sheet.color[0], sheet.color[1], sheet.color[2]))
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	Look.dirty(material)
 	material.backlight_enabled = true
 	material.backlight = material.albedo_color * 0.5
 	var node := MeshInstance3D.new()

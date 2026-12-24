@@ -46,6 +46,7 @@ Godot 4.8에서 `game/project.godot`을 열고 F5를 누릅니다. WASD로 걷�
 - 차: `python3 tools/vehicles/models.py`가 1980년대 홍콩 차 12종을 만들고, `python3 tools/vehicles/build.py`가 성채 앞길에 세웁니다. 지금은 모두 서 있습니다. 자리를 더하는 법과 근거는 [docs/vehicles.md](docs/vehicles.md)에 있습니다.
 - 남쪽과 서쪽 동네: `tools/around/south.py`. 賈炳達道 남쪽 상가 거리와 聯合道의 집 약 700칸, 1층 가게, 노점, 공사 터, 공원, 임시 시장, 운동장. 길과 집의 자리는 측량도와 항공사진에서 읽었고(`data/around/south.json`, `data/around/south_buildings.csv`), 외벽의 창과 가게는 추정입니다. 간판 그림은 `python3 tools/street/signs_south.py`가 그리며 상호는 모두 지어냈습니다. 확인과 추정의 구분은 [docs/crosscheck.md](docs/crosscheck.md)에 있습니다
 - 먼 배경: `tools/around/far.py`. 주변 동네 바깥의 산, 바다, 啟德 공항, 고층 아파트 단지, 낮은 동네. 건물에는 충돌이 없고 동네와 맞붙은 땅에만 바닥 충돌이 있습니다. 자리는 `data/around/far.json`과 `data/around/far_blocks.csv`, 지형은 `data/around/far_dem.npz`(`tools/far/dem.py`로 만듦), 읽는 코드는 `game/around/backdrop.gd`입니다. 시점은 `zb01`(북)~`zb04`(서), `zb05`(1989년 사진 WM001과 같은 자리)입니다. 동네의 `땅`을 넓히면 배경은 저절로 물러납니다
+- 화면의 느낌(해상도, 비침, 젖은 재질, 안개): [docs/look.md](docs/look.md). 재질이나 등을 고치기 전에 읽습니다.
 - 메모리와 그리기 양: [docs/performance.md](docs/performance.md). 물건이나 면을 크게 늘리기 전에 읽습니다.
 - 보행 검사: `tools/graybox/walk.sh`. 계단실 383곳, 위층 연결 16곳, 건물 안 복도와 이웃 건물로 가는 복도 624곳, 성채 전체를 잇는 골목 길 23개, 실제 모습으로 만든 골목 193구간, 옥상 길 770개(널로 건너는 37곳과 사다리 98곳 포함), 성채 바깥 길 32개, 집과 공장 4,046곳, 관아 안팎의 길 4개, 天后廟 길 1개를 실제 충돌로 왕복합니다. 한 종류만 걸으려면 `walk.sh home`처럼 종류를 적습니다.
 
