@@ -154,9 +154,15 @@ class Walls:
                 yield from table.get((i % 180, j), ())
 
     def faces(self, turn, d, s0, s1, y0, y1):
+        """네모와 겹치는 조각을 (점들, 방향, d, 밀림)으로 낸다. 방향이 조금만 달라도 원점에서 먼 벽은 (s, d)가 크게 달라지므로, 조각의 가운데를 turn에서 다시 재어 같은 자리인지 본다. 점들은 turn에서 본 s이고, 밀림을 더하면 조각의 s가 된다."""
         for f in self.near(self.planes, turn, d):
-            if abs((f[1] - turn + 180) % 360 - 180) < 1.2 and abs(f[2] - d) < 0.05 and f[3] < s1 and f[4] > s0 and f[5] < y1 and f[6] > y0:
-                yield f
+            if abs((f[1] - turn + 180) % 360 - 180) >= 1.2 or f[5] >= y1 or f[6] <= y0:
+                continue
+            middle = (f[3] + f[4]) / 2
+            s, e = frame(turn, *place(f[1], middle, f[2]))
+            slip = middle - s
+            if abs(e - d) < 0.05 and f[3] - slip < s1 and f[4] - slip > s0:
+                yield [(p[0] - slip, p[1]) for p in f[0]], f[1], f[2], slip
 
     def busy(self, turn, d, s0, s1, y0, y1):
         for t, e, a, b, c, h, _ in self.near(self.items, turn, d):
@@ -193,7 +199,7 @@ class Walls:
             if corner is not None:
                 step = LIFT[sheet] if corner > ms else -LIFT[sheet]
                 piece = [(p[0] + step if abs(p[0] - corner) < 0.004 else p[0], *p[1:]) for p in piece]
-            self.out.append((number, turn, f[2] + LIFT[sheet], piece, strength))
+            self.out.append((number, f[1], f[2] + LIFT[sheet], [(p[0] + f[3], *p[1:]) for p in piece], strength))
         return bool(done)
 
     def loose(self, turn, d, cell, corners, strength=1.0):
@@ -213,6 +219,12 @@ def frame(turn, x, z):
     """벽을 보는 방향(도)과 자리에서 (s, d)"""
     c, n = math.cos(math.radians(turn)), math.sin(math.radians(turn))
     return x * c - z * n, x * n + z * c
+
+
+def place(turn, s, d):
+    """frame의 반대. (s, d)에서 자리"""
+    c, n = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    return s * c + d * n, d * c - s * n
 
 
 def size(cell):
@@ -458,7 +470,7 @@ def crease(walls, turn, d, cell, s, far, y0, y1, strength):
             ms, my = sum(p[0] for p in piece) / len(piece), sum(p[1] for p in piece) / len(piece)
             if not any(inside(q, ms, my) for q in done):
                 done.append(piece)
-                walls.out.append((1, turn, f[2] + LIFT["trims"], piece, strength))
+                walls.out.append((1, f[1], f[2] + LIFT["trims"], [(p[0] + f[3], *p[1:]) for p in piece], strength))
 
 
 def furnish(walls, props):
