@@ -116,6 +116,27 @@ const LAMPS := {
 	"lamp_porcelain": [Vector3(0, -0.04, 0.4), Color(1.0, 0.70, 0.38), 0.9, 4.5],
 	"lamp_jar": [Vector3(0, -0.04, 0.4), Color(1.0, 0.80, 0.52), 0.95, 4.5],
 	"lamp_pelmet": [Vector3(0, -0.2, 0.36), Color(1.0, 0.92, 0.78), 1.15, 5.0],
+	# 복도 등(tools/props/hall_more.py)
+	"lamp_cage": [Vector3(0, -0.56, 0), Color(1.0, 0.74, 0.44), 0.8, 4.0],
+	"lamp_coil": [Vector3(0, -0.58, 0), Color(1.0, 0.70, 0.38), 0.8, 4.0],
+	"lamp_block": [Vector3(0, -0.29, 0), Color(1.0, 0.72, 0.42), 0.85, 4.5],
+	"lamp_split": [Vector3(0.1, -0.52, 0), Color(1.0, 0.72, 0.40), 0.8, 4.0],
+	"lamp_fluted": [Vector3(0, -0.5, 0), Color(1.0, 0.84, 0.60), 0.95, 4.5],
+	"lamp_colander": [Vector3(0, -0.56, 0), Color(1.0, 0.60, 0.40), 0.85, 4.5],
+	"lamp_bottle": [Vector3(0, -0.52, 0), Color(0.96, 0.86, 0.58), 0.75, 4.0],
+	"lamp_driptin": [Vector3(0, -0.48, 0), Color(1.0, 0.70, 0.38), 0.85, 4.0],
+	"lamp_box": [Vector3(0, -0.52, 0), Color(1.0, 0.88, 0.66), 0.9, 4.5],
+	"lamp_par": [Vector3(0, -0.36, -0.16), Color(1.0, 0.86, 0.64), 1.0, 4.5],
+	"lamp_eye": [Vector3(0, -0.06, 0.36), Color(1.0, 0.80, 0.54), 1.0, 4.5],
+	"lamp_vent": [Vector3(0, -0.06, 0.34), Color(1.0, 0.86, 0.62), 0.85, 4.0],
+	"lamp_board": [Vector3(-0.07, 0.0, 0.42), Color(1.0, 0.72, 0.42), 0.9, 4.5],
+	"lamp_pipefit": [Vector3(0, -0.32, 0.26), Color(1.0, 0.76, 0.46), 0.95, 4.5],
+	"lamp_mini": [Vector3(0, -0.06, 0.24), COOL, 0.8, 4.0],
+	"lamp_loop": [Vector3(0, -0.05, 0.3), Color(0.84, 0.94, 1.0), 1.1, 5.0],
+	"lamp_ribbed": [Vector3(0, -0.05, 0.36), Color(1.0, 0.92, 0.76), 1.0, 4.5],
+	"lamp_candles": [Vector3(0, 0.06, 0.34), Color(1.0, 0.32, 0.18), 0.8, 3.5],
+	"lamp_lid": [Vector3(0, -0.06, 0.36), Color(1.0, 0.74, 0.44), 1.0, 4.5],
+	"lamp_upright": [Vector3(0.06, -0.15, 0.26), COOL, 1.1, 5.0],
 }
 
 

@@ -133,9 +133,11 @@ ONCE = {"blackboard", "신단", "altar_floor", "altar_paper", "그림", "menu_st
 
 # 창, 문, 하수관, 벽의 등. 창은 방 안에서 보는 것이라 바깥으로 크게 튀어나온 것(철창, 에어컨, 발코니)은 뺐다
 KIND |= {
-    "창": ["window_steel", "window_steel", "win_slide", "win_slide_four", "win_timber", "win_sunburst", "win_wavebars", "win_squares", "win_lattice", "win_louvre", "win_ochre", "win_floral", "win_screen", "win_arched",
-          "win_newspaper", "win_plastic", "win_planks", "win_board", "win_glassblock"],
-    "일터 창": ["window_steel", "win_factory", "win_exhaust", "win_tophung", "win_slide_four", "win_glassblock", "win_breeze", "win_newspaper", "win_plastic", "win_planks", "win_louvre", "win_board"],
+    "창": ["window_steel", "win_slide", "win_slide_four", "win_timber", "win_sunburst", "win_wavebars", "win_squares", "win_lattice", "win_louvre", "win_ochre", "win_floral", "win_screen", "win_arched",
+          "win_newspaper", "win_plastic", "win_planks", "win_board", "win_glassblock",
+          "win_shelf", "win_pivot", "win_round", "win_hung", "win_hoppers", "win_inward", "win_coloured", "win_slits", "win_taped", "win_hatch", "win_blinds", "win_drying", "win_shutters", "win_blind", "win_ragcurtain", "win_ledge"],
+    "일터 창": ["window_steel", "win_factory", "win_exhaust", "win_tophung", "win_slide_four", "win_glassblock", "win_breeze", "win_newspaper", "win_plastic", "win_planks", "win_louvre", "win_board",
+            "win_pivot", "win_hoppers", "win_slits", "win_taped", "win_hatch", "win_blinds", "win_bricked", "win_slot", "win_hung", "win_halfwall", "win_wired"],
     # 등. 빛의 색과 세기는 game/props/kit.gd의 LAMPS에 있다
     "집 등": ["lamp_bulb", "lamp_shade", "lamp_ring", "lamp_milk", "lamp_lantern", "lamp_drum", "lamp_arms", "lamp_square", "lamp_dome", "lamp_lotus", "lamp_straw", "lamp_tin", "lamp_paper", "lamp_tap", "lamp_beads"],
     "벽등": ["lamp_tube", "lamp_tube_short", "lamp_tube_shade", "lamp_twin", "lamp_tulip", "lamp_moon", "lamp_halo", "lamp_porcelain", "lamp_pelmet"],
@@ -144,11 +146,16 @@ KIND |= {
     "사무실 등": ["lamp_louvre", "lamp_square", "lamp_batten", "lamp_ring", "lamp_dome", "lamp_milk"],
     "일터 벽등": ["lamp_tube", "lamp_tube_guard", "lamp_tube_shade", "lamp_tube_short", "lamp_twin", "lamp_scissor", "lamp_clamp"],
     "사무실 벽등": ["lamp_tube", "lamp_tube_shade", "lamp_pelmet", "lamp_halo", "lamp_moon"],
-    "복도 등": ["lamp_bulb", "lamp_bulb", "lamp_wellglass", "lamp_tin", "lamp_factory", "lamp_shade", "lamp_tap", "lamp_milk"],
-    "복도 벽등": ["lamp_tube", "lamp_tube_short", "lamp_tube_guard", "lamp_tube_shade", "lamp_bulkhead", "lamp_enamel", "lamp_jar", "lamp_porcelain", "lamp_twin"],
+    "복도 등": ["lamp_bulb", "lamp_wellglass", "lamp_tin", "lamp_factory", "lamp_shade", "lamp_milk", "lamp_ring", "lamp_dome", "lamp_square",
+             "lamp_cage", "lamp_coil", "lamp_block", "lamp_split", "lamp_fluted", "lamp_colander", "lamp_bottle", "lamp_driptin", "lamp_box", "lamp_par", "lamp_tap"],
+    "복도 벽등": ["lamp_tube", "lamp_tube_short", "lamp_tube_guard", "lamp_tube_shade", "lamp_bulkhead", "lamp_enamel", "lamp_jar", "lamp_porcelain", "lamp_twin", "lamp_moon", "lamp_bulb_arm",
+              "lamp_eye", "lamp_vent", "lamp_board", "lamp_pipefit", "lamp_mini", "lamp_loop", "lamp_ribbed", "lamp_candles", "lamp_lid", "lamp_upright"],
 }
 DOORS = ["wood", "iron", "paper", "perf", "teal", "bars", "planks", "louvre", "mesh", "diamond", "glass", "patched",
          "poles", "double", "half", "panels", "broken", "expanded", "porthole", "office", "circles", "pipes", "folding", "cloth", "sheet", "bolted", "news", "transom", "rail", "sunray", "slats"]  # home_door_와 home_open_ 뒤에 붙는다
+# 창 뒤의 희미한 빛이 비칠 네모(왼쪽, 아래, 오른쪽, 위). 없는 창은 창 크기에서 조금 줄여 쓴다. 이 창들은 턱이나 선반이 틀보다 넓거나 네모나지 않아 빛이 밖으로 샌다
+GLOW = {"win_timber": (-0.42, 0.05, 0.42, 1.18), "win_louvre": (-0.36, 0.05, 0.36, 1.05), "win_arched": (-0.38, 0.05, 0.38, 0.74), "win_round": (-0.32, 0.28, 0.32, 0.92),
+        "win_ledge": (-0.42, 0.05, 0.42, 1.0), "win_tophung": (-0.44, 0.05, 0.44, 0.9), "win_wired": (-0.44, 0.05, 0.44, 0.95)}
 # 계단실의 하수관. 굵은 관은 가운데가 같은 자리라 층마다 다른 것으로 이어진다. 관이 둘인 것은 끊기지 않게 맨 위까지 같은 것을 쓴다
 SOIL = ["pipe_soil", "pipe_soil", "pipe_soil_offset", "pipe_soil_pvc", "pipe_soil_clamped", "pipe_soil_boxed", "pipe_soil_flanged", "pipe_soil_loop", "pipe_soil_hatch", "pipe_soil_clay", "pipe_soil_encased", "pipe_soil_flex"]
 PAIRED = ["pipe_soil_vent", "pipe_soil_twin"]
