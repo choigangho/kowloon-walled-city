@@ -254,7 +254,6 @@ def furnish(floor, cavity, z, top, landings, corridor, street):
             c = list(ring.coords)
             walls += [Wall(a, b, floor, cavity, solid, behind) for a, b in zip(c, c[1:]) if math.dist(a, b) > 0.3]
     fronts = []  # 문 앞은 비워 둔다
-    doors = itertools.cycle(shuffled(DOORS, "닫힌 문", landings, round(z, 1)))
     lamps = itertools.cycle(shuffled(KIND["복도 벽등"], "벽등", landings, round(z, 1)))
     bulbs = itertools.cycle(shuffled(KIND["복도 등"], "천장 등", landings, round(z, 1)))
     for h in lived:  # 열린 집 문
@@ -262,7 +261,7 @@ def furnish(floor, cavity, z, top, landings, corridor, street):
         w = min(walls, key=lambda w: LineString([w.a, w.at(w.length)]).distance(Point(gate)))
         s = float(np.dot(gate - w.a, w.d))
         if LineString([w.a, w.at(w.length)]).distance(Point(gate)) < 0.1:
-            put(f"home_open_{h['kind']}", w, s, z)
+            put("home_open_", w, s, z)
             w.fill(s, 1.06, high=False)
             fronts.append(w.front(s, 1.0, 0.7))
             lo, hi = int(max(0, (s - 0.9) / CELL)), int((s + 0.9) / CELL)
@@ -294,7 +293,7 @@ def furnish(floor, cavity, z, top, landings, corridor, street):
             s = spots[0] + min(rng.uniform(0, 0.5), spots[-1] - spots[0]) if spots[-1] - spots[0] > 0.6 else (spots[0] + spots[-1]) / 2
             if not len(w.spots(w.low & w.home, 1.06)) or np.min(np.abs(spots - s)) > CELL:
                 s = spots[0]
-            put("home_door_" + next(doors), w, s, z)
+            put("home_door_", w, s, z)
             w.fill(s, 1.06, high=False)
             fronts.append(w.front(s, 0.9, 0.55))
             roll = rng.random()
@@ -384,10 +383,6 @@ def entry(k):
     furnish(unary_union([h["landing"], quad(k, 0, LA, -half, half), enter.intersection(flat)]), unary_union([h["landing"], h["shaft"], enter]).buffer(0), h["floor"], level(h["first"] + 1) - T, [k], [], True)
 
 
-doors = {}
-for h in homes:  # 한 건물 안에서 문을 돌려 쓴다
-    doors.setdefault(h["house"], itertools.cycle(shuffled(DOORS, "열린 문", h["house"])))
-    h["kind"] = next(doors[h["house"]])
 jobs = [(entry, ("입구", k), (k,)) for k in stairs]
 for l in range(min(h["first"] for h in stairs.values()) + 1, max(h["top"] for h in stairs.values())):
     here = [k for k, h in stairs.items() if h["first"] < l < h["top"]]
@@ -674,6 +669,22 @@ for k, h in stairs.items():  # 계단 옆벽의 손잡이
             for t in (0.06, 0.5, 0.94):
                 a, b = rail(t, 0.0), rail(t, 0.06)
                 hoses.append([[[a[0], a[1] - 0.06, a[2]], [b[0], b[1], b[2]]], 0.008, [0.12, 0.10, 0.09]])
+
+# 집 문의 모양. 위에서는 자리만 잡았다. 가까이에 이미 쓴 모양을 피해 가장 먼 것을 고르고, 비슷하면 적게 쓴 것을 고른다
+picked = {}  # {14m 칸: [(자리, 모양)]}
+used = np.zeros(len(DOORS))
+for p in props:
+    if p["prop"] in ("home_door_", "home_open_"):
+        at = (p["at"][0], p["at"][1] * 2, p["at"][2])  # 다른 층의 문은 한눈에 덜 들어온다
+        cell = [int(v // 14) for v in at]
+        far = np.full(len(DOORS), 14.0)
+        for step in itertools.product((-1, 0, 1), repeat=3):
+            for spot, k in picked.get(tuple(c + v for c, v in zip(cell, step)), []):
+                far[k] = min(far[k], math.dist(spot, at))
+        k = int(np.argmax(far - 0.02 * (used - used.min())))
+        used[k] += 1
+        picked.setdefault(tuple(cell), []).append((at, k))
+        p["prop"] += DOORS[k]
 
 paint = {k: PAINT[sum(map(ord, k)) * 3 % len(PAINT)] for k in houses}
 json.dump({"props": props, "cables": cables, "hoses": hoses, "rooms": rooms, "paint": paint, "homes": [{"paint": h["paint"], "level": h["level"], "z": round(h["z"], 2)} for h in homes], "panes": panes}, open("game/data/interior.json", "w"), separators=(",", ":"))

@@ -545,7 +545,8 @@ for _ in range(26):  # 파낸 흙더미
 # --- 培民村과 서쪽 마을 ----------------------------------------------------------------
 LIME = [(0.86, 0.84, 0.77), (0.74, 0.73, 0.68), (0.80, 0.76, 0.64), (0.66, 0.70, 0.66), (0.60, 0.58, 0.54), (0.82, 0.72, 0.62)]
 SHEET = [(0.62, 0.62, 0.60), (0.50, 0.49, 0.47), (0.72, 0.70, 0.66), (0.42, 0.40, 0.38), (0.60, 0.50, 0.42), (0.80, 0.80, 0.78)]
-DOORS = ["home_door_wood", "home_door_iron", "home_door_teal", "home_door_bars", "home_door_planks", "home_door_perf", "home_door_paper"]
+DOORS = ["home_door_wood", "home_door_iron", "home_door_teal", "home_door_bars", "home_door_planks", "home_door_perf", "home_door_paper",
+         "home_door_poles", "home_door_double", "home_door_half", "home_door_panels", "home_door_broken", "home_door_expanded", "home_door_porthole", "home_door_office", "home_door_circles", "home_door_pipes", "home_door_folding", "home_door_cloth", "home_door_sheet", "home_door_bolted", "home_door_news", "home_door_transom", "home_door_rail", "home_door_sunray", "home_door_slats"]
 WINDOWS = ["window_steel", "win_cream", "win_board", "win_rust", "win_floral", "win_lattice", "win_louvre", "win_teal_open", "win_ac", "cage_window"]
 YARD = ["plant_pot", "tub_blue", "barrel_red", "water_cans", "carton_stack", "bicycle", "gas_cylinder", "crates_basins", "bags_pile", "handcart", "basket_pile"]
 clear = unary_union([lane.buffer(1.35), *(q.buffer(1.3) for q in stairs)])
