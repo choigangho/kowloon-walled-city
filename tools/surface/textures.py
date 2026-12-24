@@ -289,6 +289,52 @@ def paint():
     save("paint", color, 0.18 * brush + 0.35 * orange + 1.8 * blister - 0.8 * line + 1.8 * field(2, 10, 1.8), 0.55 + 0.2 * field(3, 60, 1.0), 2.4)
 
 
+def teal():
+    """청록색 칠이 여러 겹 일어난 벽(GW17593 아래층의 청록 벽). 벗겨진 가장자리로 먼저 칠한 누런 칠과 시멘트가 드러난다."""
+    color, height, cloud = cement_base()
+    shape = warp(field(2, 70, 1.35), 0.014) * 0.88 + field(40, 260, 0.6) * 0.12
+    brush = field(12, 220, 0.5, 0.12, 1.0)
+    for level, coat in ((0.14, (0.60, 0.56, 0.42)), (0.25, (0.30, 0.435, 0.40))):
+        cover = step(shape, level, level + 0.010)
+        lip = np.clip(blur(cover, 1.0) - blur(cover, 5.0), 0, 1)
+        color = mix(color, flat(*coat) * (0.84 + 0.14 * brush + 0.20 * cloud)[..., None], cover * 0.95)
+        color = mix(color, color * 1.25, lip * 0.6)
+        color *= 1 - 0.55 * np.clip(blur(cover, 3.0) - cover, 0, 1)[..., None]
+        height = height * (1 - 0.35 * cover) + 0.6 * cover + 0.5 * lip
+    line = cracks(3, 14, 0.008, 0.4)
+    color = mix(color, (0.12, 0.13, 0.11), np.clip(line * 0.6 + drips(1.2, 0.58) * 0.55 + mould(0.001, 1.4) * 0.6, 0, 0.85))
+    save("teal", color, height - 0.8 * line, 0.72, 2.4)
+
+
+def brick():
+    """미장이 떨어져 붉은 벽돌이 드러난 벽. 한 장 22x6.5cm, 줄눈 1cm(추정)."""
+    face, dome, (tone, tilt, roll), u, v = grid(10, 30, 0.0052, 0.5)
+    sand = field(60, 420, 0.1)
+    color = mix(flat(0.40, 0.235, 0.175), (0.26, 0.165, 0.13), tone) * (0.70 + 0.35 * sand + 0.20 * field(2, 40, 1.2))[..., None]
+    color = mix(color, (0.42, 0.40, 0.34), step(field(4, 90, 1.0), 0.70, 0.95) * 0.5)  # 허옇게 뜬 소금기와 남은 석회
+    color = mix(flat(0.36, 0.34, 0.29) * (0.55 + 0.6 * sand)[..., None], color, face)
+    height = 5.0 * dome * (0.7 + 0.3 * tone) + 0.8 * sand + (tilt - 0.5) * 1.2 * u * dome
+    base, rough_height, cloud = cement_base()
+    shape = warp(field(2, 80, 1.4), 0.02)
+    cover = step(shape, 0.40, 0.408)  # 남은 미장
+    lip = np.clip(blur(cover, 1.0) - blur(cover, 6.0), 0, 1)
+    color *= 1 - 0.65 * np.clip(blur(cover, 5.0) - cover, 0, 1)[..., None]
+    color = mix(color, mix(base, flat(0.60, 0.585, 0.52) * (0.8 + 0.3 * cloud)[..., None], 0.55), cover)
+    color = mix(color, (0.60, 0.58, 0.52), lip * 0.15)
+    color = mix(color, color * [0.42, 0.42, 0.37], np.clip(drips(1.1, 0.55) * 0.75 + mould(0.001) * 0.5, 0, 0.9))
+    save("brick", color, height * (1 - cover) + (6 + rough_height * 0.8) * cover, 0.93, 2.4, 0.6)
+
+
+def tile_green():
+    """짙은 녹색 잔타일(紙皮石). 1950~60년대 홍콩에서 가장 흔했다는 글만 있고 성채 사진은 없다. 크기 2.5cm는 추정."""
+    def tint(color, u, v, nx, ny):
+        i, j = np.floor(X * nx).astype(int), np.floor(Y * ny).astype(int)
+        r = rng.random((ny, nx))[j, i]
+        color = mix(color, (0.30, 0.42, 0.34), step(r, 0.74, 0.76) * 0.8)
+        return mix(color, (0.10, 0.17, 0.14), step(r, 0.16, 0.14) * 0.8)
+    glazed("tile_green", 40, 40, (0.18, 0.295, 0.235), 1.0, art=tint, grout=(0.40, 0.385, 0.33), gap=0.0020, lost=0.02)
+
+
 # --- 천장 ---------------------------------------------------------------
 def stipple():
     """치과의 뿜칠 천장(GW19655). 잔 알갱이가 도드라진다."""
@@ -393,7 +439,70 @@ def floor_small():
     tiled_floor("floor_small", flat(0.56, 0.49, 0.36), face, dome, tone, 1.0, (0.07, 0.06, 0.05), 0.35)
 
 
-SURFACES = {f.__name__: f for f in (render, limewash, roughcast, drip, cream, white_tile, tile_flower, tile_pink, marble, boards, paint, stipple, slab, broken, worn, floor_mosaic, floor_dots, floor_small)}
+def granite():
+    """골목을 가로질러 깐 긴 화강석(남문 유적의 WM105, WM121). 길이와 폭이 제각각이고 모서리가 닳아 둥글다. 틈은 흙과 이끼가 메웠다."""
+    rows, long = np.array([0.0, 0.155, 0.31, 0.50, 0.66, 0.835, 1.0]), np.zeros((N, N), np.float32)
+    wave = (field(2, 12, 1.6) - 0.5) * 0.012
+    y = (Y + wave) % 1
+    j = np.clip(np.searchsorted(rows, y, "right") - 1, 0, 5)
+    side = np.minimum(y - rows[j], rows[j + 1] - y)
+    tone = np.zeros((N, N), np.float32)
+    for k in range(6):
+        cuts = np.sort((rng.random() + np.array([0, 0.36, 0.71]) + rng.uniform(-0.06, 0.06, 3)) % 1)
+        gap = np.abs((X[..., None] + wave[..., None] - cuts + 0.5) % 1 - 0.5).min(-1)
+        long = np.where(j == k, gap, long)
+        tone = np.where(j == k, rng.random(3)[np.searchsorted(cuts, (X + wave) % 1) % 3], tone)
+    edge = np.minimum(side, long) + (field(20, 120, 0.8) - 0.5) * 0.004
+    face, dome = step(edge, 0.0025, 0.0065), step(edge, 0.002, 0.024)
+    salt, cloud = field(110, 480, 0.0), field(2, 60, 1.3)
+    color = mix(flat(0.45, 0.44, 0.405), (0.52, 0.47, 0.425), tone) * (0.64 + 0.30 * cloud + 0.16 * tone + 0.22 * (salt - 0.5))[..., None]
+    color = mix(color, (0.13, 0.13, 0.125), step(field(140, 500, 0.0), 0.86, 0.97) * 0.45)  # 검은 운모
+    chisel = step(field(24, 90, 0.2, 1.0, 0.45), 0.72, 0.95) * (1 - 0.6 * step(cloud, 0.4, 0.8))
+    color = mix(color, color * 0.72, chisel * 0.6)
+    line = cracks(2, 7, 0.012, 0.25)
+    color = mix(color, (0.10, 0.095, 0.08), line * 0.7)
+    mud = mix(flat(0.12, 0.11, 0.085), (0.13, 0.155, 0.075), step(field(3, 30, 1.2), 0.5, 0.8)) * (0.6 + 0.7 * field(40, 300, 0.3))[..., None]
+    color = mix(mud, color, face)
+    color *= (0.62 + 0.38 * dome)[..., None]
+    save("floor_granite", color, 9 * dome + 0.9 * salt - 1.6 * chisel - 3 * line + 4 * (tone - 0.5) * dome, 0.80, 2.4)
+
+
+def scored():
+    """미끄러지지 않게 줄눈을 그은 시멘트 바닥(추정). 한 칸 40cm. 군데군데 깨지고 새로 바른 칸이 있다."""
+    face, _, (tone, _, roll), _, _ = grid(6, 6, 0.0042)
+    arcs, cloud, sand = trowel(60), field(2, 50, 1.4), field(110, 480, 0.0)
+    color = flat(0.435, 0.415, 0.365) * (0.62 + 0.36 * cloud + 0.16 * tone + 0.16 * (sand - 0.5))[..., None]
+    fresh = (roll > 0.86).astype(np.float32)
+    color = mix(color, flat(0.49, 0.485, 0.45) * (0.78 + 0.25 * arcs)[..., None], fresh * 0.8)
+    lost = step(warp(field(2, 60, 1.3), 0.02), 0.80, 0.808)
+    line = cracks(2, 9, 0.014, 0.40)
+    color *= 1 - 0.55 * np.clip(blur(lost, 4) - lost, 0, 1)[..., None]
+    color = mix(color, flat(0.32, 0.305, 0.265) * (0.5 + 0.8 * field(40, 240, 0.0))[..., None], lost)
+    color = mix(color, (0.10, 0.095, 0.08), np.clip((1 - face) * 0.75 * (1 - lost) + line * 0.75, 0, 0.9))
+    save("floor_scored", color, 0.3 * arcs + 0.5 * sand - 3.2 * (1 - face) * (1 - lost) - 2.5 * line - 5 * lost + 1.5 * lost * field(40, 160, 0.0), 0.84, 2.4)
+
+
+def patched():
+    """관을 묻느라 파고 되메운 자리가 겹친 바닥(추정). 검은 아스팔트 띠, 새 시멘트 판, 자갈이 드러난 헌 바닥."""
+    sand, cloud = field(90, 460, 0.0), field(2, 60, 1.3)
+    stones = step(field(26, 70, 0.0), 0.62, 0.86)
+    color = mix(flat(0.27, 0.255, 0.22), (0.47, 0.45, 0.40), stones * 0.8) * (0.62 + 0.45 * cloud + 0.2 * (sand - 0.5))[..., None]
+    height = 2.2 * stones + 0.6 * sand
+    bend = (field(2, 40, 1.3) - 0.5) * 0.035
+    near = lambda a, b: np.abs((a - b + 0.5) % 1 - 0.5)
+    for x, y, w, h, tone, grain in ((0.30, 0.5, 0.13, 0.60, (0.125, 0.125, 0.12), 1.0), (0.72, 0.28, 0.17, 0.21, (0.46, 0.45, 0.41), 0.35), (0.62, 0.78, 0.24, 0.12, (0.38, 0.37, 0.33), 0.45), (0.08, 0.62, 0.09, 0.16, (0.50, 0.48, 0.42), 0.3)):
+        inside = np.minimum(w - near(X + bend, x), h - near(Y + bend.T, y))
+        cover = step(inside, 0.0, 0.003)
+        rim = np.exp(-((inside / 0.006) ** 2))
+        color = mix(color, flat(*tone) * (0.74 + 0.30 * cloud + 0.30 * grain * (sand - 0.5))[..., None], cover * 0.95)
+        color = mix(color, (0.08, 0.075, 0.065), rim * 0.7)
+        height = height * (1 - cover) + cover * (3.2 + 1.4 * grain * sand) - 2.0 * rim
+    line = cracks(3, 12, 0.012, 0.4)
+    color = mix(color, (0.08, 0.075, 0.065), line * 0.65)
+    save("floor_patched", color, height - 2.5 * line, 0.88, 2.4)
+
+
+SURFACES = {f.__name__: f for f in (render, limewash, roughcast, drip, cream, white_tile, tile_flower, tile_pink, marble, boards, paint, stipple, slab, broken, worn, floor_mosaic, floor_dots, floor_small, teal, brick, tile_green, granite, scored, patched)}
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
