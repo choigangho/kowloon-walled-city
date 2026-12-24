@@ -26,7 +26,6 @@ void fragment() {
 	Layer rough_part = ground(part_layer, at, 3.0);
 	Layer smooth_part = ground(main_layer, at, 5.0);
 	Layer s = blend(smooth_part, rough_part, smoothstep(0.97 - part_share, 1.03 - part_share, wide.r + 0.12 * (texture(grime, at * 0.8).g - 0.5)));
-	float wet = smoothstep(0.55, 0.2, texture(baked_r, UV).g);
 	vec2 bump = texture(baked_n, UV).rg * 2.0 - 1.0;
 	vec3 base = texture(baked, UV).rgb;
 	if (!slabs) { // 폭 25cm쯤으로 뭉개 판석 줄눈은 지우고 때와 물길만 남긴다
@@ -37,9 +36,13 @@ void fragment() {
 		bump = textureLod(baked_n, UV, lod).rg * 2.0 - 1.0;
 	}
 	ALBEDO = base * mix(vec3(1.0), s.color / 0.20, 0.85);
-	// 젖은 바닥도 알갱이는 물 위로 드러나 불빛이 자잘하게 부서진다
-	NORMAL_MAP = bump_map(bump + s.bump * mix(1.0, 0.55, wet));
+	// 낮은 곳에는 물이 고이고(pool) 그 둘레는 젖어 있다(film)
+	float low = 0.5 * texture(baked_r, UV).g + 0.5 * texture(grime, at * 0.33).r + 0.10 * (texture(grime, at * 1.7).g - 0.5);
+	float pool = smoothstep(0.50, 0.42, low);
+	float film = smoothstep(0.72, 0.45, low);
+	ALBEDO *= mix(1.0, 0.42, max(pool, film * 0.75));
+	NORMAL_MAP = bump_map((bump + s.bump) * mix(1.25, 0.10, pool)); // 고인 물은 잔잔하고, 젖은 곳은 알갱이에 불빛이 자잘하게 부서진다
 	NORMAL_MAP_DEPTH = 1.0;
-	ROUGHNESS = clamp(texture(baked_r, UV).g + 0.22 * (s.rough - 0.75) + 0.10 * wet * (wide.g - 0.3), 0.07, 1.0);
-	SPECULAR = 0.6;
+	ROUGHNESS = mix(mix(clamp(s.rough, 0.6, 1.0), 0.30, film), 0.05, pool);
+	SPECULAR = 0.5;
 }

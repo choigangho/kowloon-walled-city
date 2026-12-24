@@ -49,6 +49,7 @@ static func many(parent: Node3D, prop: String, spots: Array) -> void:
 			groups[key] = []
 		groups[key].append(Transform3D(Basis(Vector3.UP, deg_to_rad(s[3])), Vector3(s[0], s[1], s[2])))
 	var scene: Node3D = (load(PropKit.FOLDER + prop + ".gltf") as PackedScene).instantiate()
+	Look.weather(scene, prop)
 	for mesh: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		for key: Vector2i in groups:
 			var multi := MultiMesh.new()
