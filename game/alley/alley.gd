@@ -138,7 +138,7 @@ func _surfaces(zone: String) -> void:
 	if DisplayServer.get_name() == "headless":  # 보행 검사에는 충돌만 필요하다
 		return
 	var values := FileAccess.get_file_as_bytes("res://data/alley%s.bin" % zone).to_float32_array()
-	var materials := {"wall": _wall()}
+	var materials := {"wall": _wall(zone)}
 	for i in 4:
 		materials["floor_%d" % i] = _floor(zone, i)
 	for part: Dictionary in data.parts:
@@ -159,7 +159,7 @@ func _surfaces(zone: String) -> void:
 			if i % 6 == 0:  # 한 면은 꼭짓점 여섯 개
 				if part.material == "wall":
 					land[Vector2i(floori(points[i].x), floori(points[i].z))] = points[i].y - values[o + 8]
-				pick = Surfaces.alley_wall(Surfaces.chance(normals[i], points[i], colors[i]))
+				pick = Surfaces.alley_wall(zone, Surfaces.chance(normals[i], points[i], colors[i]))
 			heights.append(Vector2(values[o + 8], pick))
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
@@ -182,10 +182,14 @@ func _surfaces(zone: String) -> void:
 			ground.add(node, zone, part)
 
 
-func _wall() -> ShaderMaterial:
+func _wall(zone: String) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = load("res://alley/wall.gdshader")
 	Surfaces.fill(material)
+	var plan: Dictionary = Surfaces.ZONES[zone]
+	material.set_shader_parameter("low_layer", plan.low[0])
+	material.set_shader_parameter("low_share", plan.low[1])
+	material.set_shader_parameter("tone", Vector3(plan.tone.r, plan.tone.g, plan.tone.b))
 	return material
 
 
@@ -193,6 +197,11 @@ func _floor(zone: String, index: int) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = load("res://alley/floor.gdshader")
 	Surfaces.fill(material)
+	var plan: Dictionary = Surfaces.ZONES[zone]
+	material.set_shader_parameter("main_layer", plan.floor[0])
+	material.set_shader_parameter("part_layer", plan.floor[1])
+	material.set_shader_parameter("part_share", plan.share)
+	material.set_shader_parameter("slabs", plan.slabs)
 	material.set_shader_parameter("baked", load("res://alley/floor%s_%d.jpg" % [zone, index]))
 	material.set_shader_parameter("baked_n", _slim("res://alley/floor_n%s_%d.jpg" % [zone, index]))
 	material.set_shader_parameter("baked_r", load("res://alley/floor_r%s_%d.jpg" % [zone, index]))
