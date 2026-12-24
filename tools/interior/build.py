@@ -53,10 +53,13 @@ def extent(name):
 
 ends = {r["이름"]: extent(r["이름"]) for r in table}
 back = {r["이름"]: -float(ends[r["이름"]][0][2]) for r in table if r["붙는 곳"] == "바닥"}
+for state in ("home_door_", "home_open_"):  # 문의 모양은 맨 끝에 고르므로 자리를 볼 때는 어느 문이든 들어가는 크기로 본다
+    ends[state] = np.min([ends[state + k][0] for k in DOORS], 0), np.max([ends[state + k][1] for k in DOORS], 0)
 aside = {k: float(a[0] + b[0]) / 2 for k, (a, b) in ends.items()}  # 가운데가 원점에서 옆으로 벗어난 거리
 rng = np.random.default_rng(31)
 bounds = [shapely.box(min(p[0] for p in r["pts"]), min(p[1] for p in r["pts"]), max(p[0] for p in r["pts"]), max(p[1] for p in r["pts"])) for r in routes]
 CELL = 0.05
+EVERYWHERE = shapely.box(-1e4, -1e4, 1e4, 1e4)
 NOTES = ["sign_s_rubbish", "sign_s_keys", "sign_s_repair", "sign_s_rent"]
 CORNER = ["water_cans", "plant_pot", "tub_blue", "barrel_red", "bin_broom", "gas_cylinder"]  # 원점이 가운데인 물건
 ALONG = ["shoe_rack", "cartons_folded", "dustpan_mop", "shoe_rack"]  # 벽에 등을 대는 얕은 물건
@@ -177,6 +180,27 @@ def put(prop, wall, s, z, out=0.004):
     props.append({"prop": prop, "at": godot(x, y, z), "yaw": round(math.degrees(math.atan2(wall.n[0], -wall.n[1])), 2)})
 
 
+def bulk(item, z):
+    """놓은 물건이 차지하는 (바닥 모양, 아래 끝, 위 끝). 높이는 바닥 z에서 잰다."""
+    (x0, y0, z0), (x1, y1, z1) = ends[item["prop"]]
+    x, up, y = item["at"][0] + 90, item["at"][1] - z, 150 - item["at"][2]
+    c, s = math.cos(math.radians(item["yaw"])), math.sin(math.radians(item["yaw"]))
+    return Polygon([(x + u * c + v * s, y + u * s - v * c) for u, v in ((x0, z0), (x1, z0), (x1, z1), (x0, z1))]), up + float(y0), up + float(y1)
+
+
+def among(solids, low, high):
+    """solids 가운데 높이가 low에서 high 사이에 걸치는 것의 바닥 모양."""
+    return unary_union([q for q, lo, hi in solids if lo < high - 0.02 and hi > low + 0.02])
+
+
+def apart(prop, base, solids):
+    """벽에 거는 prop을 바닥에서 base 높이에 둘 때 solids와 겹치지 않는 자리만 남기는 함수."""
+    (x0, y0, _), (x1, y1, z1) = ends[prop]
+    near = among(solids, base + float(y0), base + float(y1))
+    shift = aside[prop]  # 모델의 x는 벽의 -d 쪽이다
+    return lambda wall, spots: room_for(wall, spots - shift, float(x1 - x0), max(0.03, float(z1)), EVERYWHERE, near) + shift
+
+
 def shuffled(kinds, *name):
     """이름마다 다르게 섞은 차례. 차례대로 쓰면 이웃한 것끼리 겹치지 않는다."""
     order = np.random.default_rng([31, zlib.crc32(repr(name).encode())]).permutation(len(kinds))
@@ -189,10 +213,20 @@ def soil(k, floor):
     return paired or shuffled(SOIL, "하수관", k)[floor % len(SOIL)]
 
 
-def wall_lamp(prop, wall, s, top):
-    """벽의 등. 키가 큰 것은 천장에 닿지 않게 내린다."""
-    put(prop, wall, s, min(top - 0.24, top - 0.04 - float(ends[prop][1][1])))
-    wall.fill(s, max(size[prop][0], 0.4) + 0.08, low=False)
+def wall_lamp(lamps, walls, p, reach, z, top, solids):
+    """p에서 가까운 벽에 등을 단다. 문이나 다른 물건에 걸치지 않는 첫째 등을 고르고, 쓴 등은 차례의 맨 뒤로 보낸다. 자리가 없으면 False."""
+    for prop in dict.fromkeys(lamps):
+        base = min(top - 0.24, top - 0.04 - float(ends[prop][1][1])) - z  # 키가 큰 것은 천장에 닿지 않게 내린다
+        width = max(size[prop][0], 0.4) + 0.08
+        hit = nearest(walls, "high", width, p, reach, apart(prop, base, solids))
+        if hit:
+            put(prop, *hit, z + base)
+            hit[0].fill(hit[1], width, low=False)
+            solids.append(bulk(props[-1], z))
+            lamps.remove(prop)
+            lamps.append(prop)
+            return True
+    return False
 
 
 def hang(kinds, p, n, room, height):
@@ -210,11 +244,12 @@ def hang(kinds, p, n, room, height):
     return {"prop": "lamp_bulb", "yaw": 0}
 
 
-def nearest(walls, free, width, p, reach=9.0):
-    """점 p에서 가장 가까운 빈 벽."""
+def nearest(walls, free, width, p, reach=9.0, fits=None):
+    """점 p에서 가장 가까운 빈 벽. fits가 있으면 그것이 남긴 자리에서만 고른다."""
     best = None
     for i, w in enumerate(walls):
         s = w.spots(getattr(w, free) if isinstance(free, str) else free(w), width)
+        s = fits(w, s) if fits else s
         if len(s):
             away = np.hypot(*(w.a + s[:, None] * w.d - p).T)
             j = int(away.argmin())
@@ -241,7 +276,8 @@ def ceiling_lines(line, inside, top):
                 hoses.append([[godot(*p, top - 0.055) for p in dense], 0.021 if side < -0.4 else 0.013, [0.16, 0.10, 0.065] if side < -0.4 else [0.20, 0.21, 0.20]])
 
 
-def furnish(floor, cavity, z, top, landings, corridor, street):
+def furnish(floor, cavity, z, top, landings, corridor, street, slope=Polygon()):
+    """계단실 한 층과 거기 이어진 복도. slope는 바닥이 비탈이라 물건이 뜨거나 묻히는 곳이다."""
     here = cavity.buffer(3)
     solid = unary_union([h["shape"] for h in houses.values() if h["top"] * H + Z0 > z + 1 and h["shape"].intersects(here)])
     lived = [h for h in homes if abs(h["z"] - z) < 0.1 and h["house"] in {*landings, *(k for k in houses if corridor and houses[k]["shape"].intersects(cavity))}]
@@ -253,8 +289,11 @@ def furnish(floor, cavity, z, top, landings, corridor, street):
         for ring in (shape.exterior, *shape.interiors):
             c = list(ring.coords)
             walls += [Wall(a, b, floor, cavity, solid, behind) for a, b in zip(c, c[1:]) if math.dist(a, b) > 0.3]
-    fronts = []  # 문 앞은 비워 둔다
-    lamps = itertools.cycle(shuffled(KIND["복도 벽등"], "벽등", landings, round(z, 1)))
+    for w in walls:
+        s = (np.arange(len(w.low)) + 0.5) * CELL
+        w.flat = shapely.distance(shapely.points(w.a + s[:, None] * w.d + w.n * 0.12), slope) > 0.12 if slope.area else np.ones(len(s), bool)
+    fronts, solids = [], []  # 비워 둘 문 앞, 놓은 물건이 차지한 곳
+    lamps = shuffled(KIND["복도 벽등"], "벽등", landings, round(z, 1))
     bulbs = itertools.cycle(shuffled(KIND["복도 등"], "천장 등", landings, round(z, 1)))
     for h in lived:  # 열린 집 문
         gate = np.array(h["origin"]) + np.array(h["d"]) * h["door"] - np.array(h["n"]) * 0.12
@@ -262,6 +301,7 @@ def furnish(floor, cavity, z, top, landings, corridor, street):
         s = float(np.dot(gate - w.a, w.d))
         if LineString([w.a, w.at(w.length)]).distance(Point(gate)) < 0.1:
             put("home_open_", w, s, z)
+            solids.append(bulk(props[-1], z))
             w.fill(s, 1.06, high=False)
             fronts.append(w.front(s, 1.0, 0.7))
             lo, hi = int(max(0, (s - 0.9) / CELL)), int((s + 0.9) / CELL)
@@ -280,6 +320,7 @@ def furnish(floor, cavity, z, top, landings, corridor, street):
                 lo, hi = float(ends[pipe][0][0]), float(ends[pipe][1][0])  # 모델의 x는 벽의 -d 쪽이다
                 s = float(np.clip(s, hi + 0.02, max(hi + 0.02, w.length + lo - 0.02)))
                 put(pipe, w, s, top + T - 2.7)
+                solids.append(bulk(props[-1], z))
                 w.fill(s - (lo + hi) / 2, hi - lo)
             else:
                 x, y = w.at(s, 0.06)
@@ -289,26 +330,30 @@ def furnish(floor, cavity, z, top, landings, corridor, street):
         s = (np.arange(len(w.home)) + 0.5) * CELL
         w.home &= shapely.distance(shapely.points(w.a + s[:, None] * w.d + w.n * 0.05), ways) > 0.27  # 문짝이 걷는 길로 튀어나오지 않게
         near = min((Point(w.at(w.length / 2)).distance(stairs[k]["landing"]) for k in landings), default=9)
-        while len(spots := w.spots(w.low & w.home, 1.06)):
+        while len(spots := w.spots(w.low & w.home & w.flat, 1.06)):
             s = spots[0] + min(rng.uniform(0, 0.5), spots[-1] - spots[0]) if spots[-1] - spots[0] > 0.6 else (spots[0] + spots[-1]) / 2
-            if not len(w.spots(w.low & w.home, 1.06)) or np.min(np.abs(spots - s)) > CELL:
+            if not len(w.spots(w.low & w.home & w.flat, 1.06)) or np.min(np.abs(spots - s)) > CELL:
                 s = spots[0]
             put("home_door_", w, s, z)
+            solids.append(bulk(props[-1], z))
             w.fill(s, 1.06, high=False)
             fronts.append(w.front(s, 0.9, 0.55))
             roll = rng.random()
             beside, wide = ("shrine_door", 0.36) if roll < 0.35 else ("slippers", 0.56) if roll < 0.7 else (None, 0)
-            side = [t for t in w.spots(w.low, wide) if abs(t - s) < 0.9] if beside else []  # 문 옆 바닥의 작은 신단이나 신발
+            side = [t for t in w.spots(w.low & w.flat, wide) if abs(t - s) < 0.9] if beside else []  # 문 옆 바닥의 작은 신단이나 신발
             if side:
                 put(beside, w, side[0], z)
+                solids.append(bulk(props[-1], z))
                 w.fill(side[0], wide, high=False)
             low, high = int(max(0, (s - 0.5 - rng.uniform(0.5, 1.3)) / CELL)), int((s + 0.5 + rng.uniform(0.5, 1.3)) / CELL)
             w.home[low:high] = False
     for k in landings:  # 층 번호판
-        hit = nearest(walls, "low", 0.4, local(k, 0.2, -stairs[k]["wide"] / 2))
         number = round((top + T - Z0) / H) - 1 - stairs[k]["first"]
+        plate = f"plate_{min(13, number)}"
+        hit = nearest(walls, "low", 0.4, local(k, 0.2, -stairs[k]["wide"] / 2), fits=apart(plate, 1.75, solids))
         if hit:
-            put(f"plate_{min(13, number)}", *hit, z + 1.75)
+            put(plate, *hit, z + 1.75)
+            solids.append(bulk(props[-1], z))
             hit[0].fill(hit[1], 0.4, high=False)
     # 조명: 층계참마다 하나, 복도는 약 3.5m마다 하나. 가끔 꺼진 곳을 둔다
     spots = [stairs[k]["landing"].centroid.coords[0] for k in landings]
@@ -318,11 +363,9 @@ def furnish(floor, cavity, z, top, landings, corridor, street):
             if all(math.dist(p.coords[0], q) > 2.9 for q in spots) and cavity.intersection(solid).buffer(-0.3).contains(p):
                 spots.append(p.coords[0])
     for i, p in enumerate(spots):
-        tube = nearest(walls, "high", 1.34, p, 1.6) if rng.random() < 0.45 or i == 0 and street else None
-        if tube:
-            wall_lamp(next(lamps), *tube, top)
-        else:
+        if not ((rng.random() < 0.45 or i == 0 and street) and wall_lamp(lamps, walls, p, 1.6, z, top, solids)):
             props.append({"prop": next(bulbs), "at": godot(*p, top), "yaw": round(float(rng.uniform(0, 360)), 1)})
+            solids.append(bulk(props[-1], z))
     centre = spots[0]
     wanted = [("meter_board", 1.02, 1.15), ("mailboxes", 1.04, 1.05)] if street else []
     if rng.random() < 0.45:
@@ -331,9 +374,10 @@ def furnish(floor, cavity, z, top, landings, corridor, street):
         wanted.append(("umbrella_hooks", 0.65, 1.5))
     wanted += [(NOTES[int(i)], 0.62, 1.45) for i in rng.permutation(4)[: int(rng.integers(0, 3))]]
     for prop, width, height in wanted:
-        hit = nearest(walls, lambda w: w.low & w.high, width, centre, 6)
+        hit = nearest(walls, "low", width, centre, 6, apart(prop, height, solids))
         if hit and height + 0.6 < top - z:
             put(prop, *hit, z + height)
+            solids.append(bulk(props[-1], z))
             hit[0].fill(hit[1], width)
     clear = unary_union([ways.buffer(0.34), *fronts])
     count, last, wide_floor = 0, None, floor.buffer(0.02)
@@ -342,7 +386,7 @@ def furnish(floor, cavity, z, top, landings, corridor, street):
         along = rng.random() < 0.6
         prop = str(rng.choice(ALONG if along else CORNER))
         width, depth = size[prop]
-        ok = room_for(w, w.spots(w.low, width + 0.04), width, depth, wide_floor, clear)
+        ok = room_for(w, w.spots(w.low & w.flat, width + 0.04), width, depth, wide_floor, unary_union([clear, among(solids, 0, tall[prop])]))
         if len(ok) and count < limit and prop != last:
             put(prop, w, ok[0], z, 0.004 if along else back[prop] + 0.01)
             w.fill(ok[0], width, high=False)
@@ -355,7 +399,11 @@ def furnish(floor, cavity, z, top, landings, corridor, street):
             yaw = math.degrees(math.atan2(q.x - p.x, -(q.y - p.y)))
             room = shapely.affinity.scale(across, 2.6, 2.6).buffer(0.2, cap_style="flat")
             if p.distance(q) > 0.39 and cavity.intersection(solid).buffer(0.02).contains(room):
-                props.append({"prop": "laundry_across", "at": godot(*line.interpolate(s).coords[0], z + 2.3), "yaw": round(yaw, 2)})
+                item = {"prop": "laundry_across", "at": godot(*line.interpolate(s).coords[0], z + 2.3), "yaw": round(yaw, 2)}
+                shape, low, high = bulk(item, z)
+                if not among(solids, low, high).intersects(shape):  # 다른 복도의 빨래, 등과 겹치지 않게
+                    props.append(item)
+                    solids.append((shape, low, high))
     for line in corridor:
         ceiling_lines(line, cavity, top)
     for shape in polys(cavity.intersection(solid)):
@@ -380,7 +428,9 @@ def entry(k):
     enter = from_wkt(h["enter"]["area"]).intersection(h["shape"])
     line = from_wkt(h["enter"]["line"])
     flat = shapely.ops.substring(line, 0, min(0.65, h["enter"]["door"] * 0.4)).buffer(0.6)  # 이 뒤로는 골목 높이까지 비탈이다
-    furnish(unary_union([h["landing"], quad(k, 0, LA, -half, half), enter.intersection(flat)]), unary_union([h["landing"], h["shaft"], enter]).buffer(0), h["floor"], level(h["first"] + 1) - T, [k], [], True)
+    steep = next((s for s in np.arange(0, line.length, 0.02) if abs(np.interp(s, *np.transpose(h["enter"]["z"])) - h["floor"]) > 0.04), None)
+    slope = Polygon() if steep is None else shapely.ops.substring(line, steep, line.length).buffer(0.6, cap_style="flat").intersection(enter)
+    furnish(unary_union([h["landing"], quad(k, 0, LA, -half, half), enter.intersection(flat)]), unary_union([h["landing"], h["shaft"], enter]).buffer(0), h["floor"], level(h["first"] + 1) - T, [k], [], True, slope)
 
 
 jobs = [(entry, ("입구", k), (k,)) for k in stairs]
@@ -445,7 +495,7 @@ def islands(room, lane, solids, use, z, top, count, picker):
             wide, deep = high[0] - low[0], high[2] - low[2]
             spot = mid + along * (u + wide / 2) + out * row
             shape = Polygon([spot + along * i * wide / 2 + out * j * deep / 2 for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
-            if tall[prop] > top - z or not inside.contains(shape) or taken.intersects(shape):
+            if tall[prop] > top - z or not inside.contains(shape) or taken.intersects(shape) or among([q for q in solids if q[1] >= 1.6], 0, tall[prop]).intersects(shape):
                 u += 0.3
                 continue
             # 모델의 x는 -along, z는 out 쪽이다
@@ -501,34 +551,34 @@ def home(number, use):
         prop = next(p for p in picker.order("변소") if tall[p] < top - z)
         x, y = at(u + aside[prop], depth - (0.52 if mount[prop] == "바닥" else 0.02))  # 모델의 x는 -a 쪽이다
         props.append({"prop": prop, "at": godot(x, y, z), "yaw": round(math.degrees(math.atan2(n[0], -n[1])) + 180, 2)})
+        solids.append(bulk(props[-1], z))
         clear = clear.union(Polygon([at(u + i * 0.6, depth - 1.1 + j) for i, j in ((-1, -0.35), (1, -0.35), (1, 1.1), (-1, 1.1))]))
     far = [v for v in walls if np.dot(v.n, n) < -0.95 and v.length > 1.15]  # 안쪽 벽의 창
     for v in far:
-        fitting = [p for p in picker.order("창" if living else "일터 창") if z + 1.0 + ends[p][1][1] < top - 0.05 and len(v.spots(v.high, size[p][0] + 0.04))]
+        fitting = [(p, spots) for p in picker.order("창" if living else "일터 창") if z + 1.0 + ends[p][1][1] < top - 0.05 and len(spots := apart(p, 1.0, solids)(v, v.spots(v.high, size[p][0] + 0.04) + aside[p]))]
         if fitting:
-            prop = fitting[0]
+            prop, spots = fitting[0]
             (x0, y0, _), (x1, y1, _) = ends[prop]
-            spots = v.spots(v.high, size[prop][0] + 0.04)
-            s = spots[len(spots) // 2]
+            s = spots[len(spots) // 2] - aside[prop]
             put(prop, v, s + (x0 + x1) / 2, z + 1.0, 0.012)
+            solids.append(bulk(props[-1], z))
             half, low, high = (x1 - x0) / 2 - 0.07, z + 1.0 + y0 + 0.07, z + 1.0 + y1 - 0.09  # 유리 뒤의 희미한 빛은 창틀보다 작게
             p, q = v.at(s - half, 0.008), v.at(s + half, 0.008)
             panes.append([godot(*p, low), godot(*q, low), godot(*q, high), godot(*p, high)])
             v.fill(s, size[prop][0] + 0.04, low=False)
             break
-    lamps = itertools.cycle(picker.order("벽등" if living else "사무실 벽등" if use in OFFICE else "일터 벽등"))
-    tubes = nearest(walls, "high", 1.34, at(*centre), 4) if rng.random() < (0.45 if living else 0.55) else None
+    lamps = picker.order("벽등" if living else "사무실 벽등" if use in OFFICE else "일터 벽등")
+    tubes = rng.random() < (0.45 if living else 0.55) and wall_lamp(lamps, walls, at(*centre), 4, z, top, solids)
     hanging = hang(picker.order("집 등" if living else "사무실 등" if use in OFFICE else "가게 등" if use in FRESH else "일터 등"), at(*centre), n, room, top - z)
-    if tubes:
-        wall_lamp(next(lamps), *tubes, top)
-    else:
+    if not tubes:
         props.append({**hanging, "at": godot(*at(*centre), top)})
+        solids.append(bulk(props[-1], z))
     for _ in range(min(5, int(room.area / 22) - 1) if room.area > 40 else 0):  # 넓은 방은 등을 더 단다
         lit = [np.array(p["at"])[[0, 2]] for p in props[first:] if p["prop"].startswith("lamp")]
         away = [(min(math.dist(godot(*v.at(s), 0)[::2], q) for q in lit), i, float(s)) for i, v in enumerate(walls) for s in v.spots(v.high, 1.34)[::8]]
         if away and max(away)[0] > 2.5:
             _, i, s = max(away)
-            wall_lamp(next(lamps), walls[i], s, top)
+            wall_lamp(lamps, walls, walls[i].at(s), 1, z, top, solids)
     if room.area > 40:  # 벽의 등이 닿지 않는 가운데에는 전구를 매단다
         x0, y0, x1, y1 = room.bounds
         for x in np.arange(x0 + 1.5, x1, 3.6):
@@ -536,13 +586,14 @@ def home(number, use):
                 lit = [p["at"] for p in props[first:] if p["prop"].startswith("lamp")]
                 if room.buffer(-0.8).contains(Point(x, y)) and min(math.dist(godot(x, y, 0)[::2], q[::2]) for q in lit) > 2.8:
                     props.append({**hang([hanging["prop"], "lamp_bulb"], (x, y), n, room, top - z), "at": godot(x, y, top)})
+                    solids.append(bulk(props[-1], z))
     if depth > 3.2 and not h.get("free") and rng.random() < 0.45 and tubes:
         props.append({"prop": "fan_ceiling", "at": godot(*at(w / 2, depth * 0.45), top), "yaw": round(float(rng.uniform(0, 90)), 1)})
+        solids.append(bulk(props[-1], z))
     elif living and w > 2 and not h.get("free") and rng.random() < 0.5:
         u = w / 2 + rng.uniform(-0.3, 0.3)
         props.append({"prop": "laundry_across", "at": godot(*at(u, depth - 0.9), z + 2.28), "yaw": round(math.degrees(math.atan2(n[0], -n[1])), 2)})
-        (x0, y0, z0), (x1, y1, z1) = ends["laundry_across"]
-        solids.append((Polygon([at(u - i, depth - 0.9 + j) for i, j in ((x0, z0), (x1, z0), (x1, z1), (x0, z1))]), 2.28 + y0, 2.28 + y1))
+        solids.append(bulk(props[-1], z))
     if living:
         names = list(LIFE)
         share = np.array([LIFE[v][0] for v in names], float)
@@ -566,10 +617,9 @@ def home(number, use):
         hung = mount[prop] == "벽"
         base = HIGH.get(prop, usual[prop])
         low, high = base + ends[prop][0][1], base + ends[prop][1][1]
-        near = [q for q, lo, hi in solids if lo < high - 0.02 and hi > low + 0.02]
+        near = among(solids, low, high)
         if hung and low < 1.9 and deep > 0.12:
-            near.append(lane)
-        near = unary_union(near)
+            near = near.union(lane)
         options = []
         full = prop in HUNG_FULL
         fitting = walls if mount[prop] == "벽" or tall[prop] <= top - z + 0.01 else []  # 천장보다 높은 물건은 놓지 않는다
@@ -588,7 +638,7 @@ def home(number, use):
         v = walls[i]
         put(prop, v, s + aside[prop], z + base, back[prop] + 0.01 if mount[prop] == "바닥" else 0.004)
         v.fill(s, width + 0.02, low=prop not in ABOVE, high=hung or full)
-        solids.append((v.front(s, width - 0.005, max(0.03, deep) + 0.01), low, high))
+        solids.append(bulk(props[-1], z))
         if not hung:
             clear = clear.union(v.front(s, width, deep))
         return True
