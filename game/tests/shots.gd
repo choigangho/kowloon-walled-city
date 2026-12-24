@@ -35,6 +35,10 @@ func _run() -> void:
 			await process_frame
 			waited += 1
 		root.scaling_3d_scale = full
+		for i in 3:  # 쉬는 동안 다른 스레드가 셰이더를 마저 만든다. 임시 셰이더로 그린 소품은 등 빛을 못 받아 잿빛이다
+			for j in 3:
+				await process_frame
+			OS.delay_msec(12000)
 		for i in 2:
 			await process_frame
 		print("%s 그리기 %d, 삼각형 %d" % [key, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])

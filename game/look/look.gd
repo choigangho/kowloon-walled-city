@@ -10,7 +10,7 @@ const AIR := 0.007  # 등 둘레 공기가 뿌연 정도
 const REACH := 26.0  # 골목에서 상자를 두는 거리
 const ROOM := 9.0  # 건물 안에서 상자를 두는 거리
 const MOST := 48  # 한꺼번에 두는 상자. 엔진이 담는 수(64)보다 적어야 다시 찍지 않는다
-const STRENGTH := [2.6, 1.2]  # 골목, 건물 안. 밝은 방에서 세면 소품이 허옇게 뜬다
+const STRENGTH := [2.6, 0.8]  # 골목, 건물 안. 밝은 방에서 세면 소품이 허옇게 뜬다
 const TAKES := 16  # 상자 하나를 찍는 데 걸리는 프레임(여섯 면과 흐린 단계)
 const FAINT := 1000.0  # 번지는 폭이 이만큼 넓으면 아무 데도 비치지 않는다. 다 찍힐 때까지 이렇게 숨긴다
 const RISE := 0.6  # 다 찍힌 상자가 나타나는 시간(초)
@@ -48,7 +48,8 @@ func _ready() -> void:
 		return
 	_resize()
 	get_viewport().size_changed.connect(_resize)
-	attributes.exposure_multiplier = 2.0  # 어두운 곳의 단계가 띠로 보이지 않게 밝게 그린다. 뷰포트의 use_debanding을 켜면 낡은 자국을 덧입힌 소품(wear.gdshader)이 잿빛으로 나와 쓰지 않는다
+	get_viewport().use_debanding = true
+	attributes.exposure_multiplier = 2.0  # 어두운 곳의 단계가 띠로 보이지 않게 밝게 그린다.
 	attributes.dof_blur_far_distance = 9.0
 	attributes.dof_blur_far_transition = 14.0
 	var layer := CanvasLayer.new()
