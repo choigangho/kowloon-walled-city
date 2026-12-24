@@ -1,6 +1,9 @@
 shader_type spatial;
-// 골목 벽. 면마다 사진에서 본 여섯 재질 가운데 하나를 쓴다. COLOR.rgb는 건물 색, UV2.x는 땅에서 높이(m), UV2.y는 재질 번호+어긋남.
+// 골목 벽. 면마다 구역에 정한 재질(surfaces.gd의 ZONES) 가운데 하나를 쓴다. COLOR.rgb는 건물 색, UV2.x는 땅에서 높이(m), UV2.y는 재질 번호+어긋남.
 #include "res://surface/surface.gdshaderinc"
+uniform int low_layer = 10; // 벽 아래쪽에 두른 띠의 재질
+uniform float low_share = 0.0;
+uniform vec3 tone = vec3(1.0);
 varying flat float pick;
 varying flat float down;
 
@@ -33,13 +36,20 @@ void fragment() {
 		}
 		s.color *= mix(1.0, 0.45, smoothstep(0.03, 0.0, abs(h - top)));
 	} else {
-		s = spread(layer, UV, seed);
+		s = layer == 9 ? take(9, UV + slide) : spread(layer, UV, seed); // 널은 결이 이어져야 한다
 		if (layer != 0) { // 아래쪽과 군데군데를 시멘트로 덧바른 자국
 			float edge = h - mix(-0.4, 1.15, random(seed + 0.5)) - 0.35 * (blot.r - 0.5) - 0.05 * speck.g;
 			float mend = max(smoothstep(0.012, -0.012, edge), smoothstep(0.80, 0.81, texture(grime, UV * vec2(0.11, 0.15) + slide.yx).r * 0.92 + 0.08 * speck.g));
 			s = blend(s, spread(0, UV + 1.3, seed + 2.0), mend);
 		}
+		if (random(seed + 0.4) < low_share) { // 허리 높이까지 두른 칠이나 잔타일
+			float top = 0.95 + 0.1 * floor(random(seed + 0.6) * 6.0);
+			Layer band = low_layer == 20 ? take(20, UV + slide) : spread(low_layer, UV, seed + 4.0);
+			s = blend(s, band, smoothstep(0.006, -0.006, h - top - (low_layer == 20 ? 0.0 : 0.02 * (speck.g - 0.5))));
+			s.color *= mix(1.0, 0.5, smoothstep(0.025, 0.0, abs(h - top)));
+		}
 	}
+	s.color *= tone;
 	// 건물마다 조금씩 다른 색조
 	s.color *= mix(vec3(1.0), COLOR.rgb / 0.65, layer == 5 ? 0.25 : 0.7);
 	s.color *= mix(0.78, 1.14, blot.r);

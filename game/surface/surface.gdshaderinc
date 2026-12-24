@@ -3,7 +3,7 @@ uniform sampler2DArray surface_color : filter_linear_mipmap_anisotropic, repeat_
 uniform sampler2DArray surface_detail : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D grime : filter_linear_mipmap_anisotropic, repeat_enable;
 
-const float METRES[18] = { 2.4, 2.4, 0.9, 2.4, 2.4, 2.0, 1.2, 1.0, 2.4, 1.6, 2.4, 1.2, 2.4, 2.4, 2.4, 0.96, 1.0, 1.0 };
+const float METRES[24] = { 2.4, 2.4, 0.9, 2.4, 2.4, 2.0, 1.2, 1.0, 2.4, 1.6, 2.4, 1.2, 2.4, 2.4, 2.4, 0.96, 1.0, 1.0, 2.4, 2.4, 1.0, 2.4, 2.4, 2.4 };
 
 struct Layer {
 	vec3 color;
