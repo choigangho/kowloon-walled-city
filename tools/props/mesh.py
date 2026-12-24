@@ -279,6 +279,9 @@ def material(key, images):
         rough, extra = {"plain": (0.5, {}), "cloth": (0.95, {}), "leaf": (0.7, {}), "foliage": (0.75, {"doubleSided": True}), "glass": (0.22, {}), "rubber": (0.45, {}), "chrome": (0.22, {}), "clear": (0.08, {}),
                         "tube": (0.4, {"emissiveFactor": [0.85, 0.97, 1.0], "extensions": {"KHR_materials_emissive_strength": {"emissiveStrength": 5.0}}}),
                         "bulb": (0.4, {"emissiveFactor": [1.0, 0.72, 0.38], "extensions": {"KHR_materials_emissive_strength": {"emissiveStrength": 4.0}}}),
+                        "tube_warm": (0.4, {"emissiveFactor": [1.0, 0.86, 0.66], "extensions": {"KHR_materials_emissive_strength": {"emissiveStrength": 5.0}}}),
+                        # 불이 비치는 갓. 모양이 뭉개지지 않게 전구보다 훨씬 어둡다
+                        "glow": (0.35, {"emissiveFactor": [0.46, 0.41, 0.33]}), "glow_warm": (0.8, {"emissiveFactor": [0.40, 0.21, 0.08]}), "glow_red": (0.4, {"emissiveFactor": [0.36, 0.03, 0.015]}),
                         "ember": (0.9, {"emissiveFactor": [1.0, 0.26, 0.04], "extensions": {"KHR_materials_emissive_strength": {"emissiveStrength": 1.6}}})}[key]
         out["pbrMetallicRoughness"] = {"metallicFactor": 0.5 if key == "chrome" else 0, "roughnessFactor": rough}
         if key == "clear":  # 비치는 유리와 비닐
