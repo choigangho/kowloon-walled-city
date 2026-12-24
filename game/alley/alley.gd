@@ -47,6 +47,7 @@ func _build(zone: String) -> void:
 		lamp.distance_fade_begin = 22.0
 		lamp.distance_fade_shadow = 16.0
 		lamp.distance_fade_length = 6.0
+		lamp.light_cull_mask = 0xFFFFF & ~(7 << 8)  # 건물 안 복도의 물건은 빼서 등 한도를 아낀다(interior.gd)
 		if not lamp.has_meta("glow"):
 			lamp.set_meta("glow", true)
 			Look.glow(lamp)
@@ -101,7 +102,7 @@ func _process(_delta: float) -> void:
 	environment.ambient_light_color = Color(0.75, 0.80, 0.88).lerp(Color(0.78, 0.78, 0.86), inside)
 	environment.fog_enabled = true
 	environment.glow_enabled = inside > 0.0
-	environment.tonemap_exposure = lerpf(0.7, 1.6, inside)
+	environment.tonemap_exposure = lerpf(0.78, lerpf(1.6, 1.4, room), inside)
 	look.mood(inside, room)
 
 

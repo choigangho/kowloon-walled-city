@@ -29,6 +29,7 @@ var checked := Vector3.INF
 var close: Array[Dictionary] = []  # listed 둘레의 방. 매 프레임 수천 곳을 훑지 않게 추려 둔다
 var listed := Vector3.INF
 var cells := {}  # 칸마다의 방
+var levels := {}  # 높이(5cm 단위)마다의 층
 
 
 func _ready() -> void:
@@ -215,9 +216,12 @@ func _prop(parent: Node3D, _made: Variant, item: Dictionary) -> void:
 	var node := PropKit.place(parent, item.prop, _v(item.at), item.yaw)
 	if item.has("home"):
 		_belong(node, 1 << (2 + int(data.homes[int(item.home)].level) % 3))
-	else:  # 복도와 계단실의 등은 같은 층의 집만 비춘다
+	else:  # 복도와 계단실의 등은 같은 층의 집만 비추고, 물건도 같은 층만 비춘다. 위아래 층이나 골목의 등까지 닿으면 한도 8개를 넘어 가까운 등이 빠진다
+		var level := _floor(_v(item.at))
+		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+			mesh.layers = 1 << (8 + level % 3)
 		for lamp: OmniLight3D in node.find_children("*", "OmniLight3D", true, false):
-			lamp.light_cull_mask = 1 | 7 << 5 | 1 << (2 + _level(item.at[1]) % 3)
+			lamp.light_cull_mask = 1 | 7 << 5 | 1 << (2 + level % 3) | 1 << (8 + level % 3)
 	for lamp: OmniLight3D in node.find_children("*", "OmniLight3D", true, false):
 		lamp.omni_range = minf(lamp.omni_range, 4.0 if lamp.light_cull_mask & 1 == 0 else 5.0)
 		lamp.distance_fade_enabled = true
@@ -279,8 +283,19 @@ func around(at: Vector3, reach: float) -> Array[Dictionary]:
 	return list
 
 
+## 그 자리의 방이 속한 층. 천장의 등은 높이만 보면 옆 건물의 위층으로 잘못 읽힌다
+func _floor(at: Vector3) -> int:
+	for room in around(at, 0.3):
+		if Geometry2D.is_point_in_polygon(Vector2(at.x, at.z), room.poly):
+			return _level(room.low + 0.1)
+	return _level(at.y)
+
+
 ## 높이가 속한 층
 func _level(height: float) -> int:
+	var key := roundi(height * 20.0)
+	if key in levels:
+		return levels[key]
 	var best := 0
 	var gap := INF
 	for home: Dictionary in data.homes:
@@ -288,6 +303,7 @@ func _level(height: float) -> int:
 		if up > -0.3 and up < gap:
 			gap = up
 			best = int(home.level)
+	levels[key] = best
 	return best
 
 

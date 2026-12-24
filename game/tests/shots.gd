@@ -31,7 +31,7 @@ func _run() -> void:
 		var full := root.scaling_3d_scale
 		root.scaling_3d_scale = 0.2  # 기다리는 동안은 작게 그려 시간을 아낀다
 		var waited := 0
-		while waited < 10 or not look.settled(camera) and waited < 1000:  # 처음 몇 프레임은 임시 셰이더로 그려져 소품이 어둡고, 비침 상자는 하나에 스무 프레임씩 걸린다
+		while waited < 30 or not look.settled(camera) and waited < 1000:  # 처음 몇 프레임은 임시 셰이더로 그려져 소품이 어둡고, 비침 상자는 하나에 스무 프레임씩 걸린다
 			await process_frame
 			waited += 1
 		root.scaling_3d_scale = full

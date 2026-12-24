@@ -10,7 +10,7 @@ const AIR := 0.007  # 등 둘레 공기가 뿌연 정도
 const REACH := 26.0  # 골목에서 상자를 두는 거리
 const ROOM := 9.0  # 건물 안에서 상자를 두는 거리
 const MOST := 48  # 한꺼번에 두는 상자. 엔진이 담는 수(64)보다 적어야 다시 찍지 않는다
-const STRENGTH := 2.6
+const STRENGTH := [2.6, 1.2]  # 골목, 건물 안. 밝은 방에서 세면 소품이 허옇게 뜬다
 const TAKES := 16  # 상자 하나를 찍는 데 걸리는 프레임(여섯 면과 흐린 단계)
 const FAINT := 1000.0  # 번지는 폭이 이만큼 넓으면 아무 데도 비치지 않는다. 다 찍힐 때까지 이렇게 숨긴다
 const RISE := 0.6  # 다 찍힌 상자가 나타나는 시간(초)
@@ -29,6 +29,8 @@ var ray := 0
 var turn := 0  # 다음에 살필 상자
 var dark := 0  # 햇빛 드는 곳을 못 본 채 살핀 방향의 수
 var inside := 0.0
+var power := 0.0  # 뿌연 공기의 세기
+var sheet := ColorRect.new()  # 마무리 셰이더를 거는 판
 var shine := 1.0  # 햇빛의 세기
 
 static var _halos := {}  # 빛깔마다의 재질
@@ -46,13 +48,11 @@ func _ready() -> void:
 		return
 	_resize()
 	get_viewport().size_changed.connect(_resize)
-	get_viewport().use_debanding = true
-	attributes.exposure_multiplier = 2.0  # 어두운 곳의 단계가 띠로 보이지 않게 밝게 그린 뒤 화면에 낼 때 낮춘다
+	attributes.exposure_multiplier = 2.0  # 어두운 곳의 단계가 띠로 보이지 않게 밝게 그린다. 뷰포트의 use_debanding을 켜면 낡은 자국을 덧입힌 소품(wear.gdshader)이 잿빛으로 나와 쓰지 않는다
 	attributes.dof_blur_far_distance = 9.0
 	attributes.dof_blur_far_transition = 14.0
 	var layer := CanvasLayer.new()
 	layer.layer = -1
-	var sheet := ColorRect.new()
 	sheet.set_anchors_preset(Control.PRESET_FULL_RECT)
 	sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sheet.material = ShaderMaterial.new()
@@ -74,16 +74,23 @@ func lane(a: Vector2, b: Vector2, ground: Callable) -> void:
 		var middle := Vector3(at.x, ground.call(at) + 2.3, at.y)
 		if spots.any(func(s: Dictionary) -> bool: return middle.distance_to(s.at) < 1.6):
 			continue
-		spots.append({"at": middle, "turn": atan2(b.x - a.x, b.y - a.y), "size": Vector3(3.4, 5.6, a.distance_to(b) / count + 2.4), "from": Vector3(0, -0.7, 0), "blend": 1.0})
+		spots.append({"at": middle, "turn": atan2(b.x - a.x, b.y - a.y), "size": Vector3(3.4, 5.6, a.distance_to(b) / count + 2.4), "from": Vector3(0, -0.7, 0), "blend": 1.0, "power": STRENGTH[0]})
 
 
 ## 매 프레임 골목과 건물 안의 정도를 받는다.
 func mood(depth: float, room: float) -> void:
 	inside = depth
-	attributes.dof_blur_far_enabled = depth > 0.0
-	attributes.dof_blur_amount = 0.05 * depth
-	for material: ShaderMaterial in _halos.values():
-		material.set_shader_parameter("power", AIR * depth * (1.0 - room))  # 방 안에서는 벽 너머 골목의 등이 비쳐 보이지 않게
+	if not is_processing():  # 화면 없이 도는 검사
+		return
+	var blur := depth * (1.0 - shine)  # 거리나 옥상이 내다보이는 곳은 흐리지 않는다
+	attributes.dof_blur_far_enabled = blur > 0.0
+	attributes.dof_blur_amount = 0.05 * blur
+	sheet.material.set_shader_parameter("cool", 1.0 - room)
+	var now := AIR * depth * (1.0 - room)  # 방 안에서는 벽 너머 골목의 등이 비쳐 보이지 않게
+	if now != power:
+		power = now
+		for material: ShaderMaterial in _halos.values():
+			material.set_shader_parameter("power", power)
 
 
 func _process(delta: float) -> void:
@@ -97,8 +104,9 @@ func _process(delta: float) -> void:
 	_take(camera, delta)
 	var want := 1.0 if inside < 1.0 or dark < RAYS else 0.0
 	shine = move_toward(shine, want, delta / 0.6)
-	sun.light_energy = 1.35 * shine
-	sun.visible = shine > 0.0
+	if sun.light_energy != 1.35 * shine:
+		sun.light_energy = 1.35 * shine
+		sun.visible = shine > 0.0
 
 
 ## 지금 보이는 상자가 모두 찍혀 나타났는지. 화면을 찍는 검사가 기다린다.
@@ -110,11 +118,11 @@ func settled(camera: Camera3D) -> bool:
 
 func _choose(at: Vector3) -> void:
 	var near := []  # [거리, 이름, 자리]
-	for i in spots.size():
+	for i in spots.size() if inside > 0.0 else 0:
 		var away: float = at.distance_to(spots[i].at)
 		if away < REACH:
 			near.append([away, i, spots[i]])
-	for room: Dictionary in interior.around(at, ROOM):
+	for room: Dictionary in interior.around(at, ROOM) if inside > 0.0 else []:
 		if not room.has("spots"):
 			room.spots = _room(room)
 		for i in room.spots.size():
@@ -142,7 +150,7 @@ func _box(spot: Dictionary) -> Dictionary:
 	node.box_projection = true
 	node.interior = true
 	node.ambient_mode = ReflectionProbe.AMBIENT_ENVIRONMENT
-	node.intensity = STRENGTH
+	node.intensity = spot.power
 	node.max_distance = 14.0
 	node.cull_mask = 0xFFFFF & ~HIDDEN
 	node.update_mode = ReflectionProbe.UPDATE_ONCE
@@ -235,7 +243,7 @@ func _room(room: Dictionary) -> Array[Dictionary]:
 			var lens := turn * best
 			var yaw := -along.angle()
 			var from := Basis(Vector3.UP, yaw).inverse() * Vector3(lens.x - middle.x, 0.1 * high, lens.y - middle.y)
-			list.append({"at": center, "turn": yaw, "size": Vector3(area.size.x, high, area.size.y) + Vector3.ONE * 0.4, "from": from, "blend": 0.2})
+			list.append({"at": center, "turn": yaw, "size": Vector3(area.size.x, high, area.size.y) + Vector3.ONE * 0.4, "from": from, "blend": 0.2, "power": STRENGTH[1]})
 	return list
 
 

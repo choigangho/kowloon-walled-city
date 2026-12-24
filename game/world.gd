@@ -131,7 +131,7 @@ func _light(look: Look) -> Environment:
 	sun.light_energy = 1.35
 	sun.directional_shadow_max_distance = 120.0
 	sun.layers = Look.HIDDEN  # 비침 상자는 그림자 없이 찍으므로 햇빛이 벽을 뚫고 들지 않게 뺀다
-	sun.shadow_caster_mask = 0xFFFFF & ~(0b111111 << 2)  # 집 안의 물건은 벽과 지붕에 가려 햇빛 그림자를 만들지 않는다
+	sun.shadow_caster_mask = 0xFFFFF & ~(0b111111111 << 2)  # 집과 복도의 물건은 벽과 지붕에 가려 햇빛 그림자를 만들지 않는다
 	look.sun = sun
 	add_child(sun)
 	var environment := Environment.new()
