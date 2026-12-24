@@ -28,6 +28,7 @@ var trash: Array[Node] = []  # 치우는 중인 덩어리
 var checked := Vector3.INF
 var close: Array[Dictionary] = []  # listed 둘레의 방. 매 프레임 수천 곳을 훑지 않게 추려 둔다
 var listed := Vector3.INF
+var cells := {}  # 칸마다의 방
 
 
 func _ready() -> void:
@@ -39,7 +40,11 @@ func _ready() -> void:
 		var box := AABB(Vector3(points[0].x, room.low, points[0].y), Vector3(0, room.high - room.low, 0))
 		for p in points:
 			box = box.expand(Vector3(p.x, room.low, p.y))
-		rooms.append({"poly": points, "low": float(room.low), "high": float(room.high), "box": box})
+		rooms.append({"poly": points, "low": float(room.low), "high": float(room.high), "box": box, "id": rooms.size()})
+		var key := Vector3i((box.get_center() / BLOCK).floor())
+		if key not in cells:
+			cells[key] = []
+		cells[key].append(rooms[-1])
 	var bare := DisplayServer.get_name() == "headless"
 	if not bare:  # 보행 검사에는 충돌만 필요하다
 		values = preload("res://world.gd").load_values("inside")
@@ -246,7 +251,7 @@ func _strands(list: Array) -> Array:
 func _wires(parent: Node3D, made: Array) -> bool:
 	for i in 2:
 		if made[i]:
-			PropKit.strand_mesh(parent, made[i].pop_back(), [0.75, 0.4][i]).visibility_range_end = SIGHT
+			PropKit.strand_mesh(parent, made[i].pop_back(), 0.4).visibility_range_end = SIGHT
 			break
 	return not (made[0].is_empty() and made[1].is_empty())
 
@@ -257,6 +262,20 @@ func lamps() -> Array[Array]:
 	for item: Dictionary in data.props:
 		if item.prop.begins_with("lamp_") and not item.has("home"):
 			list.append([_v(item.at), 5.5])
+	return list
+
+
+## 둘레의 방
+func around(at: Vector3, reach: float) -> Array[Dictionary]:
+	var list: Array[Dictionary] = []
+	var low := Vector3i(((at - Vector3.ONE * (reach + 6.0)) / BLOCK).floor())  # 방의 가운데가 옆 칸에 있을 수 있다
+	var top := Vector3i(((at + Vector3.ONE * (reach + 6.0)) / BLOCK).floor())
+	for x in range(low.x, top.x + 1):
+		for y in range(low.y, top.y + 1):
+			for z in range(low.z, top.z + 1):
+				for room: Dictionary in cells.get(Vector3i(x, y, z), []):
+					if _away(room.box, at) < reach:
+						list.append(room)
 	return list
 
 

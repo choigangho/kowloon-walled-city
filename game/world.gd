@@ -40,7 +40,10 @@ func _ready() -> void:
 	alley.interior = Interior.new()
 	add_child(alley.interior)
 	add_child(Marks.new())  # 벽에 덧붙인 얼룩과 붙임 종이
-	alley.environment = _light()
+	alley.environment = _light(alley.look)
+	alley.look.interior = alley.interior
+	alley.look.name = "Look"
+	add_child(alley.look)
 	var lamps: Array[Array] = alley.interior.lamps()
 	for lamp: OmniLight3D in find_children("*", "OmniLight3D", true, false):
 		lamps.append([lamp.global_position, lamp.omni_range])
@@ -120,13 +123,16 @@ func _plain(group: String, color: Color) -> StandardMaterial3D:
 	return material
 
 
-func _light() -> Environment:
+func _light(look: Look) -> Environment:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-58, 35, 0)
 	sun.shadow_enabled = true
 	sun.light_color = Color(1.0, 0.93, 0.80)
 	sun.light_energy = 1.35
 	sun.directional_shadow_max_distance = 120.0
+	sun.layers = Look.HIDDEN  # 비침 상자는 그림자 없이 찍으므로 햇빛이 벽을 뚫고 들지 않게 뺀다
+	sun.shadow_caster_mask = 0xFFFFF & ~(0b111111 << 2)  # 집 안의 물건은 벽과 지붕에 가려 햇빛 그림자를 만들지 않는다
+	look.sun = sun
 	add_child(sun)
 	var environment := Environment.new()
 	var sky := ProceduralSkyMaterial.new()  # 뿌연 여름 하늘
@@ -145,6 +151,9 @@ func _light() -> Environment:
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	environment.fog_light_color = Color(0.05, 0.06, 0.065)
 	environment.fog_sky_affect = 0.0
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.tonemap_white = 3.0
 	node.environment = environment
+	node.camera_attributes = look.attributes
 	add_child(node)
 	return environment

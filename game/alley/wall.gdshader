@@ -52,9 +52,11 @@ void fragment() {
 	float damp = smoothstep(0.85, 0.0, h - 0.6 * blot.r) * step(-0.9, down);
 	s.color *= mix(vec3(1.0), vec3(0.36, 0.38, 0.31), damp);
 	ALBEDO = s.color * 0.87;
-	ROUGHNESS = mix(s.rough, 0.42, damp * 0.7);
-	SPECULAR = 0.35;
-	NORMAL_MAP = bump_map(s.bump);
+	// 물이 흘러내린 자국과 축축한 아래쪽은 번들거린다
+	float wet = clamp(max(smoothstep(0.45, 0.8, column) * 0.6, damp), 0.0, 1.0);
+	ROUGHNESS = mix(clamp(s.rough * 0.95, layer == 5 ? 0.12 : 0.55, 1.0), 0.24, wet * 0.85);
+	SPECULAR = 0.5;
+	NORMAL_MAP = bump_map(s.bump * mix(1.15, 0.8, wet));
 	NORMAL_MAP_DEPTH = 1.0;
 	AO = mix(0.35, 1.0, smoothstep(2.0, 24.0, UV2.x));
 	AO_LIGHT_AFFECT = 0.0;
