@@ -182,7 +182,10 @@ func _stand(block: Dictionary, until: float) -> bool:
 		WorkerThreadPool.wait_for_task_completion(block.task)
 		block.task = -1
 	while block.next < block.jobs.size():
-		block.jobs[block.next][1].call(block.node, block.made[block.next])
+		if block.jobs[block.next][1].call(block.node, block.made[block.next]):  # 아직 남은 일
+			if Time.get_ticks_usec() > until:
+				break
+			continue
 		block.made[block.next] = null
 		block.next += 1
 		if Time.get_ticks_usec() > until:
@@ -239,10 +242,13 @@ func _strands(list: Array) -> Array:
 	return [PropKit.bundle(cables), PropKit.bundle(hoses)]
 
 
-func _wires(parent: Node3D, made: Array) -> void:
+## 부를 때마다 메시 하나씩 세운다. 한 덩어리를 한꺼번에 세우면 0.05초 넘게 멈춘다. 남았으면 true.
+func _wires(parent: Node3D, made: Array) -> bool:
 	for i in 2:
-		for arrays: Array in made[i]:
-			PropKit.strand_mesh(parent, arrays, [0.75, 0.4][i]).visibility_range_end = SIGHT
+		if made[i]:
+			PropKit.strand_mesh(parent, made[i].pop_back(), [0.75, 0.4][i]).visibility_range_end = SIGHT
+			break
+	return not (made[0].is_empty() and made[1].is_empty())
 
 
 ## 골목까지 비추는 복도와 계단실의 등. 아직 만들지 않은 곳도 넣는다.
@@ -356,7 +362,8 @@ func _shape(number: int) -> Array:
 	return [meshes, level, base]
 
 
-func _part(parent: Node3D, shape: Array, number: int) -> void:
+## 부를 때마다 벽 조각 하나씩 세운다. 남았으면 true.
+func _part(parent: Node3D, shape: Array, number: int) -> bool:
 	var part: Dictionary = parts[number]
 	var level: bool = shape[1]
 	var base: float = shape[2]
@@ -373,15 +380,15 @@ func _part(parent: Node3D, shape: Array, number: int) -> void:
 			made.set_shader_parameter("base", base)
 		materials[look] = made
 	var layer := 1 << (2 + int(part.level) % 3)
-	for arrays: Array in shape[0]:
-		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		var node := MeshInstance3D.new()
-		node.mesh = mesh
-		node.material_override = materials[look]
-		node.layers = layer if home >= 0 else 1 | layer << 3
-		node.visibility_range_end = SIGHT
-		parent.add_child(node)
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, shape[0].pop_back())
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.material_override = materials[look]
+	node.layers = layer if home >= 0 else 1 | layer << 3
+	node.visibility_range_end = SIGHT
+	parent.add_child(node)
+	return not shape[0].is_empty()
 
 
 ## 집 번호마다의 쓰임새. 보행 길에 적힌 것(R001이 0번 집)을 읽는다.

@@ -174,14 +174,22 @@ static func hose_strand(points: PackedVector3Array, radius: float, color: Color)
 
 ## 가닥을 2.5m 칸마다 모아 메시 하나가 될 자료로 만든다. 하나마다 따로 만들면 수만 개가 되어 엔진의 그리기 자원 한도를 넘는다.
 static func bundle(strands: Array) -> Array:
-	var cells := {}
+	var cells := {}  # 자리마다 [가닥, 점 수]의 목록
 	for strand: Array in strands:
 		var points: PackedVector3Array = strand[0]
 		var key := Vector3i(((points[0] + points[-1]) / 5.0).floor())
+		var size: int = points.size() * strand[2]
 		if not cells.has(key):
-			cells[key] = []
-		cells[key].append(strand)
-	return cells.values().map(_finish)
+			cells[key] = [[[], 0]]
+		if cells[key][-1][1] and cells[key][-1][1] + size > 6000:  # 메시 하나가 크면 세우는 순간 멈칫한다
+			cells[key].append([[], 0])
+		cells[key][-1][0].append(strand)
+		cells[key][-1][1] += size
+	var meshes := []
+	for lists: Array in cells.values():
+		for list: Array in lists:
+			meshes.append(_finish(list[0]))
+	return meshes
 
 
 ## 메시 하나가 될 점과 면. SurfaceTool로 만든 것과 모양이 같고 훨씬 빨리 만들어진다.
