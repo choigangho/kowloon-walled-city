@@ -136,7 +136,8 @@ def block(part, a, b, normal, out, z0, z1, color):
 faces = []
 LANES = unary_union([LineString(v) for v in conf["lanes"].values()])
 routes = json.load(open("game/data/route.json"))
-stairs = [LineString([p[:2] for p in r["pts"][:40]]) for r in routes["routes"] if r["kind"] == "stair"]
+stairs = [LineString([p[:2] for p in r["pts"][:40]]) for r in routes["routes"] if r["kind"] in ("stair", "front")]  # 계단실 입구와 골목에 바로 난 집 문
+narrow = [r["kind"] == "front" for r in routes["routes"] if r["kind"] in ("stair", "front")]
 rounds = unary_union([LineString([p[:2] for p in r["pts"]]) for r in routes["routes"] if r["kind"] == "alley" and r["id"].startswith("G")])
 
 
@@ -187,12 +188,12 @@ for (name, shape), area in ((h, a) for h in houses.items() for a in (region, bor
                 continue
             high = next((z for z in levels if z >= eave + 1.9 * STOREY), top)
         out = conf["overhang"].get(name, {}).get(compass(normal), 0) if seg.length > 2 else 0
-        doors = []  # 계단실로 들어가는 문. 회색 상자 벽에 이미 뚫려 있다.
-        for way in stairs:
+        doors = []  # 계단실이나 집으로 들어가는 문. 회색 상자 벽에 이미 뚫려 있다.
+        for way, slim in zip(stairs, narrow):
             hit = way.intersection(LineString([a, b]))
             if not hit.is_empty:
-                doors.append(LineString([a, b]).project(hit.centroid))
-        doors = [(max(0, v - 0.62), min(seg.length, v + 0.62)) for v in doors]
+                doors.append((LineString([a, b]).project(hit.centroid), 0.5 if slim else 0.62))
+        doors = [(max(0, v - half), min(seg.length, v + half)) for v, half in doors]
         steps = max(1, round(seg.length / 2))
         whole = math.dist(a, b)
         spots = sorted({whole * i / steps for i in range(steps + 1)} | {round(v, 3) for door in doors for v in door})
