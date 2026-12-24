@@ -191,7 +191,7 @@ PropKit.hose(self, PackedVector3Array([Vector3(0, 3.2, 0), Vector3(0, 3.1, -2), 
 
 문 8종, 창 3종, 계량기 판 3종입니다. 목록과 근거는 [data/props_doors.csv](../data/props_doors.csv), 모델은 `tools/props/doors.py`가 만듭니다. 사진에서 모양을 확인한 것은 3종(WM031, WM019, GW17592)이고 나머지는 추정입니다. 골목 간판 60종은 `tools/props/signs_alley.py`와 [data/props_signs.csv](../data/props_signs.csv)에 있고 상호는 모두 지어냈습니다.
 
-`tools/alley/build.py`의 `KIN`은 서로 바꿔 놓을 수 있는 무리입니다. 9m 안에 같은 모양이 있으면 무리에서 다른 것을 고릅니다. 새 문이나 창을 만들면 여기에 이름을 더합니다.
+`tools/alley/build.py`의 `KIN`은 서로 바꿔 놓을 수 있는 무리입니다. 9m 안에 같은 모양이 있으면 무리에서 다른 것을 고릅니다. 새 문이나 창을 만들면 여기에 이름을 더합니다. 놓기 전에는 모델의 실제 크기로 옆 물건과 맞은편 벽에 겹치는지 보고, 들어가는 것 가운데서 고릅니다. 들어가는 것이 없으면 비워 둡니다. 맞은편 벽이 60cm 안인 틈에는 창을 달지 않습니다.
 
 ## 종류를 늘린 셋째 묶음
 

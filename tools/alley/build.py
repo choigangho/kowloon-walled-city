@@ -322,8 +322,66 @@ def face_at(side, y):
     return next((f for f in faces if f["side"] == side and f["facing"] and min(f["a"][1], f["b"][1]) <= y <= max(f["a"][1], f["b"][1]) and FIRST.distance(Point(f["a"][0] + (f["b"][0] - f["a"][0]) * (y - f["a"][1]) / (f["b"][1] - f["a"][1]), y)) < 2.2), None)
 
 
+# --- 겹침 -----------------------------------------------------------------
+# 물건을 감싸는 상자로 견준다. 천이 늘어진 빨래는 창 앞에, 간판은 차양 끝에 조금 걸쳐도 된다.
+boxes = {}  # 2m 칸마다 이미 놓은 물건: (이름, 바닥 모양, 아래, 위)
+walls_of = [(shape, tops[name][1]) for name, shape in houses.items()]
+walls_tree = shapely.STRtree([shape for shape, _ in walls_of])
+ends = {}
+
+
+def extent(name):
+    """원점에서 잰 모델의 두 끝(폭, 높이, 깊이). 목록의 높이로는 위아래 어디까지인지 알 수 없어 모델에서 읽는다."""
+    if name not in ends and name in ("crate", "planks"):  # 모델 파일 없이 game/alley/alley.gd가 상자로 만드는 물건
+        width, depth, _ = size[name]
+        ends[name] = np.array([-width / 2, 0, 0]), np.array([width / 2, tall[name], depth])
+    elif name not in ends:
+        data = json.load(open(f"game/props/{name}.gltf"))
+        used = [data["accessors"][i] for i in {p["attributes"]["POSITION"] for m in data["meshes"] for p in m["primitives"]}]
+        ends[name] = np.min([v["min"] for v in used], 0), np.max([v["max"] for v in used], 0)
+    return ends[name]
+
+
+def body_of(prop, face, s, z, out, lift=0.0):
+    """물건이 차지하는 바닥 모양과 아래, 위. lift만큼은 벽에 가까운 쪽을 뺀다."""
+    (x0, y0, z0), (x1, y1, z1) = extent(prop)
+    (x, y), n, d = spot(face, s), face["n"], face["d"]
+    point = lambda u, v: (x + d[0] * u + n[0] * (0.005 + out + v), y + d[1] * u + n[1] * (0.005 + out + v))
+    near = min(max(z0, lift - out), z1 - 0.01)
+    return Polygon([point(x0, near), point(x1, near), point(x1, z1), point(x0, z1)]), z + y0, z + y1
+
+
+def cells(shape):
+    x0, y0, x1, y1 = shape.bounds
+    return [(i, j) for i in range(int(x0 // 2), int(x1 // 2) + 1) for j in range(int(y0 // 2), int(y1 // 2) + 1)]
+
+
+def clash(prop, face, s, z, out=0.0):
+    """이미 놓은 물건이나 맞은편 집과 겹치는지. 작은 쪽 부피에서 겹친 몫으로 잰다."""
+    shape, low, high = body_of(prop, face, s, z, out)
+    for other, there, a, b in {id(q): q for c in cells(shape) for q in boxes.get(c, ())}.values():
+        tall_part = min(high, b) - max(low, a)
+        if tall_part < 0.02 or not shape.intersects(there):
+            continue
+        share = shape.intersection(there).area * tall_part / max(1e-6, min(shape.area * (high - low), there.area * (b - a)))
+        soft = any(k.startswith(("laundry", "rack", "sign_v", "cable")) and k != "rack_plants" for k in (prop, other))
+        if share > (0.25 if soft else 0.1):
+            return True
+    front_part = body_of(prop, face, s, z, out, 0.06)[0]
+    return any(walls_of[i][1] > low + 0.3 and front_part.intersection(walls_of[i][0]).area > 0.04 * front_part.area for i in walls_tree.query(front_part))
+
+
+def tight(face, s, z):
+    """맞은편 벽이 60cm 안이면 창을 낼 수 없는 틈이다."""
+    (x, y), n = spot(face, s), face["n"]
+    ray = LineString([(x + n[0] * (v + face["out"]), y + n[1] * (v + face["out"])) for v in (0.06, 0.66)])
+    return any(walls_of[i][1] > z and ray.intersects(walls_of[i][0]) for i in walls_tree.query(ray))
+
+
 def put(prop, face, s, z, out=0.0, solid=None, floor=False):
-    """face의 왼쪽 끝에서 s만큼 떨어진 벽에 놓는다. floor면 원점이 가운데인 바닥 소품이다."""
+    """face의 왼쪽 끝에서 s만큼 떨어진 벽에 놓는다. floor면 원점이 가운데인 바닥 소품이다. 놓지 못하면 빈 값을 돌려준다."""
+    if prop is None or not (BY_HAND or placing) and clash(prop, face, s, z, out):
+        return
     x, y = spot(face, s)
     n, d = face["n"], face["d"]
     width, depth, hard = size[prop]
@@ -336,12 +394,17 @@ def put(prop, face, s, z, out=0.0, solid=None, floor=False):
         return
     if solid and not BY_HAND and (not region.buffer(0.02).contains(body) or min((way.distance(body) for way in stairs), default=9) < 0.28):
         return  # 이웃 구역의 길이나 계단실 입구를 막는 물건은 두지 않는다
+    if not (BY_HAND or placing) and z - g1(at) < 2.0 and min((way.distance(LineString([spot(face, s - w), spot(face, s + w)])) for way in stairs), default=9) < 0.3:
+        return  # 계단실로 드는 문간이라 뒤에 벽이 없다
     if solid and not (BY_HAND or placing) and body.intersects(SEAM):
         return
     if z - g1(at) < 2.2 and QUIET.intersects(body):
         return
     seen.append((prop, (*spot(face, s), z)))
     used.append((face["id"], s - w, s + w, z, z + tall[prop]))
+    held = (prop, *body_of(prop, face, s, z, out))
+    for c in cells(held[1]):
+        boxes.setdefault(c, []).append(held)
     placed.append({"prop": prop, "high": bool(z - g1(at) > 4), "at": [round(v, 3) for v in godot(*at, z)], "yaw": round(math.degrees(math.atan2(n[0], -n[1])), 2)})
     if solid:
         solids.append((prop, y, body))
@@ -420,19 +483,26 @@ KIN = {  # 서로 바꿔 놓을 수 있는 것. 생김새가 다른 것끼리 �
 }
 
 
-def apart(prop, face, s, z=0.0, group=None, room=99.0):
+def apart(prop, face, s, z=0.0, group=None, room=99.0, rise=None, out=0.0, wide=9.0):
     """가까이에 같은 것이 있으면 같은 무리에서 가까이에 없는 것으로 바꾼다. 모두 가까이에 있으면 가장 먼 것.
 
-    room은 바닥에서 천장까지의 높이다. 그보다 높이 솟는 것은 고르지 않는다.
+    room은 바닥에서 천장까지의 높이다. 그보다 높이 솟는 것은 고르지 않는다. wide보다 넓은 것도 고르지 않는다.
+    rise를 주면 z에서 그만큼 위에 놓을 때 다른 물건과 겹치지 않는 것만 고르고, 없으면 None을 돌려준다.
     """
     here = (*spot(face, s), z)
     near = {}
     for q, p in seen:
         near[q] = min(near.get(q, 99), math.dist(here, p))
     group = KIN.get(group or prop) or next((g for g in KIN.values() if prop in g), None)
-    if group and (prop in KIN or near.get(prop, 99) < 9):
+    free = lambda k: size[k][0] < wide and (rise is None or not clash(k, face, s, z + rise, out))
+    if group and (prop in KIN or near.get(prop, 99) < 9 or not free(prop)):
         fit = [k for k in group if usual.get(k, 0) + tall[k] < room] or [prop if prop in size else group[0]]
+        fit = [k for k in fit if free(k)]
+        if not fit:
+            return None
         prop = max(fit, key=lambda k: min(near.get(k, 99), 14) + rng.uniform(0, 2))
+    elif prop not in size or not free(prop):
+        return None
     return prop
 
 
@@ -584,25 +654,33 @@ for f in faces:
             continue
         x, y = spot(f, at)
         foot = g1((x + f["n"][0] * 0.3, y + f["n"][1] * 0.3))
-        put(prop, f, at, foot + RAISE.get(prop, usual.get(prop, RAISE.get(kind, 0))))
+        if not put(prop, f, at, foot + RAISE.get(prop, usual.get(prop, RAISE.get(kind, 0)))) and clash(prop, f, at, foot + RAISE.get(prop, usual.get(prop, RAISE.get(kind, 0)))):
+            s += 0.4  # 옆 벽에 놓인 것과 부딪힌다
+            continue
         if turn % 3 == 1:  # 방금 놓은 것이 문이다
             over, roll = foot + 2.45, rng.random()
             clear, roof = f["eave"] - foot, ceiling(x, y)
             if roof < 3.4:
                 roll = 1.0  # 덮인 통로에는 간판과 차양을 달 높이가 없다
             if tall[prop] < 2.5 and roll < mine.get("차양", 0.4):
-                put(apart(pick(options(mine, "차양종류", None)) if "차양종류" in mine else "awning_zinc", f, at, over), f, at, over, solid=False)
+                put(apart(pick(options(mine, "차양종류", None)) if "차양종류" in mine else "awning_zinc", f, at, over, rise=0), f, at, over, solid=False)
             elif tall[prop] < 2.5 and roll < mine.get("차양", 0.4) + mine.get("간판", 0.35) and clear > 3.3:
                 put(fresh(mine.get("가로간판", SIGN_H), f, at, over), f, at, over)
             if all(math.dist((x, y), q) > 4.6 for q in lit):
                 along = max(0.66, min(f["length"] - 0.66, at + width / 2 + 0.1))
-                lamp = apart("lamp_tube", f, along, foot)
-                put(lamp, f, along, foot + min(usual.get(lamp, 2.35) + 0.03, roof - 0.5), 0.02)
-                lit.append((x, y))
+                for step in (0, 0.3, 0.6, 0.9, 1.2, -width - 0.2, -width - 0.6, -width - 1.0):  # 차양이나 간판에 가리지 않는 자리까지 옆으로 옮긴다
+                    if not 0.66 <= along + step <= f["length"] - 0.66 and step:
+                        continue
+                    high = min(2.38, roof - 0.5)
+                    lamp = apart("lamp_tube", f, along + step, foot, rise=high, out=0.02)
+                    if lamp and put(lamp, f, along + step, foot + min(usual.get(lamp, 2.35) + 0.03, high), 0.02):
+                        lit.append((x, y))
+                        break
             elif roof > 4.2 and rng.random() < 0.5 and s + width + 0.2 < f["length"]:
                 put(fresh(mine.get("세로간판", SIGN_V), f, s + width + 0.12, foot + 2.15), f, s + width + 0.12, foot + 2.15)
         elif kind in ("window_steel", "switch_boxes") and rng.random() < 0.35:
-            put(apart("cable_coil", f, at, foot), f, at, foot + min(2.7, ceiling(x, y) - 0.65))
+            hang = min(2.7, ceiling(x, y) - 0.65)
+            put(apart("cable_coil", f, at, foot, rise=hang), f, at, foot + hang)
         floor_wait -= 1
         if floor_wait <= 0 and prop.startswith(("pipe", "win", "meter", "sign", "fan", "switchboard", "cable_riser", "umbrella")):
             thing = apart(str(rng.choice(mine.get("바닥", FLOOR))), f, at, foot, room=ceiling(x, y))
@@ -626,19 +704,6 @@ for f in faces:
     one = lambda key, name: pick(options(mine, key, None)) if key in mine else name
     slots = np.arange(1.1, f["length"] - 0.9, 2.05)
     risers = set(range(0, len(slots) - 1, 2))  # 이 칸의 오른쪽 틈으로 배관이 지난다
-    for i, z in enumerate(levels[:6]):
-        for k, y in enumerate(slots):
-            roll = rng.random()
-            if covered(f, y, z + 0.9):
-                continue
-            if roll < 0.36:
-                put(apart(one("위층철창", "cage_window"), f, y, z), f, y, z + 0.75, out)
-            elif roll < 0.86:
-                put(apart(one("위층창", "위층창"), f, y, z, "위층창"), f, y, z + 0.95, out)
-            if roll > (1.0 if k in risers else 0.35) and i < 5:  # 배관이 지나는 틈에는 에어컨을 달지 않는다
-                put(apart(one("위층에어컨", "ac_window"), f, y + 0.98, z), f, y + 0.98, z + 0.9, out)
-            if roll > 0.92 and i > 1:
-                put(apart(one("위층빨래", "laundry_poles"), f, y, z), f, y, z + 1.6, out)
     for y in slots[1::2] - 1.03:  # 위층 배관. 땅까지 이어 내리고, 막히면 벽 속으로 꺾는다
         above = False
         ground = g1((spot(f, y)[0] + f["n"][0] * 0.3, spot(f, y)[1] + f["n"][1] * 0.3))
@@ -647,9 +712,9 @@ for f in faces:
                 above = False
                 continue
             if not above:  # 새로 시작하는 줄
-                pipe = apart(one("위층배관", "pipe_soil"), f, y, z)
+                pipe = apart(one("위층배관", "pipe_soil"), f, y, z, rise=0, out=out, wide=0.85)
             elif pipe not in KIN["pipe_pair_slim"]:
-                pipe = apart(pipe, f, y, z)
+                pipe = apart(pipe, f, y, z, rise=0, out=out, wide=0.85)
             if not put(pipe, f, y, z, out, False):  # 간판이나 문에 막힌 층은 건너뛰고 그 위에서 다시 시작한다
                 above = False
                 continue
@@ -665,8 +730,28 @@ for f in faces:
             while not blocked and low > ground - 0.1:
                 low -= STOREY
                 down.append(low)
-            if blocked or any(covered(f, y, q + 1.0) for q in down) or not all([put(pipe if pipe in KIN["pipe_pair_slim"] else apart(pipe, f, y, q), f, y, q) for q in down]):
-                put(apart("pipe_tail" if pipe in KIN["pipe_pair_slim"] else "pipe_elbow", f, y, z), f, y, z, out)
+            names = [pipe if pipe in KIN["pipe_pair_slim"] else apart(pipe, f, y, q, rise=0, wide=0.85) for q in down]
+            if blocked or any(covered(f, y, q + 1.0) for q in down) or any(k is None or clash(k, f, y, q) for k, q in zip(names, down)) or not all([put(k, f, y, q) for k, q in zip(names, down)]):
+                put(apart("pipe_tail" if pipe in KIN["pipe_pair_slim"] else "pipe_elbow", f, y, z, rise=0, out=out), f, y, z, out)
+    # 배관이 먼저 지나고, 창과 철창, 빨래, 에어컨 차례로 남은 자리에 들어가는 것을 고른다
+    for i, z in enumerate(levels[:6]):
+        rolls = rng.random(len(slots))
+        for y, roll in zip(slots, rolls):
+            if covered(f, y, z + 0.9) or tight(f, y, z + 1.5):
+                continue
+            if roll < 0.36:
+                put(apart(one("위층철창", "cage_window"), f, y, z, rise=0.75, out=out), f, y, z + 0.75, out)
+            elif roll < 0.86:
+                put(apart(one("위층창", "위층창"), f, y, z, "위층창", rise=0.95, out=out), f, y, z + 0.95, out)
+            if roll > 0.92 and i > 1:
+                put(apart(one("위층빨래", "laundry_poles"), f, y, z, rise=1.6, out=out), f, y, z + 1.6, out)
+        for k, (y, roll) in enumerate(zip(slots, rolls)):
+            if covered(f, y, z + 0.9) or tight(f, y + 0.98, z + 1.5):
+                continue
+            if roll > (1.0 if k in risers else 0.35) and i < 5:  # 배관이 지나는 틈에는 에어컨을 달지 않는다
+                put(apart(one("위층에어컨", "ac_window"), f, y + 0.98, z, rise=0.9, out=out), f, y + 0.98, z + 0.9, out)
+
+
 # --- 바닥 -----------------------------------------------------------------
 W, H = [int(v * PX) // 2 * 2 for v in (RX1 - RX, RY1 - RY)]
 gx, gy = np.meshgrid((RX + (np.arange(W) + 0.5) / PX).astype(np.float32), (RY1 - (np.arange(H) + 0.5) / PX).astype(np.float32))
