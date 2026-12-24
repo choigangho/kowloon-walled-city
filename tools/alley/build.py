@@ -879,22 +879,70 @@ def hang(lane, s, t, z):
     return [round(v, 3) for v in godot(*p, g1(p) + z)]
 
 
-cables, hoses, bars, sheets = [], [], [], []
+def beside(lane, s, side, away, z):
+    """벽에서 away만큼 떨어진 점과 벽까지의 거리. 그쪽에 벽이 없으면 None."""
+    wall, other = across(lane, s, side), across(lane, s, 1 - side)
+    width = math.dist(wall, other)
+    if city.distance(Point(wall)) > 0.05 or width < away + 0.3:
+        return None
+    p = [wall[k] + (other[k] - wall[k]) * away / width for k in (0, 1)]
+    return (*p, g1(p) + min(z, ceiling(*p) - 0.1))
+
+
+def runs(lane, side, away, z):
+    """벽을 따라가는 길. 골목이 갈라지는 3m까지는 건너가고, 그보다 넓거나 벽이 크게 꺾이면 끊는다."""
+    found, line = [], []
+    for s in np.linspace(0, lane.length, max(3, round(lane.length / 0.6) + 1)):
+        p = beside(lane, s, side, away, z)
+        if p is None:
+            continue
+        if line and (math.dist(line[-1][:2], p[:2]) > 3 or abs(p[2] - line[-1][2]) > 0.8 or city.intersects(LineString([line[-1][:2], p[:2]]).buffer(min(away, 0.1) * 0.5))):
+            found.append(line)
+            line = []
+        if not line or math.dist(line[-1][:2], p[:2]) > 0.25:
+            line.append(p)
+    return [v for v in found + [line] if len(v) > 1 and LineString([p[:2] for p in v]).length > 1.2]
+
+
+TRIM = {"wall": 0.05, "trunk": 0.24, "garland": 0.12, "twin": 0.09, "rails": 0.5, "tangle": 0.42, "hoses": 0.36}  # 벽에서 뭉치 가운데까지
+HEIGHT = {"wall": 2.95, "trunk": 2.95, "garland": 3.05, "twin": 3.0, "rails": 2.92, "tangle": 2.95, "hoses": 2.98}
+kinds = json.load(open("data/wires.json", encoding="utf-8"))
+wire_rng = np.random.default_rng(900 + START)
+wires, mains = [], {}
+
+
+def wire(kind, points, wall=0.0, count=None):
+    wires.append([kinds["종류"][kind][0], [[round(v, 3) for v in godot(*p)] for p in points], round(wall, 3), count or kinds["종류"][kind][1], int(wire_rng.integers(1, 10**6))])
+
+
+def string_up(name, lane, number):
+    """골목 하나의 전선. 종류는 data/wires.json에서 고른다."""
+    choices = kinds["구역"][FILE]
+    touching = {mains[k] for k in mains if lanes[k].distance(lane) < 1.5}
+    choices = choices[number % len(choices):] + choices[:number % len(choices)]
+    first, second, cross, gap, *count = kinds["골목"].get(FILE, {}).get(name) or next((c for c in choices if c[0] not in touching), choices[0])
+    mains[name] = first
+    heavy = [1, 0, 1, 0][number % 4]  # 굵은 다발이 몰리는 쪽
+    for kind, side in ((first, heavy), (second, 1 - heavy)):
+        model = kinds["종류"][kind][0]
+        for line in runs(lane, side, TRIM[model], HEIGHT[model]):
+            wire(kind, line, TRIM[model] * (1 if side else -1), *(count if kind == first else []))
+    for i, s in enumerate(np.arange(float(wire_rng.uniform(0.8, 0.5 * gap)), lane.length - 0.6, gap)):
+        s += float(wire_rng.uniform(-0.2, 0.2)) * gap
+        side = i % 2
+        start = beside(lane, s, side, 0.03, float(wire_rng.uniform(2.75, 3.05)))
+        reach = [2.4, 0.5][cross == "건널목"]
+        ends = [beside(lane, s + d, 1 - side, 0.03, float(wire_rng.uniform(2.6, 3.05))) for d in (np.linspace(-reach, reach, 7) if cross == "부챗살" else [float(wire_rng.uniform(-reach, reach))]) if 0 < s + d < lane.length]
+        ends = [e for e in ends if e and start and not city.intersects(LineString([start[:2], e[:2]]))]
+        if ends and (cross != "부챗살" or len(ends) > 2):
+            wire(cross, [start, *ends])
+
+
+hoses, bars, sheets = [], [], []
 CLOTH = [[0.62, 0.64, 0.58], [0.30, 0.36, 0.44], [0.50, 0.47, 0.42], [0.36, 0.42, 0.36]]
 for number, (name, lane) in enumerate(lanes.items()):
     mine = traits["성격"].get(traits["골목"].get(name), {})
-    heavy = [0.7, 0.3, 0.66, 0.35][number % 4]  # 굵은 다발이 몰리는 쪽
-    light = 1 - heavy
-    span = np.linspace(0, lane.length, max(2, round(lane.length / 3)) + 1)
-    for a, b in zip(span, span[1:]):
-        cables.append([hang(lane, a, heavy, 2.95), hang(lane, b, heavy, 2.95), 38 if MAIN and number == 0 else int(rng.integers(20, 36)), 0.18, 0.42])
-        side = 0.87 if heavy > 0.5 else 0.13
-        cables.append([hang(lane, a, side, 2.65), hang(lane, b, side, 2.68), 14, 0.09, 0.22])
-        cables.append([hang(lane, a + 1, light, 3.05), hang(lane, b + 1, light, 3.0), 10, 0.1, 0.25])
-    for i, s in enumerate(np.arange(0.8, lane.length - 0.8, 1.2)):
-        cables.append([hang(lane, s, 0.02, 2.6 + 0.12 * (i % 4)), hang(lane, s + 0.6 * (-1) ** i, 0.98, 2.75 + 0.1 * (i % 3)), 6, 0.12, 0.18])
-    for k in range(4):
-        hoses.append([hang(lane, s, 0.42 + 0.05 * k, 3.05 - 0.08 * (i % 2)) for i, s in enumerate(np.arange(0, lane.length, 2.1))])
+    string_up(name, lane, number)
     for s in np.arange(1.5, lane.length - 0.5, 3.3):
         z = float(rng.uniform(2.6, 3.0))
         bars.append([hang(lane, s, 0.0, z), hang(lane, s + 0.1, 1.0, z + 0.05)])
@@ -979,5 +1027,5 @@ for f in faces:
 vertices = np.array([v for b in buffer for v in b], "<f4")
 vertices.tofile(f"game/data/alley{FILE}.bin")
 write_floor(FILE, pictures, parts, vertices.reshape(-1, 12))
-json.dump({"parts": parts, "props": placed, "cables": cables, "hoses": hoses, "sheets": sheets, "bars": bars, "hides": hides, "lanes": [[[round(x - 90, 2), round(150 - y, 2)] for x, y in v.coords] for v in lanes.values()]}, open(f"game/data/alley{FILE}.json", "w"))
+json.dump({"parts": parts, "props": placed, "wires": wires, "cables": [], "hoses": hoses, "sheets": sheets, "bars": bars, "hides": hides, "lanes": [[[round(x - 90, 2), round(150 - y, 2)] for x, y in v.coords] for v in lanes.values()]}, open(f"game/data/alley{FILE}.json", "w"))
 print("벽면", len(faces), "소품", len(placed), "조명", sum(p["prop"].startswith("lamp") for p in placed), "조각", len(parts), "삼각형", sum(len(b) for b in buffer) // 3)
