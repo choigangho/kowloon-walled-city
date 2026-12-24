@@ -8,6 +8,7 @@ const AHEAD := 10.0  # 보이기 전에 미리 만드는 거리
 const BEHIND := 16.0  # 이만큼 더 멀어지면 치운다
 const JUMP := 3.0  # 한 번에 이보다 멀리 옮기면(시작할 때, 시점을 바꿀 때) 보이는 칸을 기다리지 않고 만든다
 const LOOK := 120  # 한 프레임에 살피는 칸. 모두 살피는 데 14프레임쯤 걸린다
+const LEAST := [8, 66]  # 메시 하나의 가장 적은 점과 순서. 게임이 커진 뒤에는 64바이트가 안 되는 버퍼 하나를 만드는 데 1ms 넘게 걸려(그보다 크면 0.02ms) 작은 종이도 이만큼 채운다
 const SLICE := 2000  # 걷는 동안 한 프레임에 만드는 데 쓰는 시간(마이크로초)
 
 const WORN: Array[String] = ["ac_", "win_", "window_steel", "cage_", "balcony_", "pipe_", "home_door", "home_open", "gate_", "shutter", "door_", "awning_", "vent_", "fan_exhaust", "mailboxes", "gas_cylinder", "carton"]  # 많이 되풀이되는 소품
@@ -139,10 +140,19 @@ func _build(parent: Node3D, part: Array) -> void:
 	var points := int(part[POINTS])
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = values.slice(at, at + points * 12).to_vector3_array()
-	arrays[Mesh.ARRAY_TEX_UV] = values.slice(at + points * 12, at + points * 20).to_vector2_array()
-	arrays[Mesh.ARRAY_TEX_UV2] = values.slice(at + points * 20, at + points * 28).to_vector2_array()  # 진하기, 벽이 보는 방향
-	arrays[Mesh.ARRAY_INDEX] = values.slice(at + points * 28, at + points * 28 + int(part[ORDER]) * 4).to_int32_array()
+	var spots := values.slice(at, at + points * 12).to_vector3_array()
+	var uv := values.slice(at + points * 12, at + points * 20).to_vector2_array()
+	var uv2 := values.slice(at + points * 20, at + points * 28).to_vector2_array()  # 진하기, 벽이 보는 방향
+	var order := values.slice(at + points * 28, at + points * 28 + int(part[ORDER]) * 4).to_int32_array()
+	while spots.size() < LEAST[0]:
+		spots.append(spots[0])  # 경계 상자가 커지지 않게 있는 점을 되풀이한다
+	uv.resize(spots.size())
+	uv2.resize(spots.size())
+	order.resize(maxi(order.size(), LEAST[1]))  # 늘어난 자리는 0이라 넓이가 없는 삼각형이 된다
+	arrays[Mesh.ARRAY_VERTEX] = spots
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_TEX_UV2] = uv2
+	arrays[Mesh.ARRAY_INDEX] = order
 	var node := MeshInstance3D.new()
 	node.mesh = ArrayMesh.new()
 	node.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
