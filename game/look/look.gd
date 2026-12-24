@@ -11,7 +11,7 @@ const REACH := 26.0  # 골목에서 상자를 두는 거리
 const ROOM := 9.0  # 건물 안에서 상자를 두는 거리
 const MOST := 48  # 한꺼번에 두는 상자. 엔진이 담는 수(64)보다 적어야 다시 찍지 않는다
 const STRENGTH := 2.6
-const TAKES := 20  # 상자 하나를 찍는 데 걸리는 프레임(여섯 면과 흐린 단계)
+const TAKES := 16  # 상자 하나를 찍는 데 걸리는 프레임(여섯 면과 흐린 단계)
 const FAINT := 1000.0  # 번지는 폭이 이만큼 넓으면 아무 데도 비치지 않는다. 다 찍힐 때까지 이렇게 숨긴다
 const RISE := 0.6  # 다 찍힌 상자가 나타나는 시간(초)
 
@@ -26,6 +26,7 @@ var boxes := {}  # 자리마다 {node, state, count, blend}. state는 기다림,
 var checked := Vector3.INF
 var looked := Vector3.INF
 var ray := 0
+var turn := 0  # 다음에 살필 상자
 var dark := 0  # 햇빛 드는 곳을 못 본 채 살핀 방향의 수
 var inside := 0.0
 var shine := 1.0  # 햇빛의 세기
@@ -102,7 +103,7 @@ func _process(delta: float) -> void:
 
 ## 지금 보이는 상자가 모두 찍혀 나타났는지. 화면을 찍는 검사가 기다린다.
 func settled(camera: Camera3D) -> bool:
-	return boxes.values().all(func(box: Dictionary) -> bool: return box.state == SHOWN and box.node.blend_distance == box.blend or not _visible(camera, box.node))
+	return boxes.values().all(func(box: Dictionary) -> bool: return box.rise >= 1.0 or not box.seen or not _visible(camera, box.node))
 
 
 # ---- 비침 상자
@@ -124,6 +125,7 @@ func _choose(at: Vector3) -> void:
 		keep[one[1]] = true
 		if one[1] not in boxes:
 			boxes[one[1]] = _box(one[2])
+			boxes[one[1]].seen = _clear(at, one[2].at)
 	for key: Variant in boxes.keys():
 		if key not in keep:
 			boxes[key].node.queue_free()
@@ -146,7 +148,7 @@ func _box(spot: Dictionary) -> Dictionary:
 	node.update_mode = ReflectionProbe.UPDATE_ONCE
 	node.blend_distance = FAINT
 	add_child(node)
-	return {"node": node, "state": WAITING, "count": 0, "blend": spot.blend}
+	return {"node": node, "state": WAITING, "count": 0, "rise": 0.0, "blend": spot.blend}
 
 
 ## 상자는 화면에 들어와야 찍히고, 한 프레임에 한 면씩만 찍힌다. 찍는 동안은 쓰레기 값이 비치므로 가까운 것부터 하나씩 숨긴 채 찍는다.
@@ -156,19 +158,17 @@ func _take(camera: Camera3D, delta: float) -> void:
 	var best := INF
 	for box: Dictionary in boxes.values():
 		if box.state == SHOWN:
-			if box.node.blend_distance > box.blend:
-				var t := minf(1.0, delta / RISE + box.get("rise", 0.0))
+			if box.rise < 1.0:
+				var t := minf(1.0, delta / RISE + box.rise)
 				box.rise = t
 				box.node.blend_distance = box.blend / maxf(t, 0.01)  # 비치는 정도는 폭의 제곱에 반비례한다
-				if t >= 1.0:
-					box.node.blend_distance = box.blend
 			continue
 		if not _visible(camera, box.node):
 			continue
 		if box.state == TAKING:
 			busy = box
 		else:
-			var away: float = camera.global_position.distance_to(box.node.position)
+			var away: float = camera.global_position.distance_to(box.node.position) + (0.0 if box.seen else 100.0)  # 벽 뒤의 것은 나중에
 			if away < best:
 				best = away
 				next = box
@@ -179,6 +179,10 @@ func _take(camera: Camera3D, delta: float) -> void:
 	elif next:
 		next.state = TAKING
 		next.node.visible = true
+
+
+func _clear(from: Vector3, to: Vector3) -> bool:
+	return sun.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to)).is_empty()
 
 
 func _visible(camera: Camera3D, node: ReflectionProbe) -> bool:
@@ -247,6 +251,10 @@ func _frame(poly: PackedVector2Array) -> Rect2:
 ## 골목 안에서는 햇빛이 거의 들지 않는데 그림자를 매 프레임 다시 그린다. 햇빛 드는 곳이 하나도 보이지 않으면 끈다.
 func _physics_process(_delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
+	if camera and boxes:
+		turn = (turn + 1) % boxes.size()
+		var box: Dictionary = boxes.values()[turn]
+		box.seen = box.seen or _clear(camera.global_position, box.node.position)
 	if camera == null or inside < 1.0:
 		dark = 0
 		return
@@ -269,7 +277,7 @@ func _sunny(at: Vector3, way: Vector3) -> bool:
 	var away := 1.0
 	while away < far:
 		var p := at + way * away
-		if space.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + sun.global_basis.z * 250.0)).is_empty():
+		if _clear(p, p + sun.global_basis.z * 250.0):
 			return true
 		away += 2.0
 	return false
