@@ -45,6 +45,12 @@ func _build(zone: String) -> void:
 	for i in data.cables.size():
 		var c: Array = data.cables[i]
 		PropKit.cables(self, _v(c[0]), _v(c[1]), int(c[2]), c[3], c[4], i + 1)
+	for wire: Array in data.get("wires", []):
+		var path := PackedVector3Array()
+		for p: Array in wire[1]:
+			path.append(_v(p))
+		for strands: Array in Wires.build(wire[0], path, wire[2], int(wire[3]), int(wire[4])):
+			PropKit.strand_mesh(self, PropKit._finish(strands), 0.4)
 	for i in data.hoses.size():
 		var points := PackedVector3Array()
 		for p: Array in data.hoses[i]:
