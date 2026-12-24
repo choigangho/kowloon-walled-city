@@ -234,6 +234,7 @@ def middle(prop):
 
 
 masts = []  # 이미 세운 안테나의 자리와 높이
+spread = []  # 난간 안테나의 살과 사다리가 차지한 자리와 옥상 높이. 옆 옥상과도 견준다
 
 
 def clear(at, z):
@@ -247,6 +248,7 @@ def clear(at, z):
 def furnish(poly, z, near, keep, way, homes=(), marks=(), seen=False, rail=None):
     """옥상 한 곳을 채운다. keep은 비워 둘 곳, way는 걷는 길, homes는 먼저 자리를 잡은 집, marks는 사진에서 읽은 나머지 물건, rail은 난간."""
     free = poly.buffer(-0.2).difference(keep.buffer(0.1)).difference(way.buffer(0.38))
+    whole = free
     x0, y0, x1, y1 = poly.bounds
     edges = [(a, b) for a, b in zip(poly.exterior.coords, poly.exterior.coords[1:]) if math.dist(a, b) > 1.2]
     if not edges:
@@ -342,12 +344,20 @@ def furnish(poly, z, near, keep, way, homes=(), marks=(), seen=False, rail=None)
                 n, at = math.dist(a, b), rng.uniform(0.7, 4.0)
                 while at < n - 0.7:
                     prop = "antenna_blown" if rng.random() < 0.2 or min(at, n - at) < 1.4 and rng.random() < 0.6 else "antenna_parapet"
-                    f = Frame(a[0] + (b[0] - a[0]) * at / n, a[1] + (b[1] - a[1]) * at / n, math.atan2(b[1] - a[1], b[0] - a[0]))
-                    side = 1 if poly.contains(Point(f.at(0, 0.3))) else -1
-                    foot = f.rect(size[prop][0], 0.25, 0, side * 0.27)
-                    if free.buffer(0.15).contains(foot) and clear(f.at(0, side * 0.5), z + 1):
-                        add(prop, f.at(0, side * 0.125), z, math.degrees(f.angle) + (180 if side > 0 else 0), near)
-                        free = free.difference(foot)
+                    u, v = middle(prop)
+                    for t in (at, at + 0.6, at - 0.6):  # 걸리는 것이 있으면 난간을 따라 조금 옮겨 본다
+                        if not 0.7 <= t <= n - 0.7:
+                            continue
+                        f = Frame(a[0] + (b[0] - a[0]) * t / n, a[1] + (b[1] - a[1]) * t / n, math.atan2(b[1] - a[1], b[0] - a[0]))
+                        if not poly.contains(Point(f.at(0, 0.3))):  # b 쪽이 옥상 안
+                            f = Frame(f.x, f.y, f.angle + math.pi)
+                        foot = f.rect(size[prop][0], 0.25, 0, 0.27)
+                        arms = f.rect(size[prop][0], size[prop][1], -u, 0.125 + v)  # 위로 벌린 살까지의 자리. 모형의 x는 난간을 따라 거꾸로 간다
+                        if free.buffer(0.15).contains(foot) and arms.intersection(whole.difference(free)).area < 0.02 and not any(abs(z - h) < 3.5 and arms.intersects(o) for o, h in spread) and clear(f.at(0, 0.5), z + 1):
+                            add(prop, f.at(0, 0.125), z, math.degrees(f.angle) + 180, near)
+                            free = free.difference(unary_union([foot, arms]))
+                            spread.append((arms, z))
+                            break
                     at += rng.uniform(3.0, 11.0)
 
     wanted = [("laundry", 0.16), ("poles_laundry", 0.15), ("poles_pile", 0.14), ("antenna_cluster", 0.09), ("antenna_mast", 0.06), ("antenna", 0.08), ("roof_garden", 0.07), ("planter_long", 0.03), ("roof_weeds", 0.03), ("roof_seat", 0.02)]
@@ -431,6 +441,7 @@ climbs = []
 for c in d["ladders"]:  # 한 층 높은 옆 옥상으로 오르는 사다리
     (x, y), (u, v) = c["from"], c["to"]
     f = Frame(x, y, math.atan2(v - y, u - x) - math.pi / 2)  # +b가 높은 옥상 안쪽
+    spread.append((f.rect(0.7, 0.7), c["z"]))
     props.append({"prop": "ladder_wood", "at": rounded(*f.at(0, -0.02), c["z"]), "yaw": round(math.degrees(f.angle), 2), "tall": round((c["top"] - c["z"] + 0.8) / LADDER, 3)})
     climbs.append([*rounded(x, y, c["z"]), round(c["top"] - c["z"], 3), *[round(t, 4) for t in (-f.b[0], f.b[1])]])
     ends = [f.at(0, -0.75), f.at(0, 0.75)]

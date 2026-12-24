@@ -38,6 +38,7 @@ const SOLID := ["pipe_soil", "pipe_soil_branch", "pipe_bundle", "cage_balcony", 
 	"pipe_soil_clamped", "pipe_rain", "pipe_water_maze", "pipe_lagged", "gate_grille", "gate_glazed", "gate_tin",
 	"gate_accordion", "door_half", "door_riveted", "door_curtained", "shutter_mesh", "shutter_boards",
 	"home_door_louvre", "home_door_mesh", "home_door_diamond", "home_door_glass", "home_door_patched", "stools_stacked",
+	"home_door_poles", "home_door_double", "home_door_half", "home_door_panels", "home_door_broken", "home_door_expanded", "home_door_porthole", "home_door_office", "home_door_circles", "home_door_pipes", "home_door_folding", "home_door_cloth", "home_door_sheet", "home_door_bolted", "home_door_news", "home_door_transom", "home_door_rail", "home_door_sunray", "home_door_slats",
 	"pails_stacked", "crates_bottles", "tins_oil", "gas_pair", "stove_coal", "sink_lane", "sink_stone", "foam_planters",
 	"planter_drum", "trolley_sack", "drum_cable", "lumber_lean", "pipes_lean", "bench_plank", "chair_mended",
 	"basket_coal", "trays_bread", "mop_bucket", "bags_market", "tray_fish", "signboard_a", "fan_broken",
@@ -173,14 +174,22 @@ static func hose_strand(points: PackedVector3Array, radius: float, color: Color)
 
 ## 가닥을 2.5m 칸마다 모아 메시 하나가 될 자료로 만든다. 하나마다 따로 만들면 수만 개가 되어 엔진의 그리기 자원 한도를 넘는다.
 static func bundle(strands: Array) -> Array:
-	var cells := {}
+	var cells := {}  # 자리마다 [가닥, 점 수]의 목록
 	for strand: Array in strands:
 		var points: PackedVector3Array = strand[0]
 		var key := Vector3i(((points[0] + points[-1]) / 5.0).floor())
+		var size: int = points.size() * strand[2]
 		if not cells.has(key):
-			cells[key] = []
-		cells[key].append(strand)
-	return cells.values().map(_finish)
+			cells[key] = [[[], 0]]
+		if cells[key][-1][1] and cells[key][-1][1] + size > 6000:  # 메시 하나가 크면 세우는 순간 멈칫한다
+			cells[key].append([[], 0])
+		cells[key][-1][0].append(strand)
+		cells[key][-1][1] += size
+	var meshes := []
+	for lists: Array in cells.values():
+		for list: Array in lists:
+			meshes.append(_finish(list[0]))
+	return meshes
 
 
 ## 메시 하나가 될 점과 면. SurfaceTool로 만든 것과 모양이 같고 훨씬 빨리 만들어진다.

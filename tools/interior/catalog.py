@@ -147,7 +147,8 @@ KIND |= {
     "복도 등": ["lamp_bulb", "lamp_bulb", "lamp_wellglass", "lamp_tin", "lamp_factory", "lamp_shade", "lamp_tap", "lamp_milk"],
     "복도 벽등": ["lamp_tube", "lamp_tube_short", "lamp_tube_guard", "lamp_tube_shade", "lamp_bulkhead", "lamp_enamel", "lamp_jar", "lamp_porcelain", "lamp_twin"],
 }
-DOORS = ["wood", "wood", "iron", "iron", "paper", "perf", "teal", "bars", "planks", "louvre", "mesh", "diamond", "glass", "patched"]  # home_door_와 home_open_ 뒤에 붙는다
+DOORS = ["wood", "iron", "paper", "perf", "teal", "bars", "planks", "louvre", "mesh", "diamond", "glass", "patched",
+         "poles", "double", "half", "panels", "broken", "expanded", "porthole", "office", "circles", "pipes", "folding", "cloth", "sheet", "bolted", "news", "transom", "rail", "sunray", "slats"]  # home_door_와 home_open_ 뒤에 붙는다
 # 계단실의 하수관. 굵은 관은 가운데가 같은 자리라 층마다 다른 것으로 이어진다. 관이 둘인 것은 끊기지 않게 맨 위까지 같은 것을 쓴다
 SOIL = ["pipe_soil", "pipe_soil", "pipe_soil_offset", "pipe_soil_pvc", "pipe_soil_clamped", "pipe_soil_boxed", "pipe_soil_flanged", "pipe_soil_loop", "pipe_soil_hatch", "pipe_soil_clay", "pipe_soil_encased", "pipe_soil_flex"]
 PAIRED = ["pipe_soil_vent", "pipe_soil_twin"]

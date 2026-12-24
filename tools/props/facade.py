@@ -699,8 +699,8 @@ def _(m):
 
 
 # --- 집 문(home_door_* 자리: 폭 0.92m, 높이 2.04m) ----------------------------------------
-def entry(name, note, basis, frame, leaf, w=0.8):
-    """닫힌 문(home_door_)과 방 안으로 연 문(home_open_)을 함께 등록한다."""
+def entry(name, note, basis, frame, leaf, w=0.8, ajar=None):
+    """닫힌 문(home_door_)과 방 안으로 연 문(home_open_)을 함께 등록한다. 경첩 문이 아니면 ajar가 연 모습을 그린다."""
     h = 1.98
 
     def surround(m):
@@ -715,10 +715,12 @@ def entry(name, note, basis, frame, leaf, w=0.8):
 
     def opened(m):
         surround(m)
+        if ajar:
+            return ajar(m, w, h)
         with m.at((-w / 2 + 0.02, 0, -0.15 - w / 2), (0, 86, 0)):
             leaf(m, w, h)
     prop(f"home_door_{name}", "home_door_*", 0, True, basis, note)(shut)
-    prop(f"home_open_{name}", "home_open_*", 0, False, basis, note + ". 방 안쪽으로 열어 둔 모습")(opened)
+    prop(f"home_open_{name}", "home_open_*", 0, False, basis, note + (". 열어 둔 모습" if ajar else ". 방 안쪽으로 열어 둔 모습"))(opened)
 
 
 def perforated(m, w, h, n, x=0.0, z=0.05, mat="paint_white", mark=5, holes=0.62):
