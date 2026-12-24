@@ -152,7 +152,7 @@ def _(m):
 def main():
     only, rows = sys.argv[1:], []
     for name, (fn, note) in PROPS.items():
-        m = Mesh(zlib.crc32(name.encode()))
+        m = Mesh(zlib.crc32(name.encode()), fine=True)
         fn(m)
         lo, hi = m.bounds()
         if not only or name in only:

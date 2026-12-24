@@ -21,7 +21,7 @@ def unit(v):
 
 class Mesh:
     def __init__(self, seed=0, fine=False):
-        self.fine = fine  # 둥근 것을 가까이서 봐도 각지지 않게 나눈다. 방 안 소품에 쓴다
+        self.fine = fine  # 둥근 것을 가까이서 봐도 각지지 않게 나눈다. 모든 소품에 쓴다
         self.parts, self.rng = {}, np.random.default_rng(seed)
         self.matrix, self.tint = np.eye(4), np.ones(3)
 
