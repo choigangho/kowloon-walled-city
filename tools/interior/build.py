@@ -526,7 +526,8 @@ def home(number, use):
     way = LineString([at(h["door"], -0.12), at(h["door"], 0.5), at((h["door"] + middle) / 2, 0.85), at(middle, max(1.0, min(1.4, end))), at(middle, max(1.1, end))])
     centre = (w / 2, depth / 2)
     if h.get("free"):  # 네모가 아닌 집: 문에서 방의 가장 넓은 곳까지 곧게 걷는다
-        safe, start = room.buffer(-0.27), Point(at(h["door"], 0.6))
+        safe = room.buffer(-0.27)
+        start = next((p for p in (Point(at(h["door"], v)) for v in (0.6, 0.5, 0.42, 0.34)) if safe.contains(p)), Point(at(h["door"], 0.6)))  # 문 안쪽이 얕은 집은 문 가까이에서 옆으로 꺾는다
         pole = shapely.maximum_inscribed_circle(room).coords[0]
         goals = [Point(pole)] + [Point(p) for p in shapely.points(np.array([at(u, v) for u in np.arange(0.4, w, 0.25) for v in np.arange(0.7, depth, 0.25)] or [at(h["door"], 0.7)]))]
         reached = [g for g in goals if safe.contains(LineString([start, g]))]
@@ -544,6 +545,9 @@ def home(number, use):
             v.fill(s, 1.3)
     leaf = Polygon([at(h["door"] + u, v) for u, v in ((-0.62, 0), (0.62, 0), (0.62, 0.95), (-0.62, 0.95))])
     clear = unary_union([way.buffer(0.32), Point(way.coords[-1]).buffer(0.36), leaf])
+    if h.get("front"):  # 골목에 바로 난 집 문. 복도 쪽 문과 달리 문틀을 바깥벽에 단다
+        x, y = at(h["door"], -0.12 - 0.004)
+        props.append({"prop": "home_open_", "at": godot(x, y, z), "yaw": round(math.degrees(math.atan2(-n[0], n[1])), 2)})
     lane, solids = clear, [(leaf, 0, 2.05)]  # 놓은 물건의 (바닥 모양, 아래 끝, 위 끝). 옆벽의 물건끼리 구석에서 겹치지 않게 본다
     first = len(props)
     if h["nook"] >= 0:
