@@ -4,6 +4,8 @@ extends Node
 
 const LINES := 480  # 3D를 그리는 세로 줄 수. 창 크기로 늘려 보여 준다
 const HIDDEN := 1 << 15  # 비침 상자에는 찍히지 않는 것(뿌연 공기, 먼지, 햇빛)의 층
+const SUNLIT := 1 << 16  # 햇빛이 닿아 햇빛 그림자를 만드는 것의 층
+const SHELL := 1 << 7  # 건물 껍데기의 충돌 층. 햇빛이 막히는지 이것만 보고 정한다
 const AIR := 0.007  # 등 둘레 공기가 뿌연 정도
 
 # 비침 상자. 둘레를 한 번 찍어 두고 비침과 되튄 빛에 함께 쓴다.
@@ -31,6 +33,9 @@ var dark := 0  # 햇빛 드는 곳을 못 본 채 살핀 방향의 수
 var inside := 0.0
 var power := 0.0  # 뿌연 공기의 세기
 var sheet := ColorRect.new()  # 마무리 셰이더를 거는 판
+var sorting := false  # 햇빛 그림자를 만들 것을 고르는 중인지
+var pace := 2000  # 한 프레임에 고르기에 쓰는 시간(마이크로초)
+var until := 0  # 이번 프레임에 고르기를 멈출 때
 var shine := 1.0  # 햇빛의 세기
 
 static var _halos := {}  # 빛깔마다의 재질
@@ -112,7 +117,7 @@ func _process(delta: float) -> void:
 
 ## 지금 보이는 상자가 모두 찍혀 나타났는지. 화면을 찍는 검사가 기다린다.
 func settled(camera: Camera3D) -> bool:
-	return boxes.values().all(func(box: Dictionary) -> bool: return box.rise >= 1.0 or not box.seen or not _visible(camera, box.node))
+	return not sorting and boxes.values().all(func(box: Dictionary) -> bool: return box.rise >= 1.0 or not box.seen or not _visible(camera, box.node))
 
 
 # ---- 비침 상자
@@ -277,6 +282,36 @@ func _physics_process(_delta: float) -> void:
 			break
 	if jumped:
 		shine = 1.0 if dark < RAYS else 0.0
+
+
+## 온통 그늘에 있는 것은 햇빛 그림자를 만들어도 보이지 않으므로 뺀다. 살피기 전에는 모두 그림자를 만들고, 걸음이 멈칫하지 않게 한 프레임에 조금씩 살핀다.
+func sort_casters(world: Node) -> void:
+	var nodes := world.find_children("*", "GeometryInstance3D", true, false).filter(func(node: GeometryInstance3D) -> bool: return node.layers & 1 and node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	for node: GeometryInstance3D in nodes:
+		node.layers |= SUNLIT
+	sorting = true
+	for node in nodes:
+		if is_instance_valid(node) and not await _lit(node.global_transform * node.get_aabb()) and is_instance_valid(node):
+			node.layers &= ~SUNLIT
+	sorting = false
+
+
+## 상자 안의 점을 0.7m쯤마다 살펴 하나라도 햇빛이 닿는지. 큰 것은 늘 닿는 것으로 본다.
+func _lit(box: AABB) -> bool:
+	if box.get_longest_axis_size() > 12.0:
+		return true
+	var steps := Vector3i((box.size / 0.7).ceil()).clampi(1, 12)
+	var way := sun.global_basis.z * 250.0
+	for x in range(steps.x, -1, -1):
+		for y in range(steps.y, -1, -1):  # 위쪽이 햇빛을 받기 쉽다
+			if Time.get_ticks_usec() > until:
+				await get_tree().physics_frame
+				until = Time.get_ticks_usec() + pace
+			for z in steps.z + 1:
+				var p := box.position + box.size * Vector3(x, y, z) / Vector3(steps)
+				if sun.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + way, SHELL)).is_empty():
+					return true
+	return false
 
 
 func _sunny(at: Vector3, way: Vector3) -> bool:

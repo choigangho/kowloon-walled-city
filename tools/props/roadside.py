@@ -890,7 +890,7 @@ for key in [k.removeprefix("name_") for k in ART if k.startswith("name_")]:
 def main():
     only, rows = sys.argv[1:], []
     for name, (fn, solid, basis, note) in PROPS.items():
-        m = Mesh(zlib.crc32(name.encode()))
+        m = Mesh(zlib.crc32(name.encode()), fine=True)
         fn(m)
         lo, hi = m.bounds()
         if not only or name in only:

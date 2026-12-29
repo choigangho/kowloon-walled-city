@@ -89,7 +89,7 @@ PROPS = {
 if __name__ == "__main__":
     rows = []
     for name, (fn, note) in PROPS.items():
-        m = Mesh(zlib.crc32(name.encode()))
+        m = Mesh(zlib.crc32(name.encode()), fine=True)
         fn(m)
         lo, hi = m.bounds()
         m.save(OUT, name)

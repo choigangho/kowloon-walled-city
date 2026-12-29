@@ -33,6 +33,7 @@ func _ready() -> void:
 	faces.backface_collision = true
 	faces.set_faces(load_triangles("collide"))
 	shape.shape = faces
+	body.collision_layer |= Look.SHELL
 	body.add_child(shape)
 	add_child(body)
 	var alley := Alley.new()
@@ -51,6 +52,8 @@ func _ready() -> void:
 		await RenderingServer.frame_post_draw  # 한 번 그리기 전에 노드를 지우면 엔진이 메모리를 0.8GB 더 잡고 돌려주지 않는다
 		PropKit.gather(roof.things, 24.0, lamps)
 		PropKit.gather(town.things, 24.0, lamps)
+		await get_tree().physics_frame  # 충돌이 자리 잡은 뒤에 고른다
+		alley.look.sort_casters(self)
 
 
 ## 큰 파일은 plan.py가 압축해 .z로 둔다.
@@ -131,7 +134,7 @@ func _light(look: Look) -> Environment:
 	sun.light_energy = 1.35
 	sun.directional_shadow_max_distance = 120.0
 	sun.layers = Look.HIDDEN  # 비침 상자는 그림자 없이 찍으므로 햇빛이 벽을 뚫고 들지 않게 뺀다
-	sun.shadow_caster_mask = 0xFFFFF & ~(0b111111111 << 2)  # 집과 복도의 물건은 벽과 지붕에 가려 햇빛 그림자를 만들지 않는다
+	sun.shadow_caster_mask = Look.SUNLIT  # 그늘에만 있는 것과 집, 복도의 물건은 햇빛 그림자를 만들지 않는다
 	look.sun = sun
 	add_child(sun)
 	var environment := Environment.new()

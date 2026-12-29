@@ -16,6 +16,7 @@ func _run() -> void:
 	camera.far = 16000.0  # 먼 산과 바다까지
 	root.add_child(camera)
 	var look: Look = main.find_child("Look", true, false)
+	look.pace = 1000000  # 멈칫해도 되니 햇빛 그림자 고르기를 빨리 끝낸다
 	var views: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/views.json"))
 	var only := OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
 	for key: String in views:

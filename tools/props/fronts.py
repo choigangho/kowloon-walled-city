@@ -288,7 +288,7 @@ def _(m):
 def main():
     only, rows = sys.argv[1:], []
     for name, p in parts.PROPS.items():
-        m = Mesh(zlib.crc32(name.encode()))
+        m = Mesh(zlib.crc32(name.encode()), fine=True)
         p["fn"](m)
         lo, hi = m.bounds()
         if not only or name in only:

@@ -420,7 +420,7 @@ func _part(parent: Node3D, shape: Array, number: int) -> bool:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.material_override = materials[look]
-	node.layers = layer if home >= 0 else 1 | layer << 3
+	node.layers = layer if home >= 0 else 1 | layer << 3 | Look.SUNLIT
 	node.visibility_range_end = SIGHT
 	parent.add_child(node)
 	return not shape[0].is_empty()
