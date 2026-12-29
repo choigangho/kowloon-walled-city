@@ -50,6 +50,7 @@ void fragment() {
 	vec3 blot = texture(grime, UV * 0.23 + slide).rgb;
 	vec3 speck = texture(grime, UV * 0.97 + slide).rgb;
 	Layer s;
+	float wet = 0.0; // 물이 밴 벽은 번들거린다
 	bool raw = rise < -20.0; // 계단 옆과 챌면은 칠하지 않은 시멘트
 	if (face.y > 0.7) {
 		if (tiled(ground)) {
@@ -59,10 +60,10 @@ void fragment() {
 		} else {
 			s = spread(ground, UV, seed);
 			s.color *= mix(0.72, 1.15, blot.r);
-			float wet = smoothstep(0.72, 0.90, blot.b);
-			s.color *= mix(1.0, 0.55, wet);
-			s.rough = mix(s.rough, 0.28, wet);
-			s.bump *= mix(1.0, 0.5, wet);
+			float spill = smoothstep(0.72, 0.90, blot.b);
+			s.color *= mix(1.0, 0.55, spill);
+			s.rough = mix(s.rough, 0.28, spill);
+			s.bump *= mix(1.0, 0.5, spill);
 		}
 		float black = soot * smoothstep(0.24, 0.40, blot.r * 0.6 + speck.g * 0.4);
 		s.color = mix(s.color, vec3(0.018, 0.016, 0.013), black * 0.93);
@@ -118,12 +119,13 @@ void fragment() {
 		s.color *= mix(vec3(1.0), vec3(0.48, 0.46, 0.37), damp * (tiled(layer) ? 0.45 : 0.85));
 		float streak = mix(texture(grime, vec2(UV.x * 0.8, UV.y * 0.05) + slide).b, texture(grime, vec2(UV.x * 0.31 + 0.4, UV.y * 0.09) + slide).b, 0.5);
 		s.color *= mix(1.0, 0.55, smoothstep(0.52, 0.95, streak) * 0.55);
+		wet = max(damp * 0.7, smoothstep(0.45, 0.8, streak) * 0.4);
 		s.color *= mix(vec3(1.0), vec3(0.42, 0.36, 0.28), soot * smoothstep(0.35, 0.75, blot.g) * 0.75);
 		s.color *= mix(0.88, 1.08, blot.r);
 	}
 	ALBEDO = s.color * 0.68;
-	ROUGHNESS = s.rough;
-	SPECULAR = 0.35;
+	ROUGHNESS = mix(s.rough, 0.24, wet * 0.85);
+	SPECULAR = 0.5;
 	NORMAL_MAP = bump_map(s.bump);
 	NORMAL_MAP_DEPTH = 1.0;
 }

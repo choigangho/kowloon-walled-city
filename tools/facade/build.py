@@ -169,7 +169,7 @@ rooms_in = [B[k]["poly"].buffer(-0.12) for k in names]
 solid = STRtree(rooms_in)
 routes = json.load(open("game/data/route.json"))["routes"]
 lanes = STRtree([LineString([p[:2] for p in r["pts"]]) for r in routes if r["kind"] == "alley"])
-passes = [(a, b) for r in routes if r["kind"] in ("stair", "link", "hall") or r["kind"] == "roof" and r["b"].endswith("사다리") for a, b in zip(r["pts"], r["pts"][1:])]  # 벽을 지나는 문, 다리, 복도와 옥상 사다리
+passes = [(a, b) for r in routes if r["kind"] in ("stair", "link", "hall", "front") or r["kind"] == "roof" and r["b"].endswith("사다리") for a, b in zip(r["pts"], r["pts"][1:])]  # 벽을 지나는 문, 다리, 복도와 옥상 사다리
 pass_lines = STRtree([LineString([a[:2], b[:2]]) if a[:2] != b[:2] else Point(a[:2]) for a, b in passes])
 yard = json.load(open("data/yamen.json"))
 (ox, oy), (ex_, ey_) = yard["원점"], yard["동쪽_방향"]
